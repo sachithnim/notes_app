@@ -29,7 +29,8 @@ const Login = () => {
   };
 
 
-  return <>
+  return (
+    <>
       <Navbar/>
 
       <div className='flex items-center justify-center mt-28'>
@@ -56,6 +57,7 @@ const Login = () => {
         </div>
       </div>
     </>
-}
+  );
+};
 
 export default Login
