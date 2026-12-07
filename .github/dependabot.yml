@@ -11,7 +11,7 @@ updates:
     labels: [chore, backend]
 
   - package-ecosystem: npm
-    directory: /frontend/notes_app
+    directory: /frontend
     schedule:
       interval: weekly
     groups:

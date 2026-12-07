@@ -34,7 +34,7 @@ notes_app/
 │   │   ├── models/           # Mongoose schemas
 │   │   └── routes/
 │   └── tests/                # Jest + Supertest
-└── frontend/notes_app/
+└── frontend/
     └── src/
         ├── components/
         ├── pages/            # Home (dashboard), Login, SignUp, NotFound
@@ -69,7 +69,7 @@ npm run dev               # http://localhost:8000
 ### 2. Frontend
 
 ```bash
-cd frontend/notes_app
+cd frontend
 cp .env.example .env.local   # only if the API is not on http://localhost:8000
 npm install
 npm run dev                  # http://localhost:5173
