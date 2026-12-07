@@ -20,6 +20,12 @@ describe("getInitials", () => {
     expect(getInitials("Ann Marie Smith")).toBe("AM");
   });
 
+  it("ignores extra spaces between and around words", () => {
+    expect(getInitials("Sachith  Wasala")).toBe("SW");
+    expect(getInitials("  ann   marie ")).toBe("AM");
+    expect(getInitials("   ")).toBe("");
+  });
+
   it("handles a single word and an empty name", () => {
     expect(getInitials("Ann")).toBe("A");
     expect(getInitials("")).toBe("");
