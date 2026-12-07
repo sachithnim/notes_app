@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import Navbar from "../../components/Navbar/Navbar";
 import PasswordInput from "../../components/Input/PasswordInput";
 import { Link } from "react-router-dom";
@@ -31,7 +31,6 @@ const SignUp = () => {
     setError("");
 
     //SignUp API call
-
   };
 
   return (
