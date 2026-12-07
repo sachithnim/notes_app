@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      # One PR for all minor/patch bumps instead of one PR per package.
+      backend-minor-and-patch:
+        update-types: [minor, patch]
+    labels: [chore, backend]
+
+  - package-ecosystem: npm
+    directory: /frontend/notes_app
+    schedule:
+      interval: weekly
+    groups:
+      frontend-minor-and-patch:
+        update-types: [minor, patch]
+    labels: [chore, frontend]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    labels: [chore, ci]
