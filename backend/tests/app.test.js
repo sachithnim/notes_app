@@ -25,3 +25,10 @@ describe('app', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('security headers', () => {
+  it('sets helmet headers', async () => {
+    const res = await request(app).get('/');
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+  });
+});
