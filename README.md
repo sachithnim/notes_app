@@ -124,6 +124,7 @@ All note routes need the header `Authorization: Bearer <accessToken>`.
 | ------ | ----------------------------- | ------------------------------------ |
 | POST   | `/create-account`             | `{ fullName, email, password }`      |
 | POST   | `/login`                      | `{ email, password }`                |
+| GET    | `/health`                     | – (no login; 200 when MongoDB is up, 503 when not) |
 | GET    | `/get-user`                   | –                                    |
 | POST   | `/add-note`                   | `{ title, content, tags? }`          |
 | PUT    | `/edit-note/:noteId`          | any of `{ title, content, tags, isPinned }` |
