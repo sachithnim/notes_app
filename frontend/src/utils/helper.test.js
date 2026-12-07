@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, getInitials, validateEmail } from "./helper";
+import { addTag, formatDate, getInitials, validateEmail } from "./helper";
 
 describe("validateEmail", () => {
   it.each(["a@b.co", "first.last@example.com"])("accepts %s", (email) => {
@@ -34,5 +34,24 @@ describe("formatDate", () => {
 
   it("returns an empty string for a missing date", () => {
     expect(formatDate(null)).toBe("");
+  });
+});
+
+describe("addTag", () => {
+  it("adds a trimmed tag and drops a leading #", () => {
+    expect(addTag(["a"], "  #work ")).toEqual(["a", "work"]);
+  });
+
+  it("ignores empty text and duplicates", () => {
+    const tags = ["work"];
+    expect(addTag(tags, "   ")).toBe(tags);
+    expect(addTag(tags, "#")).toBe(tags);
+    expect(addTag(tags, "work")).toBe(tags);
+  });
+
+  it("does not change the array passed in", () => {
+    const tags = ["a"];
+    addTag(tags, "b");
+    expect(tags).toEqual(["a"]);
   });
 });

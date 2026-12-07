@@ -1,18 +1,11 @@
-import { useState } from "react";
 import { MdAdd, MdClose } from "react-icons/md";
+import { addTag, MAX_TAG_LENGTH } from "../../utils/helper";
 
-const TagInput = ({ tags, setTags }) => {
-  const [inputValue, setInputValue] = useState("");
-
-  const handleInputChange = (e) => {
-    setInputValue(e.target.value);
-  };
-
+// The text being typed (inputValue) is owned by the parent form, so the form
+// can still include it when the user saves without pressing Enter.
+const TagInput = ({ tags, setTags, inputValue, setInputValue }) => {
   const addNewTag = () => {
-    const newTag = inputValue.trim().replace(/^#/, "");
-    if (newTag && !tags.includes(newTag)) {
-      setTags([...tags, newTag]);
-    }
+    setTags(addTag(tags, inputValue));
     setInputValue("");
   };
 
@@ -38,10 +31,9 @@ const TagInput = ({ tags, setTags }) => {
             >
               # {tag}
               <button
+                type="button"
                 aria-label={`Remove tag ${tag}`}
-                onClick={() => {
-                  handleRemoveTag(tag);
-                }}
+                onClick={() => handleRemoveTag(tag)}
               >
                 <MdClose />
               </button>
@@ -56,15 +48,17 @@ const TagInput = ({ tags, setTags }) => {
           value={inputValue}
           className="text-sm bg-transparent border px-3 py-2 outline-hidden"
           placeholder="Add tags"
-          onChange={handleInputChange}
+          aria-label="New tag"
+          maxLength={MAX_TAG_LENGTH}
+          onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={handleKeyDown}
         />
 
         <button
+          type="button"
+          aria-label="Add tag"
           className="w-8 h-8 flex items-center justify-center rounded-sm border border-blue-700 hover:bg-blue-700"
-          onClick={() => {
-            addNewTag();
-          }}
+          onClick={addNewTag}
         >
           <MdAdd className="text-2xl text-blue-700 hover:text-white" />
         </button>

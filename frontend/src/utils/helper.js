@@ -24,3 +24,13 @@ export const formatDate = (date) => {
     year: "numeric",
   });
 };
+
+export const MAX_TAG_LENGTH = 30;
+
+// Adds a typed tag to the list: trims it, drops a leading "#", ignores empty
+// text and duplicates. Returns a new array (never changes the one passed in).
+export const addTag = (tags, text) => {
+  const tag = text.trim().replace(/^#/, "").trim();
+  if (!tag || tags.includes(tag)) return tags;
+  return [...tags, tag];
+};
