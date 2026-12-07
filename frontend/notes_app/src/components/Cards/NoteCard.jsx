@@ -12,7 +12,7 @@ const NoteCard = ({
   onPinNote,
 }) => {
   return (
-    <div className="border rounded p-4 bg-white hover:shadow-xl transition-all ease-in-out">
+    <div className="border rounded-sm p-4 bg-white hover:shadow-xl transition-all ease-in-out">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h6 className="text-sm font-medium truncate">{title}</h6>

@@ -17,7 +17,7 @@ const ConfirmDialog = ({
         overlay: { backgroundColor: "rgba(0, 0, 0, 0.2)", zIndex: 40 },
       }}
       contentLabel={title}
-      className="w-[92%] sm:w-96 bg-white rounded-md mx-auto mt-32 p-6 outline-none"
+      className="w-[92%] sm:w-96 bg-white rounded-md mx-auto mt-32 p-6 outline-hidden"
     >
       <div className="flex items-start gap-4">
         <div className="w-10 h-10 shrink-0 flex items-center justify-center rounded-full bg-red-50">
@@ -31,14 +31,14 @@ const ConfirmDialog = ({
 
       <div className="flex justify-end gap-3 mt-6">
         <button
-          className="text-sm px-4 py-2 rounded border text-slate-700 hover:bg-slate-50"
+          className="text-sm px-4 py-2 rounded-sm border text-slate-700 hover:bg-slate-50"
           onClick={onCancel}
           autoFocus
         >
           Cancel
         </button>
         <button
-          className="text-sm px-4 py-2 rounded bg-red-500 text-white hover:bg-red-600"
+          className="text-sm px-4 py-2 rounded-sm bg-red-500 text-white hover:bg-red-600"
           onClick={onConfirm}
         >
           {confirmLabel}

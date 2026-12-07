@@ -169,7 +169,7 @@ const Home = () => {
         contentLabel={
           openAddEditModal.type === "edit" ? "Edit note" : "Add note"
         }
-        className="w-[92%] md:w-[60%] lg:w-[40%] max-h-[85vh] bg-white rounded-md mx-auto mt-14 p-5 overflow-y-auto outline-none"
+        className="w-[92%] md:w-[60%] lg:w-[40%] max-h-[85vh] bg-white rounded-md mx-auto mt-14 p-5 overflow-y-auto outline-hidden"
       >
         <AddEditNotes
           key={openAddEditModal.data?._id || "new"}
