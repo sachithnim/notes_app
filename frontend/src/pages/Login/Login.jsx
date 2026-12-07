@@ -75,7 +75,7 @@ const Login = () => {
               {isSubmitting ? "Logging in..." : "Login"}
             </button>
             <p className="text-sm text-center mt-4">
-              Not register yet?{" "}
+              Don’t have an account?{" "}
               <Link to="/signup" className="font-medium text-primary underline">
                 Create an account
               </Link>
