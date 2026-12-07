@@ -19,5 +19,5 @@ Closes #
 
 - [ ] My commits follow [Conventional Commits](https://www.conventionalcommits.org/)
 - [ ] Tests pass locally (`npm test` in `backend/`)
-- [ ] Frontend lints and builds (`npm run lint && npm run build` in `frontend/notes_app/`)
+- [ ] Frontend lints and builds (`npm run lint && npm run build` in `frontend/`)
 - [ ] I updated the docs where needed
