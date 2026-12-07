@@ -7,9 +7,10 @@ A full-stack notes app: sign up, log in, then create, edit, pin, tag and search 
 
 | Layer    | Tech                                                    |
 | -------- | ------------------------------------------------------- |
-| Frontend | React 18, Vite, Tailwind CSS, React Router, Axios       |
-| Backend  | Node.js, Express 5, MongoDB (Mongoose), JWT, bcrypt     |
+| Frontend | React 19, Vite 8, Tailwind CSS 4, React Router 7, Axios |
+| Backend  | Node.js, Express 5, MongoDB (Mongoose 9), JWT, bcrypt   |
 | Quality  | Jest, Supertest, mongodb-memory-server, ESLint, Prettier, GitHub Actions |
+| DevOps   | Docker, Docker Compose, nginx, Dependabot               |
 
 ## Features
 
@@ -24,7 +25,9 @@ A full-stack notes app: sign up, log in, then create, edit, pin, tag and search 
 
 ```
 notes_app/
+├── docker-compose.yml        # MongoDB + API + web, one command
 ├── backend/
+│   ├── Dockerfile
 │   ├── src/
 │   │   ├── app.js            # Express app (imported by tests)
 │   │   ├── server.js         # connects to MongoDB and starts listening
@@ -35,6 +38,8 @@ notes_app/
 │   │   └── routes/
 │   └── tests/                # Jest + Supertest
 └── frontend/
+    ├── Dockerfile            # build with Vite, serve with nginx
+    ├── nginx/default.conf    # SPA routing + /api proxy
     └── src/
         ├── components/
         ├── pages/            # Home (dashboard), Login, SignUp, NotFound
@@ -43,12 +48,35 @@ notes_app/
 
 ## Getting started
 
-### Prerequisites
+### Quick start with Docker
+
+The easiest way to run everything (MongoDB, API and frontend) is [Docker](https://docs.docker.com/get-docker/):
+
+```bash
+cp .env.example .env    # then set ACCESS_TOKEN_SECRET (the file shows how to generate one)
+docker compose up --build
+```
+
+Open http://localhost:3000. Notes are stored in the `mongo-data` volume, so they survive restarts.
+
+| Command                     | What it does                                    |
+| --------------------------- | ----------------------------------------------- |
+| `docker compose up --build` | Build the images and start all three containers |
+| `docker compose up -d`      | Start in the background                         |
+| `docker compose logs -f api` | Follow the API logs                            |
+| `docker compose down`       | Stop and remove the containers (data is kept)   |
+| `docker compose down -v`    | Also delete the database volume                 |
+
+How it fits together: nginx in the `web` container serves the built React app and forwards `/api/*` to the `api` container, so the browser only talks to one origin. MongoDB is not exposed outside Docker. Set `WEB_PORT` in `.env` if port 3000 is taken.
+
+### Run without Docker
+
+#### Prerequisites
 
 - Node.js 20 or newer
 - A MongoDB database, either local or a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster
 
-### 1. Backend
+#### 1. Backend
 
 ```bash
 cd backend
@@ -66,7 +94,7 @@ npm run dev               # http://localhost:8000
 | `CLIENT_URL`          | no       | Allowed CORS origin, default `http://localhost:5173` |
 | `TRUST_PROXY`         | no       | Set to `1` behind a hosting proxy             |
 
-### 2. Frontend
+#### 2. Frontend
 
 ```bash
 cd frontend
