@@ -24,6 +24,13 @@ services:
       CLIENT_URL: http://localhost:${WEB_PORT:-3000}
       # nginx sits in front of the API, so trust one proxy for client IPs (rate limiting).
       TRUST_PROXY: 1
+    healthcheck:
+      # busybox wget is included in the alpine image; no curl needed.
+      test: ["CMD", "wget", "-qO-", "http://localhost:5050/health"]
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
     depends_on:
       mongo:
         condition: service_healthy
@@ -34,7 +41,8 @@ services:
     ports:
       - "${WEB_PORT:-3000}:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
   mongo-data:
