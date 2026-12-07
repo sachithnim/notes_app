@@ -1,4 +1,3 @@
-import React from "react";
 
 import { MdOutlinePushPin } from "react-icons/md";
 import { MdCreate, MdDelete } from "react-icons/md";
