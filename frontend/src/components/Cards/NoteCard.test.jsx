@@ -1,0 +1,65 @@
+import { describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import NoteCard from "./NoteCard";
+
+const renderCard = (props = {}) => {
+  const handlers = {
+    onEdit: vi.fn(),
+    onDelete: vi.fn(),
+    onPinNote: vi.fn(),
+    onTagClick: vi.fn(),
+  };
+  render(
+    <NoteCard
+      title="Team meeting"
+      date="2026-12-08T10:00:00Z"
+      content="Q3 roadmap"
+      tags={["work", "q3"]}
+      isPinned={false}
+      {...handlers}
+      {...props}
+    />,
+  );
+  return handlers;
+};
+
+describe("NoteCard", () => {
+  it("shows the title, date, content and tags", () => {
+    renderCard();
+    expect(screen.getByText("Team meeting")).toBeInTheDocument();
+    expect(screen.getByText("8 Dec 2026")).toBeInTheDocument();
+    expect(screen.getByText("Q3 roadmap")).toBeInTheDocument();
+    expect(screen.getByText("#work")).toBeInTheDocument();
+    expect(screen.getByText("#q3")).toBeInTheDocument();
+  });
+
+  it("shortens long content", () => {
+    renderCard({ content: "x".repeat(100) });
+    expect(screen.getByText(`${"x".repeat(60)}…`)).toBeInTheDocument();
+  });
+
+  it("labels the pin button by its current state", () => {
+    renderCard({ isPinned: true });
+    expect(
+      screen.getByRole("button", { name: "Unpin note" }),
+    ).toBeInTheDocument();
+  });
+
+  it("calls the matching handler for each button", async () => {
+    const user = userEvent.setup();
+    const handlers = renderCard();
+
+    await user.click(screen.getByRole("button", { name: "Pin note" }));
+    await user.click(screen.getByRole("button", { name: "Edit note" }));
+    await user.click(screen.getByRole("button", { name: "Delete note" }));
+    await user.click(
+      screen.getByRole("button", { name: "Show notes tagged q3" }),
+    );
+
+    expect(handlers.onPinNote).toHaveBeenCalledOnce();
+    expect(handlers.onEdit).toHaveBeenCalledOnce();
+    expect(handlers.onDelete).toHaveBeenCalledOnce();
+    expect(handlers.onTagClick).toHaveBeenCalledWith("q3");
+  });
+});
