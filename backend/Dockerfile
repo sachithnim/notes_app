@@ -1,5 +1,5 @@
 # Production image for the API.
-FROM node:22-alpine
+FROM node:25-alpine
 
 WORKDIR /app
 ENV NODE_ENV=production
