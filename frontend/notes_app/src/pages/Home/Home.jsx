@@ -61,6 +61,11 @@ const Home = () => {
     }
   };
 
+  const handleTagClick = (tag) => {
+    setSearchInput(tag);
+    onSearchNote(tag);
+  };
+
   const handleClearSearch = () => {
     setSearchInput("");
     getAllNotes();
@@ -144,6 +149,7 @@ const Home = () => {
                 onEdit={() => handleEdit(note)}
                 onDelete={() => setNoteToDelete(note)}
                 onPinNote={() => updateIsPinned(note)}
+                onTagClick={handleTagClick}
               />
             ))}
           </div>
