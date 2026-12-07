@@ -3,6 +3,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const config = require('./config');
 const authRoutes = require('./routes/auth.routes');
+const notesRoutes = require('./routes/notes.routes');
 const { notFound, errorHandler } = require('./middleware/error');
 
 const app = express();
@@ -19,6 +20,7 @@ app.get('/', (req, res) => {
 });
 
 app.use(authRoutes);
+app.use(notesRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

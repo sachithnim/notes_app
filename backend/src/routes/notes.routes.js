@@ -1,0 +1,16 @@
+const express = require('express');
+const notes = require('../controllers/notes.controller');
+const { authenticateToken } = require('../middleware/auth');
+const { validateObjectId } = require('../middleware/validate-object-id');
+
+const router = express.Router();
+const withNoteId = [authenticateToken, validateObjectId('noteId')];
+
+router.post('/add-note', authenticateToken, notes.addNote);
+router.put('/edit-note/:noteId', withNoteId, notes.editNote);
+router.get('/get-all-notes', authenticateToken, notes.getAllNotes);
+router.delete('/delete-note/:noteId', withNoteId, notes.deleteNote);
+router.put('/update-note-pinned/:noteId', withNoteId, notes.updateNotePinned);
+router.get('/search-notes', authenticateToken, notes.searchNotes);
+
+module.exports = router;
