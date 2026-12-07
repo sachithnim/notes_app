@@ -1,0 +1,115 @@
+import Modal from "react-modal";
+import { MdClose, MdCreate, MdDelete, MdOutlinePushPin } from "react-icons/md";
+import { formatDate } from "../../utils/helper";
+import { formatDateTime, isEdited, timeAgo } from "../../utils/time";
+
+// Read-only view of one note, opened by clicking a note card.
+const ViewNote = ({
+  note,
+  now,
+  onClose,
+  onEdit,
+  onDelete,
+  onPin,
+  onTagClick,
+}) => (
+  <Modal
+    isOpen={Boolean(note)}
+    onRequestClose={onClose}
+    style={{ overlay: { backgroundColor: "rgba(0, 0, 0, 0.2)", zIndex: 40 } }}
+    contentLabel={note?.title || "Note"}
+    className="w-[92%] md:w-[60%] lg:w-[40%] max-h-[85vh] bg-white rounded-md mx-auto mt-14 p-6 overflow-y-auto outline-hidden"
+  >
+    {note && (
+      <article>
+        <header className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-xl font-medium text-slate-950 break-words">
+              {note.title}
+            </h2>
+            <p className="text-xs text-slate-500 mt-1">
+              Created{" "}
+              <time
+                dateTime={note.createdOn}
+                title={formatDateTime(note.createdOn)}
+              >
+                {formatDate(note.createdOn)}
+              </time>
+              {isEdited(note.createdOn, note.updatedOn) && (
+                <>
+                  {" · Edited "}
+                  <time
+                    dateTime={note.updatedOn}
+                    title={formatDateTime(note.updatedOn)}
+                  >
+                    {timeAgo(note.updatedOn, now)}
+                  </time>
+                </>
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center hover:bg-slate-50"
+          >
+            <MdClose className="text-xl text-slate-400" aria-hidden="true" />
+          </button>
+        </header>
+
+        <p className="text-sm text-slate-800 mt-5 whitespace-pre-wrap break-words">
+          {note.content}
+        </p>
+
+        {note.tags.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-5">
+            {note.tags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => onTagClick(tag)}
+                aria-label={`Show notes tagged ${tag}`}
+                className="text-xs text-slate-700 bg-slate-100 px-2 py-1 rounded-sm hover:bg-slate-200"
+              >
+                #{tag}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <footer className="flex justify-end gap-2 mt-6 pt-4 border-t">
+          <button
+            type="button"
+            onClick={onPin}
+            className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border hover:bg-slate-50"
+          >
+            <MdOutlinePushPin
+              className={note.isPinned ? "text-primary" : "text-slate-400"}
+              aria-hidden="true"
+            />
+            {note.isPinned ? "Unpin" : "Pin"}
+          </button>
+          <button
+            type="button"
+            onClick={onEdit}
+            className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border hover:bg-slate-50"
+          >
+            <MdCreate className="text-slate-500" aria-hidden="true" />
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border text-red-600 hover:bg-red-50"
+          >
+            <MdDelete aria-hidden="true" />
+            Delete
+          </button>
+        </footer>
+      </article>
+    )}
+  </Modal>
+);
+
+export default ViewNote;

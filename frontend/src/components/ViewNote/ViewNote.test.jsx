@@ -1,0 +1,89 @@
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import Modal from "react-modal";
+import ViewNote from "./ViewNote";
+
+beforeAll(() => {
+  Modal.setAppElement(document.createElement("div"));
+});
+
+const NOTE = {
+  _id: "n1",
+  title: "Team meeting",
+  content:
+    "Line one\nLine two that is much longer than sixty characters in total",
+  tags: ["work"],
+  isPinned: false,
+  createdOn: "2026-12-08T10:00:00Z",
+  updatedOn: "2026-12-08T11:00:00Z",
+};
+
+const renderView = (note = NOTE) => {
+  const handlers = {
+    onClose: vi.fn(),
+    onEdit: vi.fn(),
+    onDelete: vi.fn(),
+    onPin: vi.fn(),
+    onTagClick: vi.fn(),
+  };
+  render(
+    <ViewNote
+      note={note}
+      now={new Date("2026-12-08T12:00:00Z").getTime()}
+      {...handlers}
+    />,
+  );
+  return handlers;
+};
+
+describe("ViewNote", () => {
+  it("renders nothing without a note", () => {
+    renderView(null);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("shows the whole note: title, full content, tags and dates", () => {
+    renderView();
+    expect(
+      screen.getByRole("dialog", { name: "Team meeting" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Team meeting" })).toBeVisible();
+    expect(
+      screen.getByText(/Line two that is much longer/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("8 Dec 2026")).toBeInTheDocument();
+    expect(screen.getByText("1 hour ago")).toBeInTheDocument();
+  });
+
+  it("labels the pin button by the note's state", () => {
+    renderView({ ...NOTE, isPinned: true });
+    expect(screen.getByRole("button", { name: "Unpin" })).toBeInTheDocument();
+  });
+
+  it("calls the matching handler for each action", async () => {
+    const user = userEvent.setup();
+    const handlers = renderView();
+
+    await user.click(screen.getByRole("button", { name: "Pin" }));
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(
+      screen.getByRole("button", { name: "Show notes tagged work" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(handlers.onPin).toHaveBeenCalledOnce();
+    expect(handlers.onEdit).toHaveBeenCalledOnce();
+    expect(handlers.onDelete).toHaveBeenCalledOnce();
+    expect(handlers.onTagClick).toHaveBeenCalledWith("work");
+    expect(handlers.onClose).toHaveBeenCalledOnce();
+  });
+
+  it("closes on Escape", async () => {
+    const user = userEvent.setup();
+    const { onClose } = renderView();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+});

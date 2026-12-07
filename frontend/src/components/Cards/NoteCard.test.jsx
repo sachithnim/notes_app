@@ -9,6 +9,7 @@ const renderCard = (props = {}) => {
     onDelete: vi.fn(),
     onPinNote: vi.fn(),
     onTagClick: vi.fn(),
+    onOpen: vi.fn(),
   };
   render(
     <NoteCard
@@ -54,9 +55,28 @@ describe("NoteCard", () => {
     expect(screen.queryByText(/Edited/)).not.toBeInTheDocument();
   });
 
-  it("shortens long content", () => {
-    renderCard({ content: "x".repeat(100) });
-    expect(screen.getByText(`${"x".repeat(60)}…`)).toBeInTheDocument();
+  it("shows the full content, clamped to 3 lines by CSS", () => {
+    const long = "word ".repeat(100).trim();
+    renderCard({ content: long });
+    expect(screen.getByText(long)).toHaveClass("line-clamp-3");
+  });
+
+  it("opens the note from the title button (keyboard users) (#70)", async () => {
+    const user = userEvent.setup();
+    const { onOpen } = renderCard();
+
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Team meeting" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it("opens the note when the card itself is clicked", async () => {
+    const user = userEvent.setup();
+    const { onOpen } = renderCard();
+    await user.click(screen.getByText("Q3 roadmap"));
+    expect(onOpen).toHaveBeenCalledOnce();
   });
 
   it("labels the pin button by its current state", () => {
@@ -81,5 +101,7 @@ describe("NoteCard", () => {
     expect(handlers.onEdit).toHaveBeenCalledOnce();
     expect(handlers.onDelete).toHaveBeenCalledOnce();
     expect(handlers.onTagClick).toHaveBeenCalledWith("q3");
+    // The card's own buttons do their job without also opening the note.
+    expect(handlers.onOpen).not.toHaveBeenCalled();
   });
 });

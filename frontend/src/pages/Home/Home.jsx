@@ -6,6 +6,7 @@ import NoteCard from "../../components/Cards/NoteCard";
 import Toast from "../../components/ToastMessage/Toast";
 import EmptyCard from "../../components/EmptyCard/EmptyCard";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
+import ViewNote from "../../components/ViewNote/ViewNote";
 import AddEditNotes from "./AddEditNotes";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 import useNow from "../../hooks/useNow";
@@ -34,6 +35,10 @@ const Home = () => {
   const [searchQuery, setSearchQuery] = useState("");
   // The note waiting for delete confirmation (null = dialog closed).
   const [noteToDelete, setNoteToDelete] = useState(null);
+  // The note open in the read-only view. Storing the id (not a copy) means the
+  // view always shows the latest version from allNotes, e.g. after pinning.
+  const [viewNoteId, setViewNoteId] = useState(null);
+  const viewedNote = allNotes.find((note) => note._id === viewNoteId) ?? null;
   // Re-renders the cards every minute so "Edited 5 minutes ago" stays correct.
   const now = useNow();
 
@@ -184,6 +189,7 @@ const Home = () => {
                 onDelete={() => setNoteToDelete(note)}
                 onPinNote={() => updateIsPinned(note)}
                 onTagClick={handleTagClick}
+                onOpen={() => setViewNoteId(note._id)}
               />
             ))}
           </div>
@@ -228,6 +234,25 @@ const Home = () => {
           onSaved={handleNoteSaved}
         />
       </Modal>
+
+      <ViewNote
+        note={viewedNote}
+        now={now}
+        onClose={() => setViewNoteId(null)}
+        onPin={() => updateIsPinned(viewedNote)}
+        onEdit={() => {
+          setViewNoteId(null);
+          handleEdit(viewedNote);
+        }}
+        onDelete={() => {
+          setViewNoteId(null);
+          setNoteToDelete(viewedNote);
+        }}
+        onTagClick={(tag) => {
+          setViewNoteId(null);
+          handleTagClick(tag);
+        }}
+      />
 
       <ConfirmDialog
         isOpen={noteToDelete !== null}
