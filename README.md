@@ -9,7 +9,7 @@ A full-stack notes app: sign up, log in, then create, edit, pin, tag and search 
 | -------- | ------------------------------------------------------- |
 | Frontend | React 19, Vite 8, Tailwind CSS 4, React Router 7, Axios |
 | Backend  | Node.js, Express 5, MongoDB (Mongoose 9), JWT, bcrypt   |
-| Quality  | Jest, Supertest, mongodb-memory-server, ESLint, Prettier, GitHub Actions |
+| Quality  | Jest, Supertest, mongodb-memory-server, Vitest, React Testing Library, ESLint, Prettier, GitHub Actions |
 | DevOps   | Docker, Docker Compose, nginx, Dependabot               |
 
 ## Features
@@ -111,6 +111,7 @@ npm run dev                  # http://localhost:5173
 | `backend`  | `npm test`             | Run the API tests                 |
 | `backend`  | `npm run lint`         | ESLint                            |
 | `frontend` | `npm run dev`          | Vite dev server                   |
+| `frontend` | `npm test`             | Run the component tests (Vitest)  |
 | `frontend` | `npm run build`        | Production build to `dist/`       |
 | `frontend` | `npm run lint`         | ESLint                            |
 | `frontend` | `npm run format`       | Format with Prettier              |
