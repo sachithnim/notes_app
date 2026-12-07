@@ -88,6 +88,87 @@ describe('notes API', () => {
       expect(res.status).toBe(200);
       expect(res.body.notes.map((n) => n.title)).toEqual(['First', 'Second']);
     });
+
+    describe('?sort=', () => {
+      // Created in this order: banana, Apple, note 10, note 2. Then "banana" is edited.
+      beforeEach(async () => {
+        const banana = (await addNote(token, { title: 'banana' })).body.note;
+        await wait(10);
+        await addNote(token, { title: 'Apple' });
+        await wait(10);
+        await addNote(token, { title: 'note 10' });
+        await wait(10);
+        await addNote(token, { title: 'note 2' });
+        await wait(10);
+        await request(app)
+          .put(`/edit-note/${banana._id}`)
+          .set('Authorization', token)
+          .send({ content: 'edited' });
+      });
+
+      const titles = async (sort) => {
+        const res = await request(app)
+          .get('/get-all-notes')
+          .query(sort ? { sort } : {})
+          .set('Authorization', token);
+        expect(res.status).toBe(200);
+        return res.body.notes.map((n) => n.title);
+      };
+
+      it('defaults to newest first', async () => {
+        expect(await titles()).toEqual(['note 2', 'note 10', 'Apple', 'banana']);
+        expect(await titles('newest')).toEqual(await titles());
+      });
+
+      it('sorts oldest first', async () => {
+        expect(await titles('oldest')).toEqual(['banana', 'Apple', 'note 10', 'note 2']);
+      });
+
+      it('sorts by most recently edited', async () => {
+        expect(await titles('updated')).toEqual(['banana', 'note 2', 'note 10', 'Apple']);
+      });
+
+      it('sorts titles A-Z, ignoring case and comparing numbers as numbers', async () => {
+        expect(await titles('title')).toEqual(['Apple', 'banana', 'note 2', 'note 10']);
+      });
+
+      it('keeps pinned notes first in every order', async () => {
+        const notes = (await request(app).get('/get-all-notes').set('Authorization', token)).body
+          .notes;
+        const note10 = notes.find((n) => n.title === 'note 10');
+        await request(app)
+          .put(`/update-note-pinned/${note10._id}`)
+          .set('Authorization', token)
+          .send({ isPinned: true });
+
+        for (const sort of ['newest', 'oldest', 'updated', 'title']) {
+          expect((await titles(sort))[0]).toBe('note 10');
+        }
+      });
+
+      it('rejects an unknown sort with 400', async () => {
+        const res = await request(app)
+          .get('/get-all-notes?sort=random')
+          .set('Authorization', token);
+        expect(res.status).toBe(400);
+        expect(res.body.message).toBe('sort must be one of: newest, oldest, updated, title');
+      });
+
+      it("rejects inherited object keys like 'constructor'", async () => {
+        const res = await request(app)
+          .get('/get-all-notes?sort=constructor')
+          .set('Authorization', token);
+        expect(res.status).toBe(400);
+      });
+
+      it('sorts search results too', async () => {
+        const res = await request(app)
+          .get('/search-notes')
+          .query({ query: 'note', sort: 'title' })
+          .set('Authorization', token);
+        expect(res.body.notes.map((n) => n.title)).toEqual(['note 2', 'note 10']);
+      });
+    });
   });
 
   describe('PUT /edit-note/:noteId', () => {
