@@ -1,12 +1,17 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ProfileInfo from "../Cards/ProfileInfo";
 import SearchBar from "../SearchBar/SearchBar";
 import { clearToken } from "../../utils/auth";
 
-const Navbar = ({ userInfo, onSearchNote, handleClearSearch }) => {
-  const [searchQuery, setSearchQuery] = useState("");
-
+// The search text lives in Home (the shared parent), so Home can also fill
+// the search box, e.g. when a tag on a note card is clicked.
+const Navbar = ({
+  userInfo,
+  searchInput,
+  onSearchInputChange,
+  onSearchNote,
+  handleClearSearch,
+}) => {
   const navigate = useNavigate();
 
   const onLogout = () => {
@@ -15,14 +20,9 @@ const Navbar = ({ userInfo, onSearchNote, handleClearSearch }) => {
   };
 
   const handleSearch = () => {
-    if (searchQuery.trim()) {
-      onSearchNote(searchQuery.trim());
+    if (searchInput.trim()) {
+      onSearchNote(searchInput.trim());
     }
-  };
-
-  const onClearSearch = () => {
-    setSearchQuery("");
-    handleClearSearch();
   };
 
   return (
@@ -32,12 +32,10 @@ const Navbar = ({ userInfo, onSearchNote, handleClearSearch }) => {
       {userInfo && (
         <>
           <SearchBar
-            value={searchQuery}
-            onChange={({ target }) => {
-              setSearchQuery(target.value);
-            }}
+            value={searchInput}
+            onChange={({ target }) => onSearchInputChange(target.value)}
             handleSearch={handleSearch}
-            onClearSearch={onClearSearch}
+            onClearSearch={handleClearSearch}
           />
 
           <ProfileInfo userInfo={userInfo} onLogout={onLogout} />
