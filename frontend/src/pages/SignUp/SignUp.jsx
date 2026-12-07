@@ -63,6 +63,8 @@ const SignUp = () => {
             <input
               type="text"
               placeholder="Name"
+              autoComplete="name"
+              maxLength={100}
               className="input-box"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -79,6 +81,7 @@ const SignUp = () => {
 
             <PasswordInput
               value={password}
+              maxLength={72}
               onChange={(e) => setPassword(e.target.value)}
             />
 
