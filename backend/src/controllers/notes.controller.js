@@ -80,7 +80,7 @@ async function editNote(req, res) {
     const note = await Note.findOneAndUpdate(
       { _id: req.params.noteId, userId: req.user.userId },
       updates,
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!note) return notFound(res);
     return res.json({ error: false, note, message: 'Note updated successfully' });
@@ -108,7 +108,7 @@ async function updateNotePinned(req, res) {
   const note = await Note.findOneAndUpdate(
     { _id: req.params.noteId, userId: req.user.userId },
     { isPinned },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!note) return notFound(res);
   return res.json({ error: false, note, message: 'Note updated successfully' });
