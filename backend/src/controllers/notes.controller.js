@@ -55,7 +55,7 @@ function handleValidationError(err, res) {
 }
 
 async function addNote(req, res) {
-  const { title, content, tags = [] } = req.body || {};
+  const { title, content, tags = [], color } = req.body || {};
 
   if (!isNonEmptyString(title)) return badRequest(res, 'Title is required');
   if (!isNonEmptyString(content)) return badRequest(res, 'Content is required');
@@ -64,7 +64,13 @@ async function addNote(req, res) {
   if (!cleanTags) return badRequest(res, 'Tags must be an array of strings');
 
   try {
-    const note = await Note.create({ title, content, tags: cleanTags, userId: req.user.userId });
+    const note = await Note.create({
+      title,
+      content,
+      tags: cleanTags,
+      color,
+      userId: req.user.userId,
+    });
     return res.status(201).json({ error: false, note, message: 'Note added successfully' });
   } catch (err) {
     if (handleValidationError(err, res)) return;
@@ -73,7 +79,7 @@ async function addNote(req, res) {
 }
 
 async function editNote(req, res) {
-  const { title, content, tags, isPinned } = req.body || {};
+  const { title, content, tags, isPinned, color } = req.body || {};
   const updates = {};
 
   if (title !== undefined) {
@@ -93,6 +99,8 @@ async function editNote(req, res) {
     if (typeof isPinned !== 'boolean') return badRequest(res, 'isPinned must be true or false');
     updates.isPinned = isPinned;
   }
+
+  if (color !== undefined) updates.color = color; // checked by the schema's enum
 
   if (Object.keys(updates).length === 0) return badRequest(res, 'No changes provided');
 

@@ -264,6 +264,38 @@ describe('notes API', () => {
     });
   });
 
+  describe('note colours', () => {
+    it("defaults to 'default'", async () => {
+      const { note } = (await addNote(token)).body;
+      expect(note.color).toBe('default');
+    });
+
+    it('saves a colour on create and changes it on edit', async () => {
+      const { note } = (await addNote(token, { color: 'yellow' })).body;
+      expect(note.color).toBe('yellow');
+
+      const res = await request(app)
+        .put(`/edit-note/${note._id}`)
+        .set('Authorization', token)
+        .send({ color: 'blue' });
+      expect(res.status).toBe(200);
+      expect(res.body.note.color).toBe('blue');
+    });
+
+    it('rejects an unknown colour with 400 on create and edit', async () => {
+      const created = await addNote(token, { color: '#ff0000' });
+      expect(created.status).toBe(400);
+      expect(created.body.message).toMatch(/^color must be one of: default, red/);
+
+      const { note } = (await addNote(token)).body;
+      const edited = await request(app)
+        .put(`/edit-note/${note._id}`)
+        .set('Authorization', token)
+        .send({ color: 'rainbow' });
+      expect(edited.status).toBe(400);
+    });
+  });
+
   describe('updatedOn', () => {
     it('starts equal to createdOn and moves forward on a real edit', async () => {
       const { note } = (await addNote(token)).body;

@@ -1,6 +1,9 @@
 const mongoose = require('mongoose');
 
 const MAX_TAGS = 20;
+// Colour *names*, not hex codes: the frontend decides how each one looks, so a
+// dark theme can use different shades without changing stored notes.
+const NOTE_COLORS = ['default', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'];
 
 const noteSchema = new mongoose.Schema(
   {
@@ -15,6 +18,11 @@ const noteSchema = new mongoose.Schema(
       },
     },
     isPinned: { type: Boolean, default: false },
+    color: {
+      type: String,
+      enum: { values: NOTE_COLORS, message: `color must be one of: ${NOTE_COLORS.join(', ')}` },
+      default: 'default',
+    },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   },
   { timestamps: { createdAt: 'createdOn', updatedAt: 'updatedOn' } }
@@ -28,3 +36,4 @@ noteSchema.set('toJSON', {
 });
 
 module.exports = mongoose.model('Note', noteSchema);
+module.exports.NOTE_COLORS = NOTE_COLORS;
