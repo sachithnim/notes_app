@@ -149,6 +149,9 @@ const Home = () => {
 
   return (
     <>
+      <title>
+        {searchQuery ? `"${searchQuery}" · Notes` : "My notes · Notes"}
+      </title>
       <Navbar
         userInfo={userInfo}
         searchInput={searchInput}

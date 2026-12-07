@@ -43,6 +43,7 @@ const Login = () => {
 
   return (
     <>
+      <title>Log in · Notes</title>
       <Navbar />
 
       <div className="flex items-center justify-center mt-28">
@@ -74,7 +75,7 @@ const Login = () => {
               {isSubmitting ? "Logging in..." : "Login"}
             </button>
             <p className="text-sm text-center mt-4">
-              Not register yet?{" "}
+              Don’t have an account?{" "}
               <Link to="/signup" className="font-medium text-primary underline">
                 Create an account
               </Link>
