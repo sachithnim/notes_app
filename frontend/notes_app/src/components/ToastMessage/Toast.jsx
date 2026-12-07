@@ -1,0 +1,47 @@
+import { useEffect } from "react";
+import { LuCheck } from "react-icons/lu";
+import { MdDeleteOutline, MdClose } from "react-icons/md";
+
+const TOAST_DURATION_MS = 3000;
+
+const Toast = ({ isShown, message, type, onClose }) => {
+  useEffect(() => {
+    if (!isShown) return undefined;
+    const timeoutId = setTimeout(onClose, TOAST_DURATION_MS);
+    return () => clearTimeout(timeoutId);
+  }, [isShown, message, onClose]);
+
+  if (!isShown) return null;
+
+  const isDelete = type === "delete";
+
+  return (
+    <div className="fixed top-20 right-6 z-50" role="status" aria-live="polite">
+      <div
+        className={`min-w-52 bg-white border shadow-2xl rounded-md after:w-[5px] after:h-full ${
+          isDelete ? "after:bg-red-500" : "after:bg-green-500"
+        } after:absolute after:left-0 after:top-0 after:rounded-l-lg relative overflow-hidden`}
+      >
+        <div className="flex items-center gap-3 py-2 px-4">
+          <div
+            className={`w-10 h-10 flex items-center justify-center rounded-full ${
+              isDelete ? "bg-red-50" : "bg-green-50"
+            }`}
+          >
+            {isDelete ? (
+              <MdDeleteOutline className="text-xl text-red-500" />
+            ) : (
+              <LuCheck className="text-xl text-green-500" />
+            )}
+          </div>
+          <p className="text-sm text-slate-800 flex-1">{message}</p>
+          <button onClick={onClose} aria-label="Dismiss notification">
+            <MdClose className="text-slate-400 hover:text-slate-700" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Toast;

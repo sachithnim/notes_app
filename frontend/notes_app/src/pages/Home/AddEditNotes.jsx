@@ -1,37 +1,50 @@
 import { useState } from "react";
-import TagInput from "../../components/Input/TagInput";
-
 import { MdClose } from "react-icons/md";
+import TagInput from "../../components/Input/TagInput";
+import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 
-const AddEditNotes = ({ noteData, type, onClose }) => {
+const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
   const [title, setTitle] = useState(noteData?.title || "");
   const [content, setContent] = useState(noteData?.content || "");
   const [tags, setTags] = useState(noteData?.tags || []);
-
   const [error, setError] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
 
-  //  Add Note
-  const addNewNote = async () => {};
-  //  Edit Note
-  const editNote = async () => {};
+  const isEdit = type === "edit";
 
-  const handleAddNote = () => {
-    if (!title) {
-      setError("Please Enter the Title");
+  const saveNote = async () => {
+    setIsSaving(true);
+    try {
+      if (isEdit) {
+        await axiosInstance.put(`/edit-note/${noteData._id}`, {
+          title,
+          content,
+          tags,
+        });
+        onSaved("Note updated successfully");
+      } else {
+        await axiosInstance.post("/add-note", { title, content, tags });
+        onSaved("Note added successfully");
+      }
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleSubmit = () => {
+    if (!title.trim()) {
+      setError("Please enter the title");
       return;
     }
-    if (!content) {
-      setError("Please Enter the Content");
+    if (!content.trim()) {
+      setError("Please enter the content");
       return;
     }
 
     setError("");
-
-    if (type === "edit") {
-      editNote();
-    } else {
-      addNewNote();
-    }
+    saveNote();
   };
 
   return (
@@ -39,25 +52,32 @@ const AddEditNotes = ({ noteData, type, onClose }) => {
       <button
         className="w-10 h-10 rounded-full flex items-center justify-center absolute -top-3 -right-3 hover:bg-slate-50"
         onClick={onClose}
+        aria-label="Close"
       >
         <MdClose className="text-xl text-slate-400" />
       </button>
 
       <div className="flex flex-col gap-2">
-        <label className="input-label">TITLE</label>
+        <label className="input-label" htmlFor="note-title">
+          TITLE
+        </label>
         <input
+          id="note-title"
           type="text"
           className="text-2xl text-slate-950 outline-none"
           placeholder="Enter note title"
           value={title}
+          maxLength={200}
           onChange={({ target }) => setTitle(target.value)}
         />
       </div>
 
       <div className="flex flex-col gap-2 mt-4">
-        <label className="input-label">CONTENT</label>
+        <label className="input-label" htmlFor="note-content">
+          CONTENT
+        </label>
         <textarea
-          type="text"
+          id="note-content"
           className="text-sm text-slate-950 outline-none bg-slate-50 p-2 rounded"
           placeholder="Enter note content"
           rows={10}
@@ -65,6 +85,7 @@ const AddEditNotes = ({ noteData, type, onClose }) => {
           onChange={({ target }) => setContent(target.value)}
         />
       </div>
+
       <div className="mt-3">
         <label className="input-label">TAGS</label>
         <TagInput tags={tags} setTags={setTags} />
@@ -73,10 +94,11 @@ const AddEditNotes = ({ noteData, type, onClose }) => {
       {error && <p className="text-red-500 text-xs pt-4">{error}</p>}
 
       <button
-        className="btn-primary font-medium mt-5 p-3"
-        onClick={handleAddNote}
+        className="btn-primary font-medium mt-5 p-3 disabled:opacity-60"
+        onClick={handleSubmit}
+        disabled={isSaving}
       >
-        ADD
+        {isEdit ? "UPDATE" : "ADD"}
       </button>
     </div>
   );

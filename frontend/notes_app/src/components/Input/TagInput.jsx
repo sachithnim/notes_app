@@ -9,14 +9,16 @@ const TagInput = ({ tags, setTags }) => {
   };
 
   const addNewTag = () => {
-    if (inputValue.trim() !== "") {
-      setTags([...tags, inputValue.trim()]);
-      setInputValue("");
+    const newTag = inputValue.trim().replace(/^#/, "");
+    if (newTag && !tags.includes(newTag)) {
+      setTags([...tags, newTag]);
     }
+    setInputValue("");
   };
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter") {
+      e.preventDefault();
       addNewTag();
     }
   };
@@ -29,13 +31,14 @@ const TagInput = ({ tags, setTags }) => {
     <div>
       {tags?.length > 0 && (
         <div className="flex items-center gap-2 flex-wrap mt-2">
-          {tags.map((tag, index) => (
+          {tags.map((tag) => (
             <span
-              key={index}
+              key={tag}
               className="flex items-center gap-2 text-sm text-slate-900 bg-slate-100 px-3 py-1 rounded"
             >
               # {tag}
               <button
+                aria-label={`Remove tag ${tag}`}
                 onClick={() => {
                   handleRemoveTag(tag);
                 }}
