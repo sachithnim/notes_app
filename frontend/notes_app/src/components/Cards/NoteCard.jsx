@@ -10,6 +10,7 @@ const NoteCard = ({
   onEdit,
   onDelete,
   onPinNote,
+  onTagClick,
 }) => {
   return (
     <div className="border rounded-sm p-4 bg-white hover:shadow-xl transition-all ease-in-out">
@@ -34,8 +35,17 @@ const NoteCard = ({
       </p>
 
       <div className="flex items-center justify-between mt-2 gap-2">
-        <div className="text-xs text-slate-500 truncate">
-          {tags.map((tag) => `#${tag}`).join(" ")}
+        <div className="flex flex-wrap gap-x-2 text-xs text-slate-500 min-w-0">
+          {tags.map((tag) => (
+            <button
+              key={tag}
+              onClick={() => onTagClick(tag)}
+              className="hover:text-primary hover:underline"
+              aria-label={`Show notes tagged ${tag}`}
+            >
+              #{tag}
+            </button>
+          ))}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">

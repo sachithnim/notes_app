@@ -23,6 +23,8 @@ const Home = () => {
   const [userInfo, setUserInfo] = useState(null);
   const [allNotes, setAllNotes] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  // searchInput: text in the search box. searchQuery: the search currently shown.
+  const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   // The note waiting for delete confirmation (null = dialog closed).
   const [noteToDelete, setNoteToDelete] = useState(null);
@@ -57,6 +59,16 @@ const Home = () => {
     } catch (err) {
       showToastMessage(getErrorMessage(err, "Search failed"), "delete");
     }
+  };
+
+  const handleTagClick = (tag) => {
+    setSearchInput(tag);
+    onSearchNote(tag);
+  };
+
+  const handleClearSearch = () => {
+    setSearchInput("");
+    getAllNotes();
   };
 
   // After a change, refresh whatever list the user is looking at.
@@ -113,8 +125,10 @@ const Home = () => {
     <>
       <Navbar
         userInfo={userInfo}
+        searchInput={searchInput}
+        onSearchInputChange={setSearchInput}
         onSearchNote={onSearchNote}
-        handleClearSearch={getAllNotes}
+        handleClearSearch={handleClearSearch}
       />
 
       <main className="container mx-auto px-4 pb-28">
@@ -135,6 +149,7 @@ const Home = () => {
                 onEdit={() => handleEdit(note)}
                 onDelete={() => setNoteToDelete(note)}
                 onPinNote={() => updateIsPinned(note)}
+                onTagClick={handleTagClick}
               />
             ))}
           </div>
