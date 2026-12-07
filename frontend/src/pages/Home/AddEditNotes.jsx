@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { MdClose } from "react-icons/md";
 import TagInput from "../../components/Input/TagInput";
+import ColorPicker from "../../components/ColorPicker/ColorPicker";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 import { addTag } from "../../utils/helper";
 
@@ -8,6 +9,7 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
   const [title, setTitle] = useState(noteData?.title || "");
   const [content, setContent] = useState(noteData?.content || "");
   const [tags, setTags] = useState(noteData?.tags || []);
+  const [color, setColor] = useState(noteData?.color || "default");
   // Text typed in the tag box but not added yet (no Enter or + click).
   const [tagInput, setTagInput] = useState("");
   const [error, setError] = useState(null);
@@ -28,6 +30,7 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
           title,
           content,
           tags: finalTags,
+          color,
         });
         onSaved("Note updated successfully");
       } else {
@@ -35,6 +38,7 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
           title,
           content,
           tags: finalTags,
+          color,
         });
         onSaved("Note added successfully");
       }
@@ -106,6 +110,10 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
           inputValue={tagInput}
           setInputValue={setTagInput}
         />
+      </div>
+
+      <div className="mt-4">
+        <ColorPicker value={color} onChange={setColor} />
       </div>
 
       {error && <p className="text-red-500 text-xs pt-4">{error}</p>}

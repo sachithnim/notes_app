@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import NoteCard from "./NoteCard";
 
@@ -11,7 +11,7 @@ const renderCard = (props = {}) => {
     onTagClick: vi.fn(),
     onOpen: vi.fn(),
   };
-  render(
+  const { container } = render(
     <NoteCard
       title="Team meeting"
       date="2026-12-08T10:00:00Z"
@@ -22,7 +22,7 @@ const renderCard = (props = {}) => {
       {...props}
     />,
   );
-  return handlers;
+  return { ...handlers, card: container.firstChild };
 };
 
 describe("NoteCard", () => {
@@ -53,6 +53,12 @@ describe("NoteCard", () => {
       updatedDate: "2026-12-08T10:00:00Z",
     });
     expect(screen.queryByText(/Edited/)).not.toBeInTheDocument();
+  });
+
+  it("uses the note's colour, and white for unknown colours (#29)", () => {
+    expect(renderCard({ color: "yellow" }).card).toHaveClass("bg-yellow-50");
+    cleanup();
+    expect(renderCard({ color: "rainbow" }).card).toHaveClass("bg-white");
   });
 
   it("shows the full content, clamped to 3 lines by CSS", () => {

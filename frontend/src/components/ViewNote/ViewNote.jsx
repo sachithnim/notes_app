@@ -2,6 +2,7 @@ import Modal from "react-modal";
 import { MdClose, MdCreate, MdDelete, MdOutlinePushPin } from "react-icons/md";
 import { formatDate } from "../../utils/helper";
 import { formatDateTime, isEdited, timeAgo } from "../../utils/time";
+import { getNoteColor } from "../../utils/colors";
 
 // Read-only view of one note, opened by clicking a note card.
 const ViewNote = ({
@@ -18,7 +19,7 @@ const ViewNote = ({
     onRequestClose={onClose}
     style={{ overlay: { backgroundColor: "rgba(0, 0, 0, 0.2)", zIndex: 40 } }}
     contentLabel={note?.title || "Note"}
-    className="w-[92%] md:w-[60%] lg:w-[40%] max-h-[85vh] bg-white rounded-md mx-auto mt-14 p-6 overflow-y-auto outline-hidden"
+    className={`w-[92%] md:w-[60%] lg:w-[40%] max-h-[85vh] border rounded-md mx-auto mt-14 p-6 overflow-y-auto outline-hidden ${getNoteColor(note?.color).card}`}
   >
     {note && (
       <article>

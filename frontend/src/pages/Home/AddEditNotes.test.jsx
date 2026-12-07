@@ -41,6 +41,7 @@ describe("AddEditNotes", () => {
       title: "Groceries",
       content: "Milk",
       tags: ["home"],
+      color: "default",
     });
     expect(onSaved).toHaveBeenCalledWith("Note added successfully");
   });
@@ -76,7 +77,34 @@ describe("AddEditNotes", () => {
       title: "T",
       content: "C",
       tags: ["a", "b"],
+      color: "default",
     });
+  });
+
+  it("saves the chosen colour and keeps an existing one when editing (#29)", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await fillTitleAndContent(user);
+    await user.click(screen.getByRole("radio", { name: "Green" }));
+    await user.click(screen.getByRole("button", { name: "ADD" }));
+    expect(axiosInstance.post).toHaveBeenCalledWith(
+      "/add-note",
+      expect.objectContaining({ color: "green" }),
+    );
+  });
+
+  it("starts with the note's current colour when editing", () => {
+    renderForm({
+      type: "edit",
+      noteData: {
+        _id: "n1",
+        title: "T",
+        content: "C",
+        tags: [],
+        color: "pink",
+      },
+    });
+    expect(screen.getByRole("radio", { name: "Pink" })).toBeChecked();
   });
 
   it("limits tags to 30 characters, like the API", () => {
