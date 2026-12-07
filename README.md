@@ -1,25 +1,44 @@
 # Notes App
 
+[![CI](https://github.com/sachithnim/notes_app/actions/workflows/ci.yml/badge.svg)](https://github.com/sachithnim/notes_app/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 A full-stack notes app: sign up, log in, then create, edit, pin, tag and search your notes.
 
-| Layer    | Tech                                              |
-| -------- | ------------------------------------------------- |
-| Frontend | React 18, Vite, Tailwind CSS, React Router, Axios |
-| Backend  | Node.js, Express 5, MongoDB (Mongoose), JWT       |
+| Layer    | Tech                                                    |
+| -------- | ------------------------------------------------------- |
+| Frontend | React 18, Vite, Tailwind CSS, React Router, Axios       |
+| Backend  | Node.js, Express 5, MongoDB (Mongoose), JWT, bcrypt     |
+| Quality  | Jest, Supertest, mongodb-memory-server, ESLint, Prettier, GitHub Actions |
 
 ## Features
 
-- Account creation and login with JSON Web Tokens
+- Sign up / log in with JSON Web Tokens; passwords hashed with bcrypt
 - Create, edit and delete notes
 - Tag notes and pin the important ones to the top
 - Search notes by title, content or tag
+- Toast notifications, empty states, responsive layout
+- Security: helmet headers, rate-limited auth routes, per-user data isolation
 
 ## Project structure
 
 ```
 notes_app/
-├── backend/              # Express REST API
-└── frontend/notes_app/   # React + Vite client
+├── backend/
+│   ├── src/
+│   │   ├── app.js            # Express app (imported by tests)
+│   │   ├── server.js         # connects to MongoDB and starts listening
+│   │   ├── config/           # environment variables
+│   │   ├── controllers/      # request handlers
+│   │   ├── middleware/       # JWT auth, errors, id validation
+│   │   ├── models/           # Mongoose schemas
+│   │   └── routes/
+│   └── tests/                # Jest + Supertest
+└── frontend/notes_app/
+    └── src/
+        ├── components/
+        ├── pages/            # Home (dashboard), Login, SignUp, NotFound
+        └── utils/            # Axios instance, auth helpers
 ```
 
 ## Getting started
@@ -29,35 +48,66 @@ notes_app/
 - Node.js 20 or newer
 - A MongoDB database, either local or a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster
 
-### 1. Clone
-
-```bash
-git clone https://github.com/sachithnim/notes_app.git
-cd notes_app
-```
-
-### 2. Backend
+### 1. Backend
 
 ```bash
 cd backend
+cp .env.example .env      # then fill in MONGODB_URI and ACCESS_TOKEN_SECRET
 npm install
-npm run dev            # starts the API on http://localhost:8000
+npm run dev               # http://localhost:8000
 ```
 
-### 3. Frontend
+| Variable              | Required | Description                                   |
+| --------------------- | -------- | --------------------------------------------- |
+| `MONGODB_URI`         | yes      | MongoDB connection string                     |
+| `ACCESS_TOKEN_SECRET` | yes      | Secret used to sign JWTs (long random string) |
+| `JWT_EXPIRES_IN`      | no       | Token lifetime, default `7d`                  |
+| `PORT`                | no       | Default `8000`                                |
+| `CLIENT_URL`          | no       | Allowed CORS origin, default `http://localhost:5173` |
+| `TRUST_PROXY`         | no       | Set to `1` behind a hosting proxy             |
+
+### 2. Frontend
 
 ```bash
 cd frontend/notes_app
+cp .env.example .env.local   # only if the API is not on http://localhost:8000
 npm install
-npm run dev            # starts the client on http://localhost:5173
+npm run dev                  # http://localhost:5173
 ```
+
+### Scripts
+
+| Where      | Command                | What it does                      |
+| ---------- | ---------------------- | --------------------------------- |
+| `backend`  | `npm run dev`          | API with auto-reload (nodemon)    |
+| `backend`  | `npm test`             | Run the API tests                 |
+| `backend`  | `npm run lint`         | ESLint                            |
+| `frontend` | `npm run dev`          | Vite dev server                   |
+| `frontend` | `npm run build`        | Production build to `dist/`       |
+| `frontend` | `npm run lint`         | ESLint                            |
+| `frontend` | `npm run format`       | Format with Prettier              |
+
+## API
+
+All note routes need the header `Authorization: Bearer <accessToken>`.
+
+| Method | Path                          | Body / query                         |
+| ------ | ----------------------------- | ------------------------------------ |
+| POST   | `/create-account`             | `{ fullName, email, password }`      |
+| POST   | `/login`                      | `{ email, password }`                |
+| GET    | `/get-user`                   | –                                    |
+| POST   | `/add-note`                   | `{ title, content, tags? }`          |
+| PUT    | `/edit-note/:noteId`          | any of `{ title, content, tags, isPinned }` |
+| GET    | `/get-all-notes`              | –                                    |
+| DELETE | `/delete-note/:noteId`        | –                                    |
+| PUT    | `/update-note-pinned/:noteId` | `{ isPinned }`                       |
+| GET    | `/search-notes`               | `?query=text`                        |
+
+Errors use the shape `{ "error": true, "message": "..." }` with a matching HTTP status (400, 401, 404, 409, 429, 500).
 
 ## Contributing
 
-1. Open an issue describing the bug or feature.
-2. Create a branch from `main`, for example `feat/note-colors` or `fix/login-error`.
-3. Write commits using [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:` …).
-4. Open a pull request that says `Closes #<issue>` and fill in the template.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
