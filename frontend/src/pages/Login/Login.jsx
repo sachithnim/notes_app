@@ -43,6 +43,7 @@ const Login = () => {
 
   return (
     <>
+      <title>Log in · Notes</title>
       <Navbar />
 
       <div className="flex items-center justify-center mt-28">
