@@ -7,6 +7,8 @@ import Toast from "../../components/ToastMessage/Toast";
 import EmptyCard from "../../components/EmptyCard/EmptyCard";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import ViewNote from "../../components/ViewNote/ViewNote";
+import SortSelect from "../../components/SortSelect/SortSelect";
+import { loadSort, saveSort } from "../../utils/sort";
 import AddEditNotes from "./AddEditNotes";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 import useNow from "../../hooks/useNow";
@@ -15,8 +17,10 @@ Modal.setAppElement("#root");
 
 const CLOSED_MODAL = { isShown: false, type: "add", data: null };
 
-const fetchAllNotes = async () => {
-  const { data } = await axiosInstance.get("/get-all-notes");
+const fetchAllNotes = async (sort) => {
+  const { data } = await axiosInstance.get("/get-all-notes", {
+    params: { sort },
+  });
   return data.notes;
 };
 
@@ -33,6 +37,8 @@ const Home = () => {
   // searchInput: text in the search box. searchQuery: the search currently shown.
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  // How notes are ordered; remembered in localStorage between visits.
+  const [sort, setSort] = useState(loadSort);
   // The note waiting for delete confirmation (null = dialog closed).
   const [noteToDelete, setNoteToDelete] = useState(null);
   // The note open in the read-only view. Storing the id (not a copy) means the
@@ -51,9 +57,10 @@ const Home = () => {
   }, []);
 
   // Reload all notes after a user action (clear search, save, delete, pin).
-  const getAllNotes = async () => {
+  // `sortBy` lets handleSortChange pass the new order before state updates.
+  const getAllNotes = async (sortBy = sort) => {
     try {
-      const notes = await fetchAllNotes();
+      const notes = await fetchAllNotes(sortBy);
       setSearchQuery("");
       setAllNotes(notes);
     } catch (err) {
@@ -61,10 +68,10 @@ const Home = () => {
     }
   };
 
-  const onSearchNote = async (query) => {
+  const onSearchNote = async (query, sortBy = sort) => {
     try {
       const { data } = await axiosInstance.get("/search-notes", {
-        params: { query },
+        params: { query, sort: sortBy },
       });
       setSearchQuery(query);
       setAllNotes(data.notes);
@@ -84,8 +91,14 @@ const Home = () => {
   };
 
   // After a change, refresh whatever list the user is looking at.
-  const refreshNotes = () =>
-    searchQuery ? onSearchNote(searchQuery) : getAllNotes();
+  const refreshNotes = (sortBy = sort) =>
+    searchQuery ? onSearchNote(searchQuery, sortBy) : getAllNotes(sortBy);
+
+  const handleSortChange = (value) => {
+    setSort(value);
+    saveSort(value);
+    refreshNotes(value);
+  };
 
   const handleEdit = (note) => {
     setOpenAddEditModal({ isShown: true, type: "edit", data: note });
@@ -134,7 +147,9 @@ const Home = () => {
         // A 401 is handled by the Axios interceptor (logs the user out).
       });
 
-    fetchAllNotes()
+    // loadSort() (not the `sort` state) so this runs once on mount; later
+    // sort changes reload through handleSortChange.
+    fetchAllNotes(loadSort())
       .then((notes) => {
         if (!ignore) setAllNotes(notes);
       })
@@ -174,25 +189,34 @@ const Home = () => {
             Loading notes…
           </p>
         ) : allNotes.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-8">
-            {allNotes.map((note) => (
-              <NoteCard
-                key={note._id}
-                title={note.title}
-                date={note.createdOn}
-                updatedDate={note.updatedOn}
-                now={now}
-                content={note.content}
-                tags={note.tags}
-                isPinned={note.isPinned}
-                onEdit={() => handleEdit(note)}
-                onDelete={() => setNoteToDelete(note)}
-                onPinNote={() => updateIsPinned(note)}
-                onTagClick={handleTagClick}
-                onOpen={() => setViewNoteId(note._id)}
-              />
-            ))}
-          </div>
+          <>
+            <div className="flex items-center justify-between gap-4 mt-6">
+              <p className="text-xs text-slate-500" aria-live="polite">
+                {allNotes.length} {allNotes.length === 1 ? "note" : "notes"}
+                {searchQuery && ` matching "${searchQuery}"`}
+              </p>
+              <SortSelect value={sort} onChange={handleSortChange} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-3">
+              {allNotes.map((note) => (
+                <NoteCard
+                  key={note._id}
+                  title={note.title}
+                  date={note.createdOn}
+                  updatedDate={note.updatedOn}
+                  now={now}
+                  content={note.content}
+                  tags={note.tags}
+                  isPinned={note.isPinned}
+                  onEdit={() => handleEdit(note)}
+                  onDelete={() => setNoteToDelete(note)}
+                  onPinNote={() => updateIsPinned(note)}
+                  onTagClick={handleTagClick}
+                  onOpen={() => setViewNoteId(note._id)}
+                />
+              ))}
+            </div>
+          </>
         ) : (
           <EmptyCard
             icon={searchQuery ? MdSearchOff : MdOutlineNoteAdd}
