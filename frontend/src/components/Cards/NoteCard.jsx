@@ -14,12 +14,32 @@ const NoteCard = ({
   onDelete,
   onPinNote,
   onTagClick,
+  onOpen,
 }) => {
+  // The card's own buttons must not also open the note.
+  const only = (handler) => (e) => {
+    e.stopPropagation();
+    handler();
+  };
+
   return (
-    <div className="border rounded-sm p-4 bg-white hover:shadow-xl transition-all ease-in-out">
+    // Clicking anywhere on the card opens the note (mouse convenience). Keyboard
+    // users get the same through the title, which is a real button.
+    <div
+      onClick={onOpen}
+      className="border rounded-sm p-4 bg-white hover:shadow-xl transition-all ease-in-out cursor-pointer"
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h6 className="text-sm font-medium truncate">{title}</h6>
+          <h3 className="text-sm font-medium truncate">
+            <button
+              type="button"
+              onClick={only(onOpen)}
+              className="max-w-full truncate text-left hover:underline"
+            >
+              {title}
+            </button>
+          </h3>
           <p className="text-xs text-slate-500">
             <time dateTime={date} title={formatDateTime(date)}>
               {formatDate(date)}
@@ -39,7 +59,8 @@ const NoteCard = ({
         </div>
 
         <button
-          onClick={onPinNote}
+          type="button"
+          onClick={only(onPinNote)}
           aria-label={isPinned ? "Unpin note" : "Pin note"}
         >
           <MdOutlinePushPin
@@ -48,8 +69,9 @@ const NoteCard = ({
         </button>
       </div>
 
-      <p className="text-xs text-slate-600 mt-2 whitespace-pre-line">
-        {content?.length > 60 ? `${content.slice(0, 60)}…` : content}
+      {/* Up to 3 lines; the full text is in the note view. */}
+      <p className="text-xs text-slate-600 mt-2 whitespace-pre-line break-words line-clamp-3">
+        {content}
       </p>
 
       <div className="flex items-center justify-between mt-2 gap-2">
@@ -57,7 +79,8 @@ const NoteCard = ({
           {tags.map((tag) => (
             <button
               key={tag}
-              onClick={() => onTagClick(tag)}
+              type="button"
+              onClick={only(() => onTagClick(tag))}
               className="hover:text-primary hover:underline"
               aria-label={`Show notes tagged ${tag}`}
             >
@@ -67,10 +90,14 @@ const NoteCard = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <button onClick={onEdit} aria-label="Edit note">
+          <button type="button" onClick={only(onEdit)} aria-label="Edit note">
             <MdCreate className="icon-btn hover:text-green-600" />
           </button>
-          <button onClick={onDelete} aria-label="Delete note">
+          <button
+            type="button"
+            onClick={only(onDelete)}
+            aria-label="Delete note"
+          >
             <MdDelete className="icon-btn hover:text-red-500" />
           </button>
         </div>
