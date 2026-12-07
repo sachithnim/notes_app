@@ -13,6 +13,8 @@ async function createUser(email = 'jane@example.com') {
   return `Bearer ${res.body.accessToken}`;
 }
 
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 function addNote(token, note = {}) {
   return request(app)
     .post('/add-note')
@@ -164,6 +166,36 @@ describe('notes API', () => {
         .set('Authorization', token)
         .send({ isPinned: 'yes' });
       expect(res.status).toBe(400);
+    });
+
+    it('pins a note without counting it as an edit (updatedOn unchanged)', async () => {
+      const { note } = (await addNote(token)).body;
+      await wait(20);
+
+      const res = await request(app)
+        .put(`/update-note-pinned/${note._id}`)
+        .set('Authorization', token)
+        .send({ isPinned: true });
+
+      expect(res.status).toBe(200);
+      expect(res.body.note.isPinned).toBe(true);
+      expect(res.body.note.updatedOn).toBe(note.updatedOn);
+    });
+  });
+
+  describe('updatedOn', () => {
+    it('starts equal to createdOn and moves forward on a real edit', async () => {
+      const { note } = (await addNote(token)).body;
+      expect(note.updatedOn).toBe(note.createdOn);
+      await wait(20);
+
+      const res = await request(app)
+        .put(`/edit-note/${note._id}`)
+        .set('Authorization', token)
+        .send({ content: 'Milk, eggs and bread' });
+
+      expect(new Date(res.body.note.updatedOn) > new Date(note.updatedOn)).toBe(true);
+      expect(res.body.note.createdOn).toBe(note.createdOn);
     });
   });
 

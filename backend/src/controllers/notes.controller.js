@@ -105,10 +105,12 @@ async function updateNotePinned(req, res) {
   const { isPinned } = req.body || {};
   if (typeof isPinned !== 'boolean') return badRequest(res, 'isPinned must be true or false');
 
+  // timestamps: false keeps updatedOn as is: pinning is not an edit of the note,
+  // so it shouldn't show up as "Edited just now".
   const note = await Note.findOneAndUpdate(
     { _id: req.params.noteId, userId: req.user.userId },
     { isPinned },
-    { returnDocument: 'after' }
+    { returnDocument: 'after', timestamps: false }
   );
   if (!note) return notFound(res);
   return res.json({ error: false, note, message: 'Note updated successfully' });
