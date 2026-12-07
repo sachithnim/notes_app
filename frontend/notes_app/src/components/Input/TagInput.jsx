@@ -28,7 +28,7 @@ const TagInput = ({ tags, setTags }) => {
   return (
     <div>
       {tags?.length > 0 && (
-        <div className="flex item-center gap-2 flex-wrap mt-2">
+        <div className="flex items-center gap-2 flex-wrap mt-2">
           {tags.map((tag, index) => (
             <span
               key={index}
