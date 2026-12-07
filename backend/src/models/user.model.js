@@ -1,11 +1,38 @@
 const mongoose = require('mongoose');
-const Schema = mongoose.Schema;
+const bcrypt = require('bcryptjs');
 
-const userSchema = new Schema({
-    fullName: { type: String },
-    email: { type: String},
-    password: { type: String },
-    createdOn: { type: Date, default: new Date().getTime() },
+const SALT_ROUNDS = 10;
+
+const userSchema = new mongoose.Schema({
+  fullName: { type: String, required: true, trim: true, maxlength: 100 },
+  email: {
+    type: String,
+    required: true,
+    unique: true,
+    lowercase: true,
+    trim: true,
+  },
+  // select: false keeps the hash out of query results unless explicitly requested.
+  password: { type: String, required: true, select: false },
+  // Date.now (not Date.now()) so the default is computed for each new document.
+  createdOn: { type: Date, default: Date.now },
+});
+
+userSchema.pre('save', async function hashPassword() {
+  if (!this.isModified('password')) return;
+  this.password = await bcrypt.hash(this.password, SALT_ROUNDS);
+});
+
+userSchema.methods.comparePassword = function comparePassword(candidate) {
+  return bcrypt.compare(candidate, this.password);
+};
+
+userSchema.set('toJSON', {
+  transform(doc, ret) {
+    delete ret.password;
+    delete ret.__v;
+    return ret;
+  },
 });
 
 module.exports = mongoose.model('User', userSchema);
