@@ -73,7 +73,7 @@ How it fits together: nginx in the `web` container serves the built React app an
 
 #### Prerequisites
 
-- Node.js 20 or newer
+- Node.js 22 or newer (26 LTS recommended)
 - A MongoDB database, either local or a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster
 
 #### 1. Backend
