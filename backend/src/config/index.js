@@ -1,4 +1,9 @@
-require('dotenv').config({ quiet: true });
+const path = require('path');
+
+require('dotenv').config({
+  path: path.join(__dirname, '..', '..', '.env'),
+  quiet: true,
+});
 
 const required = ['MONGODB_URI', 'ACCESS_TOKEN_SECRET'];
 const missing = required.filter((name) => !process.env[name]);
