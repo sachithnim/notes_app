@@ -1,6 +1,7 @@
 import { MdOutlinePushPin, MdCreate, MdDelete } from "react-icons/md";
 import { formatDate } from "../../utils/helper";
 import { formatDateTime, isEdited, timeAgo } from "../../utils/time";
+import { getNoteColor } from "../../utils/colors";
 
 const NoteCard = ({
   title,
@@ -10,6 +11,7 @@ const NoteCard = ({
   content,
   tags,
   isPinned,
+  color,
   onEdit,
   onDelete,
   onPinNote,
@@ -27,7 +29,7 @@ const NoteCard = ({
     // users get the same through the title, which is a real button.
     <div
       onClick={onOpen}
-      className="border rounded-sm p-4 bg-white hover:shadow-xl transition-all ease-in-out cursor-pointer"
+      className={`border rounded-sm p-4 hover:shadow-xl transition-all ease-in-out cursor-pointer ${getNoteColor(color).card}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">

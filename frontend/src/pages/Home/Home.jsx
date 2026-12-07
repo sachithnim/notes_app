@@ -208,6 +208,7 @@ const Home = () => {
                   content={note.content}
                   tags={note.tags}
                   isPinned={note.isPinned}
+                  color={note.color}
                   onEdit={() => handleEdit(note)}
                   onDelete={() => setNoteToDelete(note)}
                   onPinNote={() => updateIsPinned(note)}
