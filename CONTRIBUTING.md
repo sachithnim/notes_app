@@ -20,7 +20,7 @@ Thanks for helping improve Notes App! This project uses the **GitHub flow**.
 4. **Run the checks locally:**
    ```bash
    cd backend && npm run lint && npm test
-   cd ../frontend && npm run lint && npm run format:check && npm run build
+   cd ../frontend && npm run lint && npm run format:check && npm test && npm run build
    ```
 5. **Push and open a pull request.** Fill in the template and write `Closes #<issue>` so the issue closes on merge.
 6. **CI must pass** and review comments must be resolved before merging.
@@ -31,6 +31,7 @@ Thanks for helping improve Notes App! This project uses the **GitHub flow**.
 - Prettier formats the frontend: run `npm run format`
 - ESLint must report no errors in either project
 - New backend behaviour needs tests in `backend/tests/`
+- New frontend behaviour needs tests next to the component (`Component.test.jsx`)
 
 ## Reporting security issues
 
