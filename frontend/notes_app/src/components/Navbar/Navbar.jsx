@@ -4,7 +4,7 @@ import ProfileInfo from "../Cards/ProfileInfo";
 import SearchBar from "../SearchBar/SearchBar";
 import { clearToken } from "../../utils/auth";
 
-const Navbar = ({ userInfo }) => {
+const Navbar = ({ userInfo, onSearchNote, handleClearSearch }) => {
   const [searchQuery, setSearchQuery] = useState("");
 
   const navigate = useNavigate();
@@ -14,10 +14,15 @@ const Navbar = ({ userInfo }) => {
     navigate("/login", { replace: true });
   };
 
-  const handleSearch = () => {};
+  const handleSearch = () => {
+    if (searchQuery.trim()) {
+      onSearchNote(searchQuery.trim());
+    }
+  };
 
   const onClearSearch = () => {
     setSearchQuery("");
+    handleClearSearch();
   };
 
   return (

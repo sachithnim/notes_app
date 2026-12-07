@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { MdAdd, MdOutlineNoteAdd } from "react-icons/md";
+import { MdAdd, MdOutlineNoteAdd, MdSearchOff } from "react-icons/md";
 import Modal from "react-modal";
 import Navbar from "../../components/Navbar/Navbar";
 import NoteCard from "../../components/Cards/NoteCard";
@@ -22,6 +22,7 @@ const Home = () => {
   const [userInfo, setUserInfo] = useState(null);
   const [allNotes, setAllNotes] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const showToastMessage = useCallback((message, type = "add") => {
     setShowToast({ isShown: true, message, type });
@@ -32,6 +33,7 @@ const Home = () => {
   }, []);
 
   const getAllNotes = useCallback(async () => {
+    setSearchQuery("");
     try {
       const { data } = await axiosInstance.get("/get-all-notes");
       setAllNotes(data.notes);
@@ -42,6 +44,22 @@ const Home = () => {
     }
   }, [showToastMessage]);
 
+  const onSearchNote = async (query) => {
+    try {
+      const { data } = await axiosInstance.get("/search-notes", {
+        params: { query },
+      });
+      setSearchQuery(query);
+      setAllNotes(data.notes);
+    } catch (err) {
+      showToastMessage(getErrorMessage(err, "Search failed"), "delete");
+    }
+  };
+
+  // After a change, refresh whatever list the user is looking at.
+  const refreshNotes = () =>
+    searchQuery ? onSearchNote(searchQuery) : getAllNotes();
+
   const handleEdit = (note) => {
     setOpenAddEditModal({ isShown: true, type: "edit", data: note });
   };
@@ -49,14 +67,14 @@ const Home = () => {
   const handleNoteSaved = (message) => {
     setOpenAddEditModal(CLOSED_MODAL);
     showToastMessage(message);
-    getAllNotes();
+    refreshNotes();
   };
 
   const deleteNote = async (note) => {
     try {
       await axiosInstance.delete(`/delete-note/${note._id}`);
       showToastMessage("Note deleted successfully", "delete");
-      getAllNotes();
+      refreshNotes();
     } catch (err) {
       showToastMessage(getErrorMessage(err), "delete");
     }
@@ -68,7 +86,7 @@ const Home = () => {
         isPinned: !note.isPinned,
       });
       showToastMessage(note.isPinned ? "Note unpinned" : "Note pinned");
-      getAllNotes();
+      refreshNotes();
     } catch (err) {
       showToastMessage(getErrorMessage(err), "delete");
     }
@@ -90,7 +108,11 @@ const Home = () => {
 
   return (
     <>
-      <Navbar userInfo={userInfo} />
+      <Navbar
+        userInfo={userInfo}
+        onSearchNote={onSearchNote}
+        handleClearSearch={getAllNotes}
+      />
 
       <main className="container mx-auto px-4 pb-28">
         {isLoading ? (
@@ -115,8 +137,12 @@ const Home = () => {
           </div>
         ) : (
           <EmptyCard
-            icon={MdOutlineNoteAdd}
-            message="Start creating your first note! Click the 'Add' button to jot down your thoughts, ideas and reminders."
+            icon={searchQuery ? MdSearchOff : MdOutlineNoteAdd}
+            message={
+              searchQuery
+                ? `No notes match "${searchQuery}".`
+                : "Start creating your first note! Click the 'Add' button to jot down your thoughts, ideas and reminders."
+            }
           />
         )}
       </main>
