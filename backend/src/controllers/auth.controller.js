@@ -1,7 +1,12 @@
 const jwt = require('jsonwebtoken');
 const config = require('../config');
 const User = require('../models/user.model');
-const { isValidEmail, isNonEmptyString, MIN_PASSWORD_LENGTH } = require('../utils/validation');
+const {
+  isValidEmail,
+  isNonEmptyString,
+  checkPasswordLength,
+  MAX_NAME_LENGTH,
+} = require('../utils/validation');
 
 function signToken(user) {
   return jwt.sign({ userId: user._id.toString() }, config.accessTokenSecret, {
@@ -17,12 +22,14 @@ async function createAccount(req, res) {
   const { fullName, email, password } = req.body || {};
 
   if (!isNonEmptyString(fullName)) return badRequest(res, 'Full name is required');
+  if (fullName.trim().length > MAX_NAME_LENGTH) {
+    return badRequest(res, `Full name must be at most ${MAX_NAME_LENGTH} characters`);
+  }
   if (!isNonEmptyString(email)) return badRequest(res, 'Email is required');
   if (!isValidEmail(email)) return badRequest(res, 'Please enter a valid email address');
   if (!isNonEmptyString(password)) return badRequest(res, 'Password is required');
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    return badRequest(res, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
-  }
+  const passwordError = checkPasswordLength(password);
+  if (passwordError) return badRequest(res, passwordError);
 
   const normalizedEmail = email.trim().toLowerCase();
 
@@ -37,6 +44,10 @@ async function createAccount(req, res) {
     // Two sign-ups with the same email at the same moment: the unique index catches it.
     if (err.code === 11000) {
       return res.status(409).json({ error: true, message: 'User already exists' });
+    }
+    // Safety net: any other schema rule the checks above missed is still a 400, not a 500.
+    if (err.name === 'ValidationError') {
+      return badRequest(res, Object.values(err.errors)[0]?.message || 'Invalid user data');
     }
     throw err;
   }

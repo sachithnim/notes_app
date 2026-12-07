@@ -1,10 +1,11 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const { MAX_NAME_LENGTH } = require('../utils/validation');
 
 const SALT_ROUNDS = 10;
 
 const userSchema = new mongoose.Schema({
-  fullName: { type: String, required: true, trim: true, maxlength: 100 },
+  fullName: { type: String, required: true, trim: true, maxlength: MAX_NAME_LENGTH },
   email: {
     type: String,
     required: true,

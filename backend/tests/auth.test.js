@@ -30,6 +30,32 @@ describe('POST /create-account', () => {
     expect(res.status).toBe(400);
   });
 
+  it('rejects a name over 100 characters with 400, not 500', async () => {
+    const res = await signUp({ ...newUser, fullName: 'a'.repeat(101) });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Full name must be at most 100 characters');
+  });
+
+  it('accepts a name of exactly 100 characters', async () => {
+    const res = await signUp({ ...newUser, fullName: 'a'.repeat(100) });
+    expect(res.status).toBe(201);
+  });
+
+  it('rejects a password over 72 bytes, which bcrypt would truncate', async () => {
+    const res = await signUp({ ...newUser, password: 'x'.repeat(73) });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Password must be at most 72 characters');
+  });
+
+  it('counts bytes, not characters (multi-byte characters)', async () => {
+    // 25 "é" = 50 bytes is fine; 37 "é" = 74 bytes is too long.
+    expect((await signUp({ ...newUser, password: 'é'.repeat(25) })).status).toBe(201);
+    const res = await signUp({ ...newUser, email: 'b@example.com', password: 'é'.repeat(37) });
+    expect(res.status).toBe(400);
+  });
+
   it('creates an account, returns a token and never returns the password', async () => {
     const res = await signUp();
 
