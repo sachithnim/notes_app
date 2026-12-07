@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Adds a "Run workflow" button in the Actions tab (or: gh workflow run CI --ref <branch>).
+  workflow_dispatch:
 
 # Cancel an older run when new commits are pushed to the same branch/PR.
 concurrency:
@@ -24,7 +26,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - name: Cache MongoDB binary for mongodb-memory-server
@@ -46,7 +48,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci

@@ -2,7 +2,7 @@
 # Then open http://localhost:3000 (or the WEB_PORT you set in .env).
 services:
   mongo:
-    image: mongo:8
+    image: mongo:9
     restart: unless-stopped
     volumes:
       - mongo-data:/data/db
