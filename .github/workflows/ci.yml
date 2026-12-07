@@ -53,3 +53,13 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run build
+
+  docker:
+    name: Docker (build images)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Compose needs the secret to read the file; the build itself doesn't use it.
+      - run: docker compose build
+        env:
+          ACCESS_TOKEN_SECRET: ci-only-not-a-real-secret

@@ -31,3 +31,16 @@ updates:
     schedule:
       interval: monthly
     labels: [chore, ci]
+
+  # Base images in the Dockerfiles (node, nginx) and docker-compose.yml (mongo).
+  - package-ecosystem: docker
+    directories: [/backend, /frontend]
+    schedule:
+      interval: monthly
+    labels: [chore, docker]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
+    labels: [chore, docker]
