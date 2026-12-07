@@ -20,4 +20,7 @@ module.exports = {
   accessTokenSecret: process.env.ACCESS_TOKEN_SECRET,
   port: Number(process.env.PORT) || 8000,
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  // Number of reverse proxies in front of the app (0 locally, usually 1 when deployed).
+  trustProxy: Number(process.env.TRUST_PROXY) || 0,
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
 };
