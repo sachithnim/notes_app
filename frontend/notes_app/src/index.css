@@ -50,4 +50,10 @@ layer(base);
   body {
     background-color: #fdfeff;
   }
+
+  /* Tailwind v4 resets buttons to cursor: default; keep the v3 pointer cursor. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
 }
