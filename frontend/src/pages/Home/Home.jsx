@@ -13,6 +13,11 @@ Modal.setAppElement("#root");
 
 const CLOSED_MODAL = { isShown: false, type: "add", data: null };
 
+const fetchAllNotes = async () => {
+  const { data } = await axiosInstance.get("/get-all-notes");
+  return data.notes;
+};
+
 const Home = () => {
   const [openAddEditModal, setOpenAddEditModal] = useState(CLOSED_MODAL);
   const [showToast, setShowToast] = useState({
@@ -37,17 +42,16 @@ const Home = () => {
     setShowToast((prev) => ({ ...prev, isShown: false }));
   }, []);
 
-  const getAllNotes = useCallback(async () => {
-    setSearchQuery("");
+  // Reload all notes after a user action (clear search, save, delete, pin).
+  const getAllNotes = async () => {
     try {
-      const { data } = await axiosInstance.get("/get-all-notes");
-      setAllNotes(data.notes);
+      const notes = await fetchAllNotes();
+      setSearchQuery("");
+      setAllNotes(notes);
     } catch (err) {
       showToastMessage(getErrorMessage(err, "Could not load notes"), "delete");
-    } finally {
-      setIsLoading(false);
     }
-  }, [showToastMessage]);
+  };
 
   const onSearchNote = async (query) => {
     try {
@@ -107,19 +111,41 @@ const Home = () => {
     }
   };
 
+  // Initial load. State is only set in the promise callbacks, and `ignore`
+  // drops responses that arrive after the effect was cleaned up (unmount, or
+  // React's development-mode double run).
   useEffect(() => {
-    const getUserInfo = async () => {
-      try {
-        const { data } = await axiosInstance.get("/get-user");
-        setUserInfo(data.user);
-      } catch {
-        // A 401 is handled by the Axios interceptor (logs the user out).
-      }
-    };
+    let ignore = false;
 
-    getUserInfo();
-    getAllNotes();
-  }, [getAllNotes]);
+    axiosInstance
+      .get("/get-user")
+      .then(({ data }) => {
+        if (!ignore) setUserInfo(data.user);
+      })
+      .catch(() => {
+        // A 401 is handled by the Axios interceptor (logs the user out).
+      });
+
+    fetchAllNotes()
+      .then((notes) => {
+        if (!ignore) setAllNotes(notes);
+      })
+      .catch((err) => {
+        if (!ignore) {
+          showToastMessage(
+            getErrorMessage(err, "Could not load notes"),
+            "delete",
+          );
+        }
+      })
+      .finally(() => {
+        if (!ignore) setIsLoading(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [showToastMessage]);
 
   return (
     <>
