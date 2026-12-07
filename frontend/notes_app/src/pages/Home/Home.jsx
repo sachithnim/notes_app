@@ -5,6 +5,7 @@ import Navbar from "../../components/Navbar/Navbar";
 import NoteCard from "../../components/Cards/NoteCard";
 import Toast from "../../components/ToastMessage/Toast";
 import EmptyCard from "../../components/EmptyCard/EmptyCard";
+import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import AddEditNotes from "./AddEditNotes";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 
@@ -23,6 +24,8 @@ const Home = () => {
   const [allNotes, setAllNotes] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  // The note waiting for delete confirmation (null = dialog closed).
+  const [noteToDelete, setNoteToDelete] = useState(null);
 
   const showToastMessage = useCallback((message, type = "add") => {
     setShowToast({ isShown: true, message, type });
@@ -130,7 +133,7 @@ const Home = () => {
                 tags={note.tags}
                 isPinned={note.isPinned}
                 onEdit={() => handleEdit(note)}
-                onDelete={() => deleteNote(note)}
+                onDelete={() => setNoteToDelete(note)}
                 onPinNote={() => updateIsPinned(note)}
               />
             ))}
@@ -176,6 +179,17 @@ const Home = () => {
           onSaved={handleNoteSaved}
         />
       </Modal>
+
+      <ConfirmDialog
+        isOpen={noteToDelete !== null}
+        title="Delete this note?"
+        message={`"${noteToDelete?.title}" will be permanently deleted. This can't be undone.`}
+        onCancel={() => setNoteToDelete(null)}
+        onConfirm={() => {
+          deleteNote(noteToDelete);
+          setNoteToDelete(null);
+        }}
+      />
 
       <Toast
         isShown={showToast.isShown}
