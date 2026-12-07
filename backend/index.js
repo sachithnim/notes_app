@@ -1,9 +1,8 @@
-require('dotenv').config();
+const config = require('./config');
 
 const mongoose = require('mongoose');
-const config = require('./config.json');
 
-mongoose.connect(config.connectionString);
+mongoose.connect(config.mongodbUri);
 
 const User = require("./models/user.model")
 
@@ -18,7 +17,7 @@ app.use(express.json());
 
 app.use(
     cors({
-        origin: "*",
+        origin: config.clientUrl,
     })
 );
 
@@ -64,7 +63,7 @@ app.post('/create-account', async (req, res) => {
 
     await user.save();
 
-    const accessToken = jwt.sign({ user }, process.env.ACCESS_TOKEN_SECRET, {
+    const accessToken = jwt.sign({ user }, config.accessTokenSecret, {
         expiresIn: '36000m'
     });
 
@@ -77,6 +76,9 @@ app.post('/create-account', async (req, res) => {
 
 });
 
-app.listen(8000); 
+app.listen(config.port, () => {
+    console.log(`API listening on http://localhost:${config.port}`);
+});
+
 
 module.exports = app;

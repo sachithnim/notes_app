@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const config = require('./config');
 
 function authenticateToken(req, res, next) {
     const authHeader = req.headers['authorization'];
@@ -7,7 +8,7 @@ function authenticateToken(req, res, next) {
     if (!token) return res.sendStatus(401);
 
 
-    jwt.verify(token, process.env.ACCESS_TOKEN_SECRET, (err, user) => {
+    jwt.verify(token, config.accessTokenSecret, (err, user) => {
         if (err) return res.sendStatus(401);
         req.user = user;
         next();
