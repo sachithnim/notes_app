@@ -38,6 +38,11 @@ updates:
     schedule:
       interval: monthly
     labels: [chore, docker]
+    ignore:
+      # Odd-numbered Node versions never become LTS, and Dependabot can't tell them
+      # apart. Upgrade Node majors by hand, together with CI and "engines".
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker-compose
     directory: /
