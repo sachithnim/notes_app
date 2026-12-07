@@ -1,18 +1,78 @@
+import { useCallback, useEffect, useState } from "react";
+import { MdAdd, MdOutlineNoteAdd } from "react-icons/md";
+import Modal from "react-modal";
 import Navbar from "../../components/Navbar/Navbar";
 import NoteCard from "../../components/Cards/NoteCard";
-import { MdAdd } from "react-icons/md";
+import Toast from "../../components/ToastMessage/Toast";
+import EmptyCard from "../../components/EmptyCard/EmptyCard";
 import AddEditNotes from "./AddEditNotes";
-import { useEffect, useState } from "react";
-import Modal from "react-modal";
-import axiosInstance from "../../utils/axiosInstance";
+import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
+
+Modal.setAppElement("#root");
+
+const CLOSED_MODAL = { isShown: false, type: "add", data: null };
 
 const Home = () => {
-  const [openAddEditModal, setOpenAddEditModal] = useState({
+  const [openAddEditModal, setOpenAddEditModal] = useState(CLOSED_MODAL);
+  const [showToast, setShowToast] = useState({
     isShown: false,
+    message: "",
     type: "add",
-    note: null,
   });
   const [userInfo, setUserInfo] = useState(null);
+  const [allNotes, setAllNotes] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const showToastMessage = useCallback((message, type = "add") => {
+    setShowToast({ isShown: true, message, type });
+  }, []);
+
+  const handleCloseToast = useCallback(() => {
+    setShowToast((prev) => ({ ...prev, isShown: false }));
+  }, []);
+
+  const getAllNotes = useCallback(async () => {
+    try {
+      const { data } = await axiosInstance.get("/get-all-notes");
+      setAllNotes(data.notes);
+    } catch (err) {
+      showToastMessage(getErrorMessage(err, "Could not load notes"), "delete");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [showToastMessage]);
+
+  const handleEdit = (note) => {
+    setOpenAddEditModal({ isShown: true, type: "edit", data: note });
+  };
+
+  const handleNoteSaved = (message) => {
+    setOpenAddEditModal(CLOSED_MODAL);
+    showToastMessage(message);
+    getAllNotes();
+  };
+
+  const deleteNote = async (note) => {
+    try {
+      await axiosInstance.delete(`/delete-note/${note._id}`);
+      showToastMessage("Note deleted successfully", "delete");
+      getAllNotes();
+    } catch (err) {
+      showToastMessage(getErrorMessage(err), "delete");
+    }
+  };
+
+  const updateIsPinned = async (note) => {
+    try {
+      await axiosInstance.put(`/update-note-pinned/${note._id}`, {
+        isPinned: !note.isPinned,
+      });
+      showToastMessage(note.isPinned ? "Note unpinned" : "Note pinned");
+      getAllNotes();
+    } catch (err) {
+      showToastMessage(getErrorMessage(err), "delete");
+    }
+  };
 
   useEffect(() => {
     const getUserInfo = async () => {
@@ -23,56 +83,80 @@ const Home = () => {
         // A 401 is handled by the Axios interceptor (logs the user out).
       }
     };
+
     getUserInfo();
-  }, []);
+    getAllNotes();
+  }, [getAllNotes]);
 
   return (
     <>
       <Navbar userInfo={userInfo} />
 
-      <div className="container mx-auto">
-        <div className="grid grid-cols-3 gap-4 mt-8">
-          <NoteCard
-            title="Lectures on 7th aug"
-            date="3rd Aug 2025"
-            content="Sample content for the note card."
-            tags="#Meeting"
-            isPinned={true}
-            onEdit={() => {}}
-            onDelete={() => {}}
-            onPinNote={() => {}}
+      <main className="container mx-auto px-4 pb-28">
+        {isLoading ? (
+          <p className="text-sm text-slate-500 text-center mt-20">
+            Loading notes…
+          </p>
+        ) : allNotes.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-8">
+            {allNotes.map((note) => (
+              <NoteCard
+                key={note._id}
+                title={note.title}
+                date={note.createdOn}
+                content={note.content}
+                tags={note.tags}
+                isPinned={note.isPinned}
+                onEdit={() => handleEdit(note)}
+                onDelete={() => deleteNote(note)}
+                onPinNote={() => updateIsPinned(note)}
+              />
+            ))}
+          </div>
+        ) : (
+          <EmptyCard
+            icon={MdOutlineNoteAdd}
+            message="Start creating your first note! Click the 'Add' button to jot down your thoughts, ideas and reminders."
           />
-        </div>
-      </div>
+        )}
+      </main>
 
       <button
-        className="w-16 h-16 flex items-center justify-center rounded-2xl bg-primary hover:bg-blue-600 absolute right-10 bottom-10"
-        onClick={() => {
-          setOpenAddEditModal({ isShown: true, type: "add", note: null });
-        }}
+        className="w-16 h-16 flex items-center justify-center rounded-2xl bg-primary hover:bg-blue-600 fixed right-10 bottom-10 shadow-lg"
+        onClick={() =>
+          setOpenAddEditModal({ isShown: true, type: "add", data: null })
+        }
+        aria-label="Add note"
       >
         <MdAdd className="text-[32px] text-white" />
       </button>
 
       <Modal
         isOpen={openAddEditModal.isShown}
-        onRequestClose={() => {}}
+        onRequestClose={() => setOpenAddEditModal(CLOSED_MODAL)}
         style={{
-          overlay: {
-            backgroundColor: "rgba(0, 0, 0, 0.2)",
-          },
+          overlay: { backgroundColor: "rgba(0, 0, 0, 0.2)", zIndex: 40 },
         }}
-        contentLabel=""
-        className="w-[40%] max-h-3/4 bg-white rounded-md mx-auto mt-14 p-5 overflow-scroll"
+        contentLabel={
+          openAddEditModal.type === "edit" ? "Edit note" : "Add note"
+        }
+        className="w-[92%] md:w-[60%] lg:w-[40%] max-h-[85vh] bg-white rounded-md mx-auto mt-14 p-5 overflow-y-auto outline-none"
       >
         <AddEditNotes
+          key={openAddEditModal.data?._id || "new"}
           type={openAddEditModal.type}
           noteData={openAddEditModal.data}
-          onClose={() => {
-            setOpenAddEditModal({ isShown: false, type: "add", note: null });
-          }}
+          onClose={() => setOpenAddEditModal(CLOSED_MODAL)}
+          onSaved={handleNoteSaved}
         />
       </Modal>
+
+      <Toast
+        isShown={showToast.isShown}
+        message={showToast.message}
+        type={showToast.type}
+        onClose={handleCloseToast}
+      />
     </>
   );
 };
