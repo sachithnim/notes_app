@@ -1,8 +1,29 @@
 const Note = require('../models/note.model');
 const { isNonEmptyString } = require('../utils/validation');
 
-// Pinned notes first, newest first within each group.
-const SORT_ORDER = { isPinned: -1, createdOn: -1 };
+// Pinned notes always come first; `sort` orders the notes within each group.
+// _id is the last tie-breaker so notes with equal values keep a stable order.
+const SORT_OPTIONS = {
+  newest: { isPinned: -1, createdOn: -1, _id: -1 },
+  oldest: { isPinned: -1, createdOn: 1, _id: 1 },
+  updated: { isPinned: -1, updatedOn: -1, _id: -1 },
+  title: { isPinned: -1, title: 1, _id: 1 },
+};
+const DEFAULT_SORT = 'newest';
+// Compare titles like people do: "apple" next to "Apple", "Note 2" before "Note 10".
+const TITLE_COLLATION = { locale: 'en', strength: 2, numericOrdering: true };
+
+// Returns the Mongo sort for ?sort=..., or null for an unknown value.
+function getSortOrder(sort = DEFAULT_SORT) {
+  return Object.hasOwn(SORT_OPTIONS, sort) ? SORT_OPTIONS[sort] : null;
+}
+
+function findSorted(filter, sort) {
+  const query = Note.find(filter).sort(getSortOrder(sort));
+  return sort === 'title' ? query.collation(TITLE_COLLATION) : query;
+}
+
+const SORT_ERROR = `sort must be one of: ${Object.keys(SORT_OPTIONS).join(', ')}`;
 
 function badRequest(res, message) {
   return res.status(400).json({ error: true, message });
@@ -91,7 +112,10 @@ async function editNote(req, res) {
 }
 
 async function getAllNotes(req, res) {
-  const notes = await Note.find({ userId: req.user.userId }).sort(SORT_ORDER);
+  const { sort } = req.query;
+  if (!getSortOrder(sort)) return badRequest(res, SORT_ERROR);
+
+  const notes = await findSorted({ userId: req.user.userId }, sort);
   return res.json({ error: false, notes, message: 'All notes retrieved successfully' });
 }
 
@@ -117,14 +141,18 @@ async function updateNotePinned(req, res) {
 }
 
 async function searchNotes(req, res) {
-  const { query } = req.query;
+  const { query, sort } = req.query;
   if (!isNonEmptyString(query)) return badRequest(res, 'Search query is required');
+  if (!getSortOrder(sort)) return badRequest(res, SORT_ERROR);
 
   const pattern = new RegExp(escapeRegex(query.trim()), 'i');
-  const notes = await Note.find({
-    userId: req.user.userId,
-    $or: [{ title: pattern }, { content: pattern }, { tags: pattern }],
-  }).sort(SORT_ORDER);
+  const notes = await findSorted(
+    {
+      userId: req.user.userId,
+      $or: [{ title: pattern }, { content: pattern }, { tags: pattern }],
+    },
+    sort
+  );
 
   return res.json({ error: false, notes, message: 'Notes matching the search query retrieved' });
 }
