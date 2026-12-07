@@ -1,13 +1,18 @@
 import { useState } from "react";
 import Navbar from "../../components/Navbar/Navbar";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import PasswordInput from "../../components/Input/PasswordInput";
 import { validateEmail } from "../../utils/helper";
+import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
+import { setToken } from "../../utils/auth";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const navigate = useNavigate();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -24,7 +29,16 @@ const Login = () => {
 
     setError("");
 
-    //Login API call
+    setIsSubmitting(true);
+    try {
+      const { data } = await axiosInstance.post("/login", { email, password });
+      setToken(data.accessToken);
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -37,8 +51,9 @@ const Login = () => {
             <h4 className="text-2xl mb-7">Login</h4>
 
             <input
-              type="text"
+              type="email"
               placeholder="Email"
+              autoComplete="email"
               className="input-box"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -49,10 +64,14 @@ const Login = () => {
               onChange={(e) => setPassword(e.target.value)}
             />
 
-            {error && <p className="text-red-500 text-xm pb-1">{error}</p>}
+            {error && <p className="text-red-500 text-xs pb-1">{error}</p>}
 
-            <button type="submit" className="btn-primary">
-              Login
+            <button
+              type="submit"
+              className="btn-primary disabled:opacity-60"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Logging in..." : "Login"}
             </button>
             <p className="text-sm text-center mt-4">
               Not register yet?{" "}

@@ -2,8 +2,9 @@ import Navbar from "../../components/Navbar/Navbar";
 import NoteCard from "../../components/Cards/NoteCard";
 import { MdAdd } from "react-icons/md";
 import AddEditNotes from "./AddEditNotes";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Modal from "react-modal";
+import axiosInstance from "../../utils/axiosInstance";
 
 const Home = () => {
   const [openAddEditModal, setOpenAddEditModal] = useState({
@@ -11,10 +12,23 @@ const Home = () => {
     type: "add",
     note: null,
   });
+  const [userInfo, setUserInfo] = useState(null);
+
+  useEffect(() => {
+    const getUserInfo = async () => {
+      try {
+        const { data } = await axiosInstance.get("/get-user");
+        setUserInfo(data.user);
+      } catch {
+        // A 401 is handled by the Axios interceptor (logs the user out).
+      }
+    };
+    getUserInfo();
+  }, []);
 
   return (
     <>
-      <Navbar />
+      <Navbar userInfo={userInfo} />
 
       <div className="container mx-auto">
         <div className="grid grid-cols-3 gap-4 mt-8">

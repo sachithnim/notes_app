@@ -1,14 +1,19 @@
 import { useState } from "react";
 import Navbar from "../../components/Navbar/Navbar";
 import PasswordInput from "../../components/Input/PasswordInput";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { validateEmail } from "../../utils/helper";
+import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
+import { setToken } from "../../utils/auth";
 
 const SignUp = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const navigate = useNavigate();
 
   const handleSignUp = async (e) => {
     e.preventDefault();
@@ -23,14 +28,27 @@ const SignUp = () => {
       return;
     }
 
-    if (!password) {
-      setError("Please enter a password.");
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters.");
       return;
     }
 
     setError("");
 
-    //SignUp API call
+    setIsSubmitting(true);
+    try {
+      const { data } = await axiosInstance.post("/create-account", {
+        fullName: name,
+        email,
+        password,
+      });
+      setToken(data.accessToken);
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -40,7 +58,7 @@ const SignUp = () => {
       <div className="flex items-center justify-center mt-28">
         <div className="w-96 border rounded bg-white px-7 py-10">
           <form onSubmit={handleSignUp}>
-            <h4 className="text-2xl mb-7">SignUp</h4>
+            <h4 className="text-2xl mb-7">Sign Up</h4>
 
             <input
               type="text"
@@ -51,8 +69,9 @@ const SignUp = () => {
             />
 
             <input
-              type="text"
+              type="email"
               placeholder="Email"
+              autoComplete="email"
               className="input-box"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -63,10 +82,14 @@ const SignUp = () => {
               onChange={(e) => setPassword(e.target.value)}
             />
 
-            {error && <p className="text-red-500 text-xm pb-1">{error}</p>}
+            {error && <p className="text-red-500 text-xs pb-1">{error}</p>}
 
-            <button type="submit" className="btn-primary">
-              Create Account
+            <button
+              type="submit"
+              className="btn-primary disabled:opacity-60"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Creating account..." : "Create Account"}
             </button>
             <p className="text-sm text-center mt-4">
               Already have an account?{" "}
