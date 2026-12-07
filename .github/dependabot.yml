@@ -17,6 +17,13 @@ updates:
     groups:
       frontend-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # ESLint 10 can't be installed yet: eslint-plugin-react (latest 7.37.5)
+      # only supports ESLint up to 9. Remove this rule once it supports v10.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
     labels: [chore, frontend]
 
   - package-ecosystem: github-actions
