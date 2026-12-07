@@ -8,6 +8,7 @@ import EmptyCard from "../../components/EmptyCard/EmptyCard";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import AddEditNotes from "./AddEditNotes";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
+import useNow from "../../hooks/useNow";
 
 Modal.setAppElement("#root");
 
@@ -33,6 +34,8 @@ const Home = () => {
   const [searchQuery, setSearchQuery] = useState("");
   // The note waiting for delete confirmation (null = dialog closed).
   const [noteToDelete, setNoteToDelete] = useState(null);
+  // Re-renders the cards every minute so "Edited 5 minutes ago" stays correct.
+  const now = useNow();
 
   const showToastMessage = useCallback((message, type = "add") => {
     setShowToast({ isShown: true, message, type });
@@ -172,6 +175,8 @@ const Home = () => {
                 key={note._id}
                 title={note.title}
                 date={note.createdOn}
+                updatedDate={note.updatedOn}
+                now={now}
                 content={note.content}
                 tags={note.tags}
                 isPinned={note.isPinned}

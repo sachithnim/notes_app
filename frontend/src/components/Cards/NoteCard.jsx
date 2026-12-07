@@ -1,9 +1,12 @@
 import { MdOutlinePushPin, MdCreate, MdDelete } from "react-icons/md";
 import { formatDate } from "../../utils/helper";
+import { formatDateTime, isEdited, timeAgo } from "../../utils/time";
 
 const NoteCard = ({
   title,
   date,
+  updatedDate,
+  now,
   content,
   tags,
   isPinned,
@@ -17,7 +20,22 @@ const NoteCard = ({
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h6 className="text-sm font-medium truncate">{title}</h6>
-          <span className="text-xs text-slate-500">{formatDate(date)}</span>
+          <p className="text-xs text-slate-500">
+            <time dateTime={date} title={formatDateTime(date)}>
+              {formatDate(date)}
+            </time>
+            {isEdited(date, updatedDate) && (
+              <>
+                {" · "}
+                <time
+                  dateTime={updatedDate}
+                  title={`Edited ${formatDateTime(updatedDate)}`}
+                >
+                  Edited {timeAgo(updatedDate, now)}
+                </time>
+              </>
+            )}
+          </p>
         </div>
 
         <button

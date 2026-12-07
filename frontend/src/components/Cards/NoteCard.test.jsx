@@ -34,6 +34,26 @@ describe("NoteCard", () => {
     expect(screen.getByText("#q3")).toBeInTheDocument();
   });
 
+  it("shows when a note was last edited (#27)", () => {
+    renderCard({
+      date: "2026-12-08T10:00:00Z",
+      updatedDate: "2026-12-08T11:55:00Z",
+      now: new Date("2026-12-08T12:00:00Z").getTime(),
+    });
+    const edited = screen.getByText("Edited 5 minutes ago");
+    expect(edited.tagName).toBe("TIME");
+    expect(edited).toHaveAttribute("dateTime", "2026-12-08T11:55:00Z");
+    expect(edited.getAttribute("title")).toMatch(/^Edited 8 Dec 2026, /);
+  });
+
+  it("shows no edited time for a note that was never edited", () => {
+    renderCard({
+      date: "2026-12-08T10:00:00Z",
+      updatedDate: "2026-12-08T10:00:00Z",
+    });
+    expect(screen.queryByText(/Edited/)).not.toBeInTheDocument();
+  });
+
   it("shortens long content", () => {
     renderCard({ content: "x".repeat(100) });
     expect(screen.getByText(`${"x".repeat(60)}…`)).toBeInTheDocument();
