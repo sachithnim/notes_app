@@ -2,28 +2,40 @@ import { useState } from "react";
 import { MdClose } from "react-icons/md";
 import TagInput from "../../components/Input/TagInput";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
+import { addTag } from "../../utils/helper";
 
 const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
   const [title, setTitle] = useState(noteData?.title || "");
   const [content, setContent] = useState(noteData?.content || "");
   const [tags, setTags] = useState(noteData?.tags || []);
+  // Text typed in the tag box but not added yet (no Enter or + click).
+  const [tagInput, setTagInput] = useState("");
   const [error, setError] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const isEdit = type === "edit";
 
   const saveNote = async () => {
+    // Keep a tag that was typed but not added yet, instead of dropping it.
+    const finalTags = addTag(tags, tagInput);
+    setTags(finalTags);
+    setTagInput("");
+
     setIsSaving(true);
     try {
       if (isEdit) {
         await axiosInstance.put(`/edit-note/${noteData._id}`, {
           title,
           content,
-          tags,
+          tags: finalTags,
         });
         onSaved("Note updated successfully");
       } else {
-        await axiosInstance.post("/add-note", { title, content, tags });
+        await axiosInstance.post("/add-note", {
+          title,
+          content,
+          tags: finalTags,
+        });
         onSaved("Note added successfully");
       }
     } catch (err) {
@@ -88,7 +100,12 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
 
       <div className="mt-3">
         <label className="input-label">TAGS</label>
-        <TagInput tags={tags} setTags={setTags} />
+        <TagInput
+          tags={tags}
+          setTags={setTags}
+          inputValue={tagInput}
+          setInputValue={setTagInput}
+        />
       </div>
 
       {error && <p className="text-red-500 text-xs pt-4">{error}</p>}
