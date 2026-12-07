@@ -64,7 +64,7 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
         <input
           id="note-title"
           type="text"
-          className="text-2xl text-slate-950 outline-none"
+          className="text-2xl text-slate-950 outline-hidden"
           placeholder="Enter note title"
           value={title}
           maxLength={200}
@@ -78,7 +78,7 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
         </label>
         <textarea
           id="note-content"
-          className="text-sm text-slate-950 outline-none bg-slate-50 p-2 rounded"
+          className="text-sm text-slate-950 outline-hidden bg-slate-50 p-2 rounded-sm"
           placeholder="Enter note content"
           rows={10}
           value={content}

@@ -7,7 +7,7 @@ const SearchBar = ({ value, onChange, handleSearch, onClearSearch }) => {
       <input
         type="text"
         placeholder="Search Notes"
-        className="w-full text-xs bg-transparent py-[11px] outline-none"
+        className="w-full text-xs bg-transparent py-[11px] outline-hidden"
         value={value}
         onChange={onChange}
         onKeyDown={(e) => {
