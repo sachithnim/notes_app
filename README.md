@@ -14,7 +14,9 @@ A full-stack notes app: sign up, log in, then create, edit, pin, tag and search 
 
 ## Features
 
-- Sign up / log in with JSON Web Tokens; passwords hashed with bcrypt
+- Sign up / log in with a JSON Web Token in an httpOnly cookie (page scripts
+  can't read it); passwords hashed with bcrypt
+- Changing your password logs out your other devices; "Log out on all devices" on the profile page
 - Profile page: change your name or password, or delete your account and all its notes
 - Create, edit and delete notes; click a card to read the whole note
 - Tag notes, pin the important ones to the top and give each a background colour
