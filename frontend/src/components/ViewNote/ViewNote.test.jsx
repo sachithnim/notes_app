@@ -25,6 +25,7 @@ const renderView = (note = NOTE) => {
     onEdit: vi.fn(),
     onDelete: vi.fn(),
     onPin: vi.fn(),
+    onArchive: vi.fn(),
     onTagClick: vi.fn(),
   };
   render(
@@ -78,6 +79,21 @@ describe("ViewNote", () => {
     expect(handlers.onDelete).toHaveBeenCalledOnce();
     expect(handlers.onTagClick).toHaveBeenCalledWith("work");
     expect(handlers.onClose).toHaveBeenCalledOnce();
+  });
+
+  it("archives an active note", async () => {
+    const user = userEvent.setup();
+    const { onArchive } = renderView();
+    await user.click(screen.getByRole("button", { name: "Archive" }));
+    expect(onArchive).toHaveBeenCalledOnce();
+  });
+
+  it("shows Restore and hides Pin for an archived note", () => {
+    renderView({ ...NOTE, isArchived: true });
+    expect(screen.getByRole("button", { name: "Restore" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Pin" }),
+    ).not.toBeInTheDocument();
   });
 
   it("closes on Escape", async () => {

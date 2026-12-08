@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { MdAdd, MdOutlineNoteAdd, MdSearchOff } from "react-icons/md";
+import {
+  MdAdd,
+  MdOutlineArchive,
+  MdOutlineNoteAdd,
+  MdSearchOff,
+} from "react-icons/md";
 import Modal from "react-modal";
 import Navbar from "../../components/Navbar/Navbar";
 import NoteCard from "../../components/Cards/NoteCard";
@@ -8,6 +13,7 @@ import EmptyCard from "../../components/EmptyCard/EmptyCard";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import ViewNote from "../../components/ViewNote/ViewNote";
 import SortSelect from "../../components/SortSelect/SortSelect";
+import ViewSwitch from "../../components/ViewSwitch/ViewSwitch";
 import { loadSort, saveSort } from "../../utils/sort";
 import AddEditNotes from "./AddEditNotes";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
@@ -19,10 +25,11 @@ const CLOSED_MODAL = { isShown: false, type: "add", data: null };
 
 // One request for both cases: search results when there is a query,
 // otherwise all notes.
-const fetchNotes = async ({ query, sort }) => {
+const fetchNotes = async ({ query, sort, archived = false }) => {
+  const params = { sort, archived };
   const { data } = query
-    ? await axiosInstance.get("/search-notes", { params: { query, sort } })
-    : await axiosInstance.get("/get-all-notes", { params: { sort } });
+    ? await axiosInstance.get("/search-notes", { params: { ...params, query } })
+    : await axiosInstance.get("/get-all-notes", { params });
   return data.notes;
 };
 
@@ -41,6 +48,9 @@ const Home = () => {
   const [searchQuery, setSearchQuery] = useState("");
   // How notes are ordered; remembered in localStorage between visits.
   const [sort, setSort] = useState(loadSort);
+  // Which list is shown: the active notes or the archive.
+  const [view, setView] = useState("notes");
+  const isArchiveView = view === "archive";
   // The note waiting for delete confirmation (null = dialog closed).
   const [noteToDelete, setNoteToDelete] = useState(null);
   // The note open in the read-only view. Storing the id (not a copy) means the
@@ -61,9 +71,13 @@ const Home = () => {
   // Loads the list: search results for `query`, or all notes when it's empty.
   // Options default to the current state; pass them explicitly right after
   // changing that state (e.g. the new sort), because state updates later.
-  const loadNotes = async ({ query = "", sortBy = sort } = {}) => {
+  const loadNotes = async ({
+    query = "",
+    sortBy = sort,
+    archived = isArchiveView,
+  } = {}) => {
     try {
-      const notes = await fetchNotes({ query, sort: sortBy });
+      const notes = await fetchNotes({ query, sort: sortBy, archived });
       setSearchQuery(query);
       setAllNotes(notes);
     } catch (err) {
@@ -94,6 +108,27 @@ const Home = () => {
     setSort(value);
     saveSort(value);
     refreshNotes({ sortBy: value });
+  };
+
+  // Switching lists starts fresh: no search, nothing open.
+  const handleViewChange = (value) => {
+    setView(value);
+    setSearchInput("");
+    setViewNoteId(null);
+    loadNotes({ archived: value === "archive" });
+  };
+
+  const updateIsArchived = async (note) => {
+    try {
+      const { data } = await axiosInstance.put(
+        `/update-note-archived/${note._id}`,
+        { isArchived: !note.isArchived },
+      );
+      showToastMessage(data.message);
+      refreshNotes();
+    } catch (err) {
+      showToastMessage(getErrorMessage(err), "delete");
+    }
   };
 
   const handleEdit = (note) => {
@@ -169,7 +204,11 @@ const Home = () => {
   return (
     <>
       <title>
-        {searchQuery ? `"${searchQuery}" · Notes` : "My notes · Notes"}
+        {searchQuery
+          ? `"${searchQuery}" · Notes`
+          : isArchiveView
+            ? "Archive · Notes"
+            : "My notes · Notes"}
       </title>
       <Navbar
         userInfo={userInfo}
@@ -184,57 +223,77 @@ const Home = () => {
           <p className="text-sm text-slate-500 text-center mt-20">
             Loading notes…
           </p>
-        ) : allNotes.length > 0 ? (
+        ) : (
           <>
-            <div className="flex items-center justify-between gap-4 mt-6">
-              <p className="text-xs text-slate-500" aria-live="polite">
-                {allNotes.length} {allNotes.length === 1 ? "note" : "notes"}
-                {searchQuery && ` matching "${searchQuery}"`}
-              </p>
+            {/* Always visible (even when the list is empty), so you can switch back. */}
+            <div className="flex flex-wrap items-center justify-between gap-3 mt-6">
+              <div className="flex items-center gap-3">
+                <ViewSwitch value={view} onChange={handleViewChange} />
+                <p className="text-xs text-slate-500" aria-live="polite">
+                  {allNotes.length} {allNotes.length === 1 ? "note" : "notes"}
+                  {searchQuery && ` matching "${searchQuery}"`}
+                </p>
+              </div>
               <SortSelect value={sort} onChange={handleSortChange} />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-3">
-              {allNotes.map((note) => (
-                <NoteCard
-                  key={note._id}
-                  title={note.title}
-                  date={note.createdOn}
-                  updatedDate={note.updatedOn}
-                  now={now}
-                  content={note.content}
-                  tags={note.tags}
-                  isPinned={note.isPinned}
-                  color={note.color}
-                  onEdit={() => handleEdit(note)}
-                  onDelete={() => setNoteToDelete(note)}
-                  onPinNote={() => updateIsPinned(note)}
-                  onTagClick={handleTagClick}
-                  onOpen={() => setViewNoteId(note._id)}
-                />
-              ))}
-            </div>
+
+            {allNotes.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-3">
+                {allNotes.map((note) => (
+                  <NoteCard
+                    key={note._id}
+                    title={note.title}
+                    date={note.createdOn}
+                    updatedDate={note.updatedOn}
+                    now={now}
+                    content={note.content}
+                    tags={note.tags}
+                    isPinned={note.isPinned}
+                    isArchived={note.isArchived}
+                    color={note.color}
+                    onEdit={() => handleEdit(note)}
+                    onDelete={() => setNoteToDelete(note)}
+                    onPinNote={() => updateIsPinned(note)}
+                    onArchive={() => updateIsArchived(note)}
+                    onTagClick={handleTagClick}
+                    onOpen={() => setViewNoteId(note._id)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <EmptyCard
+                icon={
+                  searchQuery
+                    ? MdSearchOff
+                    : isArchiveView
+                      ? MdOutlineArchive
+                      : MdOutlineNoteAdd
+                }
+                message={
+                  searchQuery
+                    ? `No ${isArchiveView ? "archived " : ""}notes match "${searchQuery}".`
+                    : isArchiveView
+                      ? "No archived notes. Archive a note to hide it from your main list without deleting it."
+                      : "Start creating your first note! Click the 'Add' button to jot down your thoughts, ideas and reminders."
+                }
+              />
+            )}
           </>
-        ) : (
-          <EmptyCard
-            icon={searchQuery ? MdSearchOff : MdOutlineNoteAdd}
-            message={
-              searchQuery
-                ? `No notes match "${searchQuery}".`
-                : "Start creating your first note! Click the 'Add' button to jot down your thoughts, ideas and reminders."
-            }
-          />
         )}
       </main>
 
-      <button
-        className="w-16 h-16 flex items-center justify-center rounded-2xl bg-primary hover:bg-blue-600 fixed right-10 bottom-10 shadow-lg"
-        onClick={() =>
-          setOpenAddEditModal({ isShown: true, type: "add", data: null })
-        }
-        aria-label="Add note"
-      >
-        <MdAdd className="text-[32px] text-white" />
-      </button>
+      {/* New notes go to the main list, so adding is offered there only. */}
+      {!isArchiveView && (
+        <button
+          className="w-16 h-16 flex items-center justify-center rounded-2xl bg-primary hover:bg-blue-600 fixed right-10 bottom-10 shadow-lg"
+          onClick={() =>
+            setOpenAddEditModal({ isShown: true, type: "add", data: null })
+          }
+          aria-label="Add note"
+        >
+          <MdAdd className="text-[32px] text-white" />
+        </button>
+      )}
 
       <Modal
         isOpen={openAddEditModal.isShown}
@@ -261,6 +320,7 @@ const Home = () => {
         now={now}
         onClose={() => setViewNoteId(null)}
         onPin={() => updateIsPinned(viewedNote)}
+        onArchive={() => updateIsArchived(viewedNote)}
         onEdit={() => {
           setViewNoteId(null);
           handleEdit(viewedNote);

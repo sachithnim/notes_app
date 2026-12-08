@@ -8,6 +8,7 @@ const renderCard = (props = {}) => {
     onEdit: vi.fn(),
     onDelete: vi.fn(),
     onPinNote: vi.fn(),
+    onArchive: vi.fn(),
     onTagClick: vi.fn(),
     onOpen: vi.fn(),
   };
@@ -59,6 +60,25 @@ describe("NoteCard", () => {
     expect(renderCard({ color: "yellow" }).card).toHaveClass("bg-yellow-50");
     cleanup();
     expect(renderCard({ color: "rainbow" }).card).toHaveClass("bg-white");
+  });
+
+  it("archives an active note without opening it (#31)", async () => {
+    const user = userEvent.setup();
+    const { onArchive, onOpen } = renderCard();
+    await user.click(screen.getByRole("button", { name: "Archive note" }));
+    expect(onArchive).toHaveBeenCalledOnce();
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("offers Restore and no pin button for an archived note", async () => {
+    const user = userEvent.setup();
+    const { onArchive } = renderCard({ isArchived: true });
+
+    expect(
+      screen.queryByRole("button", { name: /pin note/i }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Restore note" }));
+    expect(onArchive).toHaveBeenCalledOnce();
   });
 
   it("shows the full content, clamped to 3 lines by CSS", () => {
