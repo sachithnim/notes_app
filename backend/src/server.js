@@ -3,6 +3,7 @@ const app = require('./app');
 const config = require('./config');
 const logger = require('./utils/logger');
 const { createShutdown } = require('./utils/shutdown');
+const { registerProcessHandlers } = require('./utils/process-handlers');
 
 async function start() {
   await mongoose.connect(config.mongodbUri);
@@ -18,9 +19,7 @@ async function start() {
     timeoutMs: config.shutdownTimeoutMs,
     closeDatabase: () => mongoose.disconnect(),
   });
-  // SIGTERM: Docker, Render and most hosts on stop or deploy. SIGINT: Ctrl+C.
-  process.once('SIGTERM', () => shutdown('SIGTERM'));
-  process.once('SIGINT', () => shutdown('SIGINT'));
+  registerProcessHandlers({ logger, shutdown });
 }
 
 start().catch((err) => {
