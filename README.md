@@ -21,7 +21,10 @@ A full-stack notes app: sign up, log in, then create, edit, pin, tag and search 
 - Search notes by title, content or tag as you type (click a tag to search for it)
 - Sort by newest, oldest, recently edited or title; the choice is remembered
 - "Edited 5 minutes ago" on every edited note
-- Keyboard accessible: real buttons, labelled controls, focus handling in dialogs
+- Keyboard shortcuts: `/` search, `N` new note, `?` list all shortcuts
+- Accessible: visible focus ring, labelled controls, errors read out by screen
+  readers, focus kept in dialogs, WCAG AA contrast
+- Works on phones down to 360 px wide, with 44 px tap targets on touch screens
 - Light, dark or System theme, remembered between visits
 - Toast notifications, empty states, loading skeletons, responsive layout
 - Security: helmet headers, rate-limited auth routes, per-user data isolation
