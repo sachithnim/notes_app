@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getErrorMessage } from "./errors";
+import { getErrorMessage, NETWORK_ERROR } from "./errors";
 
 // Shaped like the errors Axios rejects with.
 const httpError = (status, data) => ({ response: { status, data } });
@@ -26,5 +26,11 @@ describe("getErrorMessage", () => {
     expect(getErrorMessage(undefined)).toBe(
       "Something went wrong. Please try again.",
     );
+  });
+
+  it("says the server can't be reached when there is no response", () => {
+    // Axios's "Network Error": the request went out, nothing came back.
+    const error = { code: "ERR_NETWORK", request: {}, response: undefined };
+    expect(getErrorMessage(error, "Could not load notes")).toBe(NETWORK_ERROR);
   });
 });
