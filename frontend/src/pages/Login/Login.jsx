@@ -54,6 +54,7 @@ const Login = () => {
             <input
               type="email"
               placeholder="Email"
+              aria-label="Email"
               autoComplete="email"
               className="input-box"
               value={email}
