@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const config = require('./config');
 const authRoutes = require('./routes/auth.routes');
 const notesRoutes = require('./routes/notes.routes');
+const profileRoutes = require('./routes/profile.routes');
 const { notFound, errorHandler } = require('./middleware/error');
 
 const app = express();
@@ -32,6 +33,7 @@ app.get('/health', (req, res) => {
 
 app.use(authRoutes);
 app.use(notesRoutes);
+app.use(profileRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
