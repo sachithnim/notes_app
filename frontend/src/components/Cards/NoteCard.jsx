@@ -1,4 +1,10 @@
-import { MdOutlinePushPin, MdCreate, MdDelete } from "react-icons/md";
+import {
+  MdOutlinePushPin,
+  MdCreate,
+  MdDelete,
+  MdOutlineArchive,
+  MdOutlineUnarchive,
+} from "react-icons/md";
 import { formatDate } from "../../utils/helper";
 import { formatDateTime, isEdited, timeAgo } from "../../utils/time";
 import { getNoteColor } from "../../utils/colors";
@@ -11,10 +17,12 @@ const NoteCard = ({
   content,
   tags,
   isPinned,
+  isArchived = false,
   color,
   onEdit,
   onDelete,
   onPinNote,
+  onArchive,
   onTagClick,
   onOpen,
 }) => {
@@ -60,15 +68,18 @@ const NoteCard = ({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={only(onPinNote)}
-          aria-label={isPinned ? "Unpin note" : "Pin note"}
-        >
-          <MdOutlinePushPin
-            className={`icon-btn ${isPinned ? "text-primary" : "text-slate-300"}`}
-          />
-        </button>
+        {/* Archived notes are never pinned, so there is no pin button there. */}
+        {!isArchived && (
+          <button
+            type="button"
+            onClick={only(onPinNote)}
+            aria-label={isPinned ? "Unpin note" : "Pin note"}
+          >
+            <MdOutlinePushPin
+              className={`icon-btn ${isPinned ? "text-primary" : "text-slate-300"}`}
+            />
+          </button>
+        )}
       </div>
 
       {/* Up to 3 lines; the full text is in the note view. */}
@@ -92,6 +103,18 @@ const NoteCard = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={only(onArchive)}
+            aria-label={isArchived ? "Restore note" : "Archive note"}
+            title={isArchived ? "Restore" : "Archive"}
+          >
+            {isArchived ? (
+              <MdOutlineUnarchive className="icon-btn hover:text-primary" />
+            ) : (
+              <MdOutlineArchive className="icon-btn hover:text-primary" />
+            )}
+          </button>
           <button type="button" onClick={only(onEdit)} aria-label="Edit note">
             <MdCreate className="icon-btn hover:text-green-600" />
           </button>

@@ -15,9 +15,13 @@ A full-stack notes app: sign up, log in, then create, edit, pin, tag and search 
 ## Features
 
 - Sign up / log in with JSON Web Tokens; passwords hashed with bcrypt
-- Create, edit and delete notes
-- Tag notes and pin the important ones to the top
-- Search notes by title, content or tag
+- Create, edit and delete notes; click a card to read the whole note
+- Tag notes, pin the important ones to the top and give each a background colour
+- Archive notes you don't need right now, and restore them later
+- Search notes by title, content or tag (click a tag to search for it)
+- Sort by newest, oldest, recently edited or title; the choice is remembered
+- "Edited 5 minutes ago" on every edited note
+- Keyboard accessible: real buttons, labelled controls, focus handling in dialogs
 - Toast notifications, empty states, responsive layout
 - Security: helmet headers, rate-limited auth routes, per-user data isolation
 
@@ -126,12 +130,15 @@ All note routes need the header `Authorization: Bearer <accessToken>`.
 | POST   | `/login`                      | `{ email, password }`                |
 | GET    | `/health`                     | – (no login; 200 when MongoDB is up, 503 when not) |
 | GET    | `/get-user`                   | –                                    |
-| POST   | `/add-note`                   | `{ title, content, tags? }`          |
-| PUT    | `/edit-note/:noteId`          | any of `{ title, content, tags, isPinned }` |
-| GET    | `/get-all-notes`              | –                                    |
+| POST   | `/add-note`                   | `{ title, content, tags?, color? }`  |
+| PUT    | `/edit-note/:noteId`          | any of `{ title, content, tags, isPinned, color }` |
+| GET    | `/get-all-notes`              | `?sort=newest\|oldest\|updated\|title&archived=true\|false` (all optional) |
 | DELETE | `/delete-note/:noteId`        | –                                    |
 | PUT    | `/update-note-pinned/:noteId` | `{ isPinned }`                       |
-| GET    | `/search-notes`               | `?query=text`                        |
+| PUT    | `/update-note-archived/:noteId` | `{ isArchived }` (archiving also unpins) |
+| GET    | `/search-notes`               | `?query=text` plus optional `sort` and `archived` |
+
+`color` is one of `default`, `red`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`. Pinned notes always come first in every sort order.
 
 Errors use the shape `{ "error": true, "message": "..." }` with a matching HTTP status (400, 401, 404, 409, 429, 500).
 

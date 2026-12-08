@@ -18,6 +18,8 @@ const noteSchema = new mongoose.Schema(
       },
     },
     isPinned: { type: Boolean, default: false },
+    // Archived notes are hidden from the main list but not deleted.
+    isArchived: { type: Boolean, default: false },
     color: {
       type: String,
       enum: { values: NOTE_COLORS, message: `color must be one of: ${NOTE_COLORS.join(', ')}` },

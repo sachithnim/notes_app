@@ -1,5 +1,12 @@
 import Modal from "react-modal";
-import { MdClose, MdCreate, MdDelete, MdOutlinePushPin } from "react-icons/md";
+import {
+  MdClose,
+  MdCreate,
+  MdDelete,
+  MdOutlineArchive,
+  MdOutlinePushPin,
+  MdOutlineUnarchive,
+} from "react-icons/md";
 import { formatDate } from "../../utils/helper";
 import { formatDateTime, isEdited, timeAgo } from "../../utils/time";
 import { getNoteColor } from "../../utils/colors";
@@ -12,6 +19,7 @@ const ViewNote = ({
   onEdit,
   onDelete,
   onPin,
+  onArchive,
   onTagClick,
 }) => (
   <Modal
@@ -80,16 +88,34 @@ const ViewNote = ({
         )}
 
         <footer className="flex justify-end gap-2 mt-6 pt-4 border-t">
+          {/* Archived notes can't be pinned (archiving unpins them). */}
+          {!note.isArchived && (
+            <button
+              type="button"
+              onClick={onPin}
+              className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border hover:bg-slate-50"
+            >
+              <MdOutlinePushPin
+                className={note.isPinned ? "text-primary" : "text-slate-400"}
+                aria-hidden="true"
+              />
+              {note.isPinned ? "Unpin" : "Pin"}
+            </button>
+          )}
           <button
             type="button"
-            onClick={onPin}
+            onClick={onArchive}
             className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border hover:bg-slate-50"
           >
-            <MdOutlinePushPin
-              className={note.isPinned ? "text-primary" : "text-slate-400"}
-              aria-hidden="true"
-            />
-            {note.isPinned ? "Unpin" : "Pin"}
+            {note.isArchived ? (
+              <MdOutlineUnarchive
+                className="text-slate-500"
+                aria-hidden="true"
+              />
+            ) : (
+              <MdOutlineArchive className="text-slate-500" aria-hidden="true" />
+            )}
+            {note.isArchived ? "Restore" : "Archive"}
           </button>
           <button
             type="button"

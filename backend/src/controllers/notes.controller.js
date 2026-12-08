@@ -25,6 +25,20 @@ function findSorted(filter, sort) {
 
 const SORT_ERROR = `sort must be one of: ${Object.keys(SORT_OPTIONS).join(', ')}`;
 
+// ?archived=true lists the archive; leaving it out (or false) lists the
+// active notes. Returns null for any other value.
+function parseArchived(value) {
+  if (value === undefined || value === 'false') return false;
+  if (value === 'true') return true;
+  return null;
+}
+
+// "$ne: true" instead of "false" so notes saved before archiving existed
+// (no isArchived field at all) still count as active.
+function archiveFilter(archived) {
+  return { isArchived: archived ? true : { $ne: true } };
+}
+
 function badRequest(res, message) {
   return res.status(400).json({ error: true, message });
 }
@@ -122,8 +136,10 @@ async function editNote(req, res) {
 async function getAllNotes(req, res) {
   const { sort } = req.query;
   if (!getSortOrder(sort)) return badRequest(res, SORT_ERROR);
+  const archived = parseArchived(req.query.archived);
+  if (archived === null) return badRequest(res, 'archived must be true or false');
 
-  const notes = await findSorted({ userId: req.user.userId }, sort);
+  const notes = await findSorted({ userId: req.user.userId, ...archiveFilter(archived) }, sort);
   return res.json({ error: false, notes, message: 'All notes retrieved successfully' });
 }
 
@@ -148,15 +164,38 @@ async function updateNotePinned(req, res) {
   return res.json({ error: false, note, message: 'Note updated successfully' });
 }
 
+async function updateNoteArchived(req, res) {
+  const { isArchived } = req.body || {};
+  if (typeof isArchived !== 'boolean') return badRequest(res, 'isArchived must be true or false');
+
+  // Archiving also unpins: a pinned note hidden in the archive makes no sense.
+  // Like pinning, it isn't an edit, so updatedOn stays the same.
+  const updates = isArchived ? { isArchived, isPinned: false } : { isArchived };
+  const note = await Note.findOneAndUpdate(
+    { _id: req.params.noteId, userId: req.user.userId },
+    updates,
+    { returnDocument: 'after', timestamps: false }
+  );
+  if (!note) return notFound(res);
+  return res.json({
+    error: false,
+    note,
+    message: isArchived ? 'Note archived' : 'Note restored',
+  });
+}
+
 async function searchNotes(req, res) {
   const { query, sort } = req.query;
   if (!isNonEmptyString(query)) return badRequest(res, 'Search query is required');
   if (!getSortOrder(sort)) return badRequest(res, SORT_ERROR);
+  const archived = parseArchived(req.query.archived);
+  if (archived === null) return badRequest(res, 'archived must be true or false');
 
   const pattern = new RegExp(escapeRegex(query.trim()), 'i');
   const notes = await findSorted(
     {
       userId: req.user.userId,
+      ...archiveFilter(archived),
       $or: [{ title: pattern }, { content: pattern }, { tags: pattern }],
     },
     sort
@@ -165,4 +204,12 @@ async function searchNotes(req, res) {
   return res.json({ error: false, notes, message: 'Notes matching the search query retrieved' });
 }
 
-module.exports = { addNote, editNote, getAllNotes, deleteNote, updateNotePinned, searchNotes };
+module.exports = {
+  addNote,
+  editNote,
+  getAllNotes,
+  deleteNote,
+  updateNotePinned,
+  updateNoteArchived,
+  searchNotes,
+};
