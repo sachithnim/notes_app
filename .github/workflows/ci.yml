@@ -92,7 +92,13 @@ jobs:
           cache: npm
           cache-dependency-path: e2e/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # GitHub's Ubuntu runners already have Google Chrome, and with it the
+      # system libraries Chromium needs. Skipping --with-deps avoids apt and
+      # Ubuntu's mirrors, which once took 17 minutes. A missing library would
+      # fail the tests quickly instead of hanging here.
+      - name: Install the Chromium browser
+        run: npx playwright install chromium
+        timeout-minutes: 5
       - run: npx playwright test
       - name: Upload the report and traces
         if: failure()
