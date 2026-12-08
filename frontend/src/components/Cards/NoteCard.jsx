@@ -35,7 +35,10 @@ const NoteCard = ({
   return (
     // Clicking anywhere on the card opens the note (mouse convenience). Keyboard
     // users get the same through the title, which is a real button.
-    <div
+    // An <article> named by its title: screen readers can list the notes and
+    // jump between them, and tests can find "the card for note X".
+    <article
+      aria-label={title}
       onClick={onOpen}
       className={`border rounded-sm p-4 hover:shadow-xl transition-all ease-in-out cursor-pointer ${getNoteColor(color).card}`}
     >
@@ -135,7 +138,7 @@ const NoteCard = ({
           </button>
         </div>
       </div>
-    </div>
+    </article>
   );
 };
 

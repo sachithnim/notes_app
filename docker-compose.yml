@@ -28,6 +28,7 @@ services:
       # HTTPS-only. Compose serves plain http on localhost, so turn that off
       # here. Leave it on (remove this line) anywhere served over HTTPS.
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-20}
     healthcheck:
       # busybox wget is included in the alpine image; no curl needed.
       test: ["CMD", "wget", "-qO-", "http://localhost:5050/health"]

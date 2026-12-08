@@ -23,6 +23,9 @@ module.exports = {
   // Number of reverse proxies in front of the app (0 locally, usually 1 when deployed).
   trustProxy: Number(process.env.TRUST_PROXY) || 0,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  // Login/sign-up/password attempts allowed per IP every 15 minutes.
+  // End-to-end tests sign up many users from one IP and raise it.
+  authRateLimit: Number(process.env.AUTH_RATE_LIMIT) || 20,
   // Secure cookies are only sent over HTTPS. On by default in production;
   // set COOKIE_SECURE=false to run the production build over plain http
   // (e.g. docker compose on localhost).

@@ -26,6 +26,15 @@ updates:
         update-types: ["version-update:semver-major"]
     labels: [chore, frontend]
 
+  - package-ecosystem: npm
+    directory: /e2e
+    schedule:
+      interval: weekly
+    groups:
+      e2e-minor-and-patch:
+        update-types: [minor, patch]
+    labels: [chore, test]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

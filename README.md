@@ -106,6 +106,7 @@ npm run dev               # http://localhost:8000
 | `CLIENT_URL`          | no       | Allowed CORS origin, default `http://localhost:5173` |
 | `TRUST_PROXY`         | no       | Set to `1` behind a hosting proxy             |
 | `COOKIE_SECURE`       | no       | HTTPS-only login cookie; default `true` when `NODE_ENV=production` |
+| `AUTH_RATE_LIMIT`     | no       | Login/sign-up attempts per IP per 15 min, default `20` (raise only for tests) |
 
 #### 2. Frontend
 
@@ -129,6 +130,29 @@ npm run dev                  # http://localhost:5173
 | `frontend` | `npm run build`        | Production build to `dist/`       |
 | `frontend` | `npm run lint`         | ESLint                            |
 | `frontend` | `npm run format`       | Format with Prettier              |
+| `e2e`      | `npm test`             | End-to-end tests in a real browser (app must be running) |
+| `e2e`      | `npm run report`       | Open the last HTML test report    |
+
+### End-to-end tests
+
+[Playwright](https://playwright.dev) drives a real Chromium through the main flows:
+signing up, logging in and out, notes, search and tags, pinning, archiving,
+sorting, Load more, keyboard shortcuts, the theme and the profile page, plus a
+360 px touch-screen phone. Every test signs up its own user.
+
+```bash
+AUTH_RATE_LIMIT=1000 docker compose up --build --detach --wait   # start the app
+cd e2e
+npm install
+npx playwright install chromium   # once: downloads the browser
+npm test                          # against http://localhost:3000
+```
+
+To test another running copy, such as the Vite dev server, set `E2E_BASE_URL`
+(for example `E2E_BASE_URL=http://localhost:5173 npm test`). The API needs a raised
+`AUTH_RATE_LIMIT`, because the tests sign up more users than the default
+limit allows. In CI the tests run on every pull request; when one fails, the
+report and a trace (step-by-step DOM snapshots) are attached to the run.
 
 ## API
 
