@@ -23,7 +23,7 @@ import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 import useNow from "../../hooks/useNow";
 import useDebouncedCallback from "../../hooks/useDebouncedCallback";
 import { createLatestGuard } from "../../utils/latest";
-import { PAGE_SIZE } from "../../utils/pagination";
+import { formatNoteCount, PAGE_SIZE } from "../../utils/pagination";
 
 const CLOSED_MODAL = { isShown: false, type: "add", data: null };
 // Wait this long after the last key press before searching.
@@ -54,6 +54,13 @@ const Home = () => {
   });
   const [userInfo, setUserInfo] = useState(null);
   const [allNotes, setAllNotes] = useState([]);
+  // About the list on screen: how many notes match in total, whether more
+  // can be loaded, and how many pages are loaded (for the next page number).
+  const [listInfo, setListInfo] = useState({
+    total: 0,
+    hasMore: false,
+    pagesLoaded: 0,
+  });
   const [isLoading, setIsLoading] = useState(true);
   // searchInput: text in the search box. searchQuery: the search currently shown.
   const [searchInput, setSearchInput] = useState("");
@@ -94,10 +101,15 @@ const Home = () => {
   } = {}) => {
     const isLatest = startRequest();
     try {
-      const { notes } = await fetchNotes({ query, sort: sortBy, archived });
+      const { notes, total, hasMore } = await fetchNotes({
+        query,
+        sort: sortBy,
+        archived,
+      });
       if (!isLatest()) return; // a newer request has started since
       setSearchQuery(query);
       setAllNotes(notes);
+      setListInfo({ total, hasMore, pagesLoaded: 1 });
     } catch (err) {
       if (!isLatest()) return;
       showToastMessage(
@@ -241,8 +253,10 @@ const Home = () => {
     // loadSort() (not the `sort` state) so this runs once on mount; later
     // sort changes reload through handleSortChange.
     fetchNotes({ sort: loadSort() })
-      .then(({ notes }) => {
-        if (!ignore) setAllNotes(notes);
+      .then(({ notes, total, hasMore }) => {
+        if (ignore) return;
+        setAllNotes(notes);
+        setListInfo({ total, hasMore, pagesLoaded: 1 });
       })
       .catch((err) => {
         if (!ignore) {
@@ -293,7 +307,7 @@ const Home = () => {
                   className="text-xs text-slate-500 dark:text-slate-400"
                   aria-live="polite"
                 >
-                  {allNotes.length} {allNotes.length === 1 ? "note" : "notes"}
+                  {formatNoteCount(allNotes.length, listInfo.total)}
                   {searchQuery && ` matching "${searchQuery}"`}
                 </p>
               </div>
