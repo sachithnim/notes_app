@@ -212,3 +212,29 @@ describe('login cookie', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('POST /logout', () => {
+  it('clears the cookie', async () => {
+    const res = await request(app).post('/logout');
+    const header = res.headers['set-cookie'].find((c) => c.startsWith('token='));
+
+    expect(res.status).toBe(200);
+    expect(header).toMatch(/^token=;/);
+    expect(header).toMatch(/Expires=Thu, 01 Jan 1970/);
+  });
+
+  it('works without being logged in', async () => {
+    const res = await request(app).post('/logout').set('Cookie', 'token=expired-or-garbage');
+    expect(res.status).toBe(200);
+  });
+
+  it('logs the browser out: a cookie jar has no token afterwards', async () => {
+    const agent = request.agent(app);
+    await agent.post('/create-account').send(newUser);
+    expect((await agent.get('/get-user')).status).toBe(200);
+
+    await agent.post('/logout');
+
+    expect((await agent.get('/get-user')).status).toBe(401);
+  });
+});
