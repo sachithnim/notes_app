@@ -9,6 +9,7 @@ const notesRoutes = require('./routes/notes.routes');
 const profileRoutes = require('./routes/profile.routes');
 const { notFound, errorHandler } = require('./middleware/error');
 const { createHttpLogger } = require('./middleware/http-logger');
+const { HEADER } = require('./utils/request-id');
 
 const app = express();
 
@@ -25,7 +26,8 @@ app.use(cookieParser());
 // proxy), so CORS isn't involved. This is for a frontend on another origin in
 // development: credentials: true lets the browser send the login cookie,
 // and only CLIENT_URL may do so.
-app.use(cors({ origin: config.clientUrl, credentials: true }));
+// exposedHeaders lets that frontend read the request ID from responses.
+app.use(cors({ origin: config.clientUrl, credentials: true, exposedHeaders: [HEADER] }));
 
 app.get('/', (req, res) => {
   res.json({ data: 'Notes API is running' });
