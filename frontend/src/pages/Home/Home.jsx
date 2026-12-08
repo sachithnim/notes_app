@@ -23,7 +23,12 @@ import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 import useNow from "../../hooks/useNow";
 import useDebouncedCallback from "../../hooks/useDebouncedCallback";
 import { createLatestGuard } from "../../utils/latest";
-import { formatNoteCount, PAGE_SIZE } from "../../utils/pagination";
+import {
+  appendUnique,
+  formatNoteCount,
+  PAGE_SIZE,
+} from "../../utils/pagination";
+import LoadMoreButton from "../../components/LoadMoreButton/LoadMoreButton";
 
 const CLOSED_MODAL = { isShown: false, type: "add", data: null };
 // Wait this long after the last key press before searching.
@@ -82,6 +87,7 @@ const Home = () => {
   const now = useNow();
   const searchInputRef = useRef(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const showToastMessage = useCallback((message, type = "add") => {
     setShowToast({ isShown: true, message, type });
@@ -152,6 +158,37 @@ const Home = () => {
   // After a change (save, delete, pin), reload whatever list is on screen.
   const refreshNotes = (options) =>
     loadNotes({ query: searchQuery, ...options });
+
+  // The next page of the same list, added below the notes already shown.
+  // It shares the latest-request guard, so switching view or searching
+  // while it loads drops the late page instead of mixing two lists.
+  const loadMore = async () => {
+    const isLatest = startRequest();
+    setIsLoadingMore(true);
+    try {
+      const { notes, total, hasMore } = await fetchNotes({
+        query: searchQuery,
+        sort,
+        archived: isArchiveView,
+        page: listInfo.pagesLoaded + 1,
+      });
+      if (!isLatest()) return;
+      setAllNotes((current) => appendUnique(current, notes));
+      setListInfo((info) => ({
+        total,
+        hasMore,
+        pagesLoaded: info.pagesLoaded + 1,
+      }));
+    } catch (err) {
+      if (!isLatest()) return;
+      showToastMessage(
+        getErrorMessage(err, "Could not load more notes"),
+        "delete",
+      );
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
 
   const handleSortChange = (value) => {
     setSort(value);
@@ -315,28 +352,37 @@ const Home = () => {
             </div>
 
             {allNotes.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-3">
-                {allNotes.map((note) => (
-                  <NoteCard
-                    key={note._id}
-                    title={note.title}
-                    date={note.createdOn}
-                    updatedDate={note.updatedOn}
-                    now={now}
-                    content={note.content}
-                    tags={note.tags}
-                    isPinned={note.isPinned}
-                    isArchived={note.isArchived}
-                    color={note.color}
-                    onEdit={() => handleEdit(note)}
-                    onDelete={() => setNoteToDelete(note)}
-                    onPinNote={() => updateIsPinned(note)}
-                    onArchive={() => updateIsArchived(note)}
-                    onTagClick={handleTagClick}
-                    onOpen={() => setViewNoteId(note._id)}
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-3">
+                  {allNotes.map((note) => (
+                    <NoteCard
+                      key={note._id}
+                      title={note.title}
+                      date={note.createdOn}
+                      updatedDate={note.updatedOn}
+                      now={now}
+                      content={note.content}
+                      tags={note.tags}
+                      isPinned={note.isPinned}
+                      isArchived={note.isArchived}
+                      color={note.color}
+                      onEdit={() => handleEdit(note)}
+                      onDelete={() => setNoteToDelete(note)}
+                      onPinNote={() => updateIsPinned(note)}
+                      onArchive={() => updateIsArchived(note)}
+                      onTagClick={handleTagClick}
+                      onOpen={() => setViewNoteId(note._id)}
+                    />
+                  ))}
+                </div>
+                {listInfo.hasMore && (
+                  <LoadMoreButton
+                    remaining={listInfo.total - allNotes.length}
+                    isLoading={isLoadingMore}
+                    onClick={loadMore}
                   />
-                ))}
-              </div>
+                )}
+              </>
             ) : (
               <EmptyCard
                 icon={
