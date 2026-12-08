@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import ProfileInfo from "../Cards/ProfileInfo";
 import SearchBar from "../SearchBar/SearchBar";
+import { MdKeyboard } from "react-icons/md";
 import ThemeToggle from "../ThemeToggle/ThemeToggle";
 import { clearToken } from "../../utils/auth";
 
@@ -12,6 +13,8 @@ const Navbar = ({
   onSearchInputChange,
   onSearchNote,
   handleClearSearch,
+  searchInputRef,
+  onShowShortcuts,
 }) => {
   const navigate = useNavigate();
 
@@ -34,6 +37,7 @@ const Navbar = ({
 
       {userInfo && (
         <SearchBar
+          ref={searchInputRef}
           value={searchInput}
           onChange={({ target }) => onSearchInputChange(target.value)}
           handleSearch={handleSearch}
@@ -43,6 +47,17 @@ const Navbar = ({
 
       {/* The theme toggle is on every page, also before logging in. */}
       <div className="flex items-center gap-3">
+        {onShowShortcuts && (
+          <button
+            type="button"
+            onClick={onShowShortcuts}
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
+            className="w-9 h-9 hidden sm:flex items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white"
+          >
+            <MdKeyboard className="text-xl" aria-hidden="true" />
+          </button>
+        )}
         <ThemeToggle />
         {userInfo && <ProfileInfo userInfo={userInfo} onLogout={onLogout} />}
       </div>
