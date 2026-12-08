@@ -42,7 +42,9 @@ describe("ChangePasswordForm", () => {
       currentPassword: "secret123",
       newPassword: "newsecret1",
     });
-    expect(screen.getByRole("status")).toHaveTextContent("Password changed.");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Password changed. Your other devices have been logged out.",
+    );
     expect(screen.getByLabelText("Current password")).toHaveValue("");
     expect(screen.getByLabelText("New password")).toHaveValue("");
   });
