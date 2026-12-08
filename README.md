@@ -18,7 +18,7 @@ A full-stack notes app: sign up, log in, then create, edit, pin, tag and search 
 - Create, edit and delete notes; click a card to read the whole note
 - Tag notes, pin the important ones to the top and give each a background colour
 - Archive notes you don't need right now, and restore them later
-- Search notes by title, content or tag (click a tag to search for it)
+- Search notes by title, content or tag as you type (click a tag to search for it)
 - Sort by newest, oldest, recently edited or title; the choice is remembered
 - "Edited 5 minutes ago" on every edited note
 - Keyboard accessible: real buttons, labelled controls, focus handling in dialogs
