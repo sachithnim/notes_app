@@ -5,7 +5,7 @@ import { IoMdClose } from "react-icons/io";
 // focus the box with the "/" shortcut.
 const SearchBar = ({ ref, value, onChange, handleSearch, onClearSearch }) => {
   return (
-    <div className="w-80 flex items-center px-4 bg-slate-100 dark:bg-slate-800 rounded-md focus-within:ring-2 focus-within:ring-primary/40">
+    <div className="w-full sm:w-80 flex items-center px-4 bg-slate-100 dark:bg-slate-800 rounded-md focus-within:ring-2 focus-within:ring-primary/40">
       <input
         ref={ref}
         type="text"
@@ -25,7 +25,7 @@ const SearchBar = ({ ref, value, onChange, handleSearch, onClearSearch }) => {
           type="button"
           onClick={onClearSearch}
           aria-label="Clear search"
-          className="mr-3 rounded-sm text-slate-500 dark:text-slate-400 hover:text-black dark:hover:text-white"
+          className="touch-target mr-3 rounded-sm text-slate-500 dark:text-slate-400 hover:text-black dark:hover:text-white"
         >
           <IoMdClose className="text-xl" aria-hidden="true" />
         </button>
@@ -34,7 +34,7 @@ const SearchBar = ({ ref, value, onChange, handleSearch, onClearSearch }) => {
         type="button"
         onClick={handleSearch}
         aria-label="Search"
-        className="rounded-sm text-slate-400 hover:text-black dark:hover:text-white"
+        className="touch-target rounded-sm text-slate-500 dark:text-slate-400 hover:text-black dark:hover:text-white"
       >
         <FaMagnifyingGlass aria-hidden="true" />
       </button>

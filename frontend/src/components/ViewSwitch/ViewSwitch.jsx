@@ -16,7 +16,7 @@ const ViewSwitch = ({ value, onChange }) => (
         type="button"
         aria-pressed={value === view.value}
         onClick={() => onChange(view.value)}
-        className={`text-xs px-3 py-1 rounded-sm ${
+        className={`touch-target text-xs px-3 py-1 rounded-sm ${
           value === view.value
             ? "bg-primary text-white"
             : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"

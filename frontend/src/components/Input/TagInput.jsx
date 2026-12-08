@@ -3,7 +3,7 @@ import { addTag, MAX_TAG_LENGTH } from "../../utils/helper";
 
 // The text being typed (inputValue) is owned by the parent form, so the form
 // can still include it when the user saves without pressing Enter.
-const TagInput = ({ tags, setTags, inputValue, setInputValue }) => {
+const TagInput = ({ id, tags, setTags, inputValue, setInputValue }) => {
   const addNewTag = () => {
     setTags(addTag(tags, inputValue));
     setInputValue("");
@@ -34,8 +34,9 @@ const TagInput = ({ tags, setTags, inputValue, setInputValue }) => {
                 type="button"
                 aria-label={`Remove tag ${tag}`}
                 onClick={() => handleRemoveTag(tag)}
+                className="touch-target rounded-sm"
               >
-                <MdClose />
+                <MdClose aria-hidden="true" />
               </button>
             </span>
           ))}
@@ -44,9 +45,10 @@ const TagInput = ({ tags, setTags, inputValue, setInputValue }) => {
 
       <div className="flex items-center gap-4 mt-3">
         <input
+          id={id}
           type="text"
           value={inputValue}
-          className="text-sm bg-transparent border px-3 py-2 outline-hidden"
+          className="text-sm bg-transparent border px-3 py-2 outline-hidden focus:border-primary"
           placeholder="Add tags"
           aria-label="New tag"
           maxLength={MAX_TAG_LENGTH}
@@ -57,7 +59,7 @@ const TagInput = ({ tags, setTags, inputValue, setInputValue }) => {
         <button
           type="button"
           aria-label="Add tag"
-          className="w-8 h-8 flex items-center justify-center rounded-sm border border-blue-700 dark:border-blue-400 hover:bg-blue-700"
+          className="touch-target w-8 h-8 flex items-center justify-center rounded-sm border border-blue-700 dark:border-blue-400 hover:bg-blue-700"
           onClick={addNewTag}
         >
           <MdAdd className="text-2xl text-blue-700 dark:text-blue-400 hover:text-white" />

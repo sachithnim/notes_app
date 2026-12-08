@@ -46,7 +46,13 @@ layer(base);
 }
 
 @utility icon-btn {
-  @apply text-xl text-slate-300 cursor-pointer hover:text-primary dark:text-slate-500 dark:hover:text-primary;
+  @apply text-xl text-slate-500 cursor-pointer hover:text-primary dark:text-slate-400 dark:hover:text-primary;
+}
+
+/* At least 44x44 px on touch screens (pointer: coarse), so small icon
+   buttons are easy to tap. Mouse users keep the compact size. */
+@utility touch-target {
+  @apply inline-flex items-center justify-center pointer-coarse:min-w-11 pointer-coarse:min-h-11;
 }
 
 /* The dimmed background behind every dialog (react-modal overlayClassName).
@@ -56,7 +62,7 @@ layer(base);
 }
 
 @utility input-label {
-  @apply text-xs text-slate-400;
+  @apply text-xs text-slate-500 dark:text-slate-400;
 }
 
 @layer base {
@@ -72,6 +78,13 @@ layer(base);
   .dark body {
     background-color: var(--color-slate-950);
     color: var(--color-slate-100);
+  }
+
+  /* One visible focus ring for keyboard users on every interactive element.
+     :focus-visible skips mouse clicks, so clicking a button shows no ring. */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
 
   /* Tailwind v4 resets buttons to cursor: default; keep the v3 pointer cursor. */

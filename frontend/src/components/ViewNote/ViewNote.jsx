@@ -66,9 +66,12 @@ const ViewNote = ({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="touch-target w-9 h-9 shrink-0 rounded-full flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-800"
           >
-            <MdClose className="text-xl text-slate-400" aria-hidden="true" />
+            <MdClose
+              className="text-xl text-slate-500 dark:text-slate-400"
+              aria-hidden="true"
+            />
           </button>
         </header>
 
@@ -101,7 +104,11 @@ const ViewNote = ({
               className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <MdOutlinePushPin
-                className={note.isPinned ? "text-primary" : "text-slate-400"}
+                className={
+                  note.isPinned
+                    ? "text-primary"
+                    : "text-slate-500 dark:text-slate-400"
+                }
                 aria-hidden="true"
               />
               {note.isPinned ? "Unpin" : "Pin"}

@@ -39,8 +39,12 @@ const Toast = ({ isShown, message, type, onClose }) => {
           <p className="text-sm text-slate-800 dark:text-slate-200 flex-1">
             {message}
           </p>
-          <button onClick={onClose} aria-label="Dismiss notification">
-            <MdClose className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" />
+          <button
+            onClick={onClose}
+            aria-label="Dismiss notification"
+            className="touch-target rounded-sm"
+          >
+            <MdClose className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" />
           </button>
         </div>
       </div>

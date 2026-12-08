@@ -46,14 +46,15 @@ const Login = () => {
       <title>Log in · Notes</title>
       <Navbar />
 
-      <div className="flex items-center justify-center mt-28">
-        <div className="w-96 border rounded-sm bg-white dark:bg-slate-900 px-7 py-10">
+      <div className="flex items-center justify-center mt-12 sm:mt-28 px-4">
+        <div className="w-full max-w-96 border rounded-sm bg-white dark:bg-slate-900 px-5 sm:px-7 py-10">
           <form onSubmit={handleLogin}>
             <h4 className="text-2xl mb-7">Login</h4>
 
             <input
               type="email"
               placeholder="Email"
+              aria-label="Email"
               autoComplete="email"
               className="input-box"
               value={email}
@@ -65,7 +66,14 @@ const Login = () => {
               onChange={(e) => setPassword(e.target.value)}
             />
 
-            {error && <p className="text-red-500 text-xs pb-1">{error}</p>}
+            {error && (
+              <p
+                role="alert"
+                className="text-red-600 dark:text-red-400 text-xs pb-1"
+              >
+                {error}
+              </p>
+            )}
 
             <button
               type="submit"

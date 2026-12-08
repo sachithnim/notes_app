@@ -66,11 +66,14 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
   return (
     <div className="relative">
       <button
-        className="w-10 h-10 rounded-full flex items-center justify-center absolute -top-3 -right-3 hover:bg-slate-50 dark:hover:bg-slate-800"
+        className="touch-target w-10 h-10 rounded-full flex items-center justify-center absolute -top-3 -right-3 hover:bg-slate-50 dark:hover:bg-slate-800"
         onClick={onClose}
         aria-label="Close"
       >
-        <MdClose className="text-xl text-slate-400" />
+        <MdClose
+          className="text-xl text-slate-500 dark:text-slate-400"
+          aria-hidden="true"
+        />
       </button>
 
       <div className="flex flex-col gap-2">
@@ -80,7 +83,7 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
         <input
           id="note-title"
           type="text"
-          className="text-2xl text-slate-950 dark:text-slate-100 outline-hidden"
+          className="text-2xl text-slate-950 dark:text-slate-100 bg-transparent outline-hidden border-b-2 border-transparent focus:border-primary"
           placeholder="Enter note title"
           value={title}
           maxLength={200}
@@ -94,7 +97,7 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
         </label>
         <textarea
           id="note-content"
-          className="text-sm text-slate-950 dark:text-slate-100 outline-hidden bg-slate-50 dark:bg-slate-800 p-2 rounded-sm"
+          className="text-sm text-slate-950 dark:text-slate-100 outline-hidden bg-slate-50 dark:bg-slate-800 p-2 rounded-sm border border-transparent focus:border-primary"
           placeholder="Enter note content"
           rows={10}
           value={content}
@@ -103,8 +106,11 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
       </div>
 
       <div className="mt-3">
-        <label className="input-label">TAGS</label>
+        <label className="input-label" htmlFor="note-tags">
+          TAGS
+        </label>
         <TagInput
+          id="note-tags"
           tags={tags}
           setTags={setTags}
           inputValue={tagInput}
@@ -116,7 +122,12 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
         <ColorPicker value={color} onChange={setColor} />
       </div>
 
-      {error && <p className="text-red-500 text-xs pt-4">{error}</p>}
+      {/* role="alert" makes screen readers read the error out as it appears. */}
+      {error && (
+        <p role="alert" className="text-red-600 dark:text-red-400 text-xs pt-4">
+          {error}
+        </p>
+      )}
 
       <button
         className="btn-primary font-medium mt-5 p-3 disabled:opacity-60"

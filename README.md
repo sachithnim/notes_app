@@ -18,11 +18,15 @@ A full-stack notes app: sign up, log in, then create, edit, pin, tag and search 
 - Create, edit and delete notes; click a card to read the whole note
 - Tag notes, pin the important ones to the top and give each a background colour
 - Archive notes you don't need right now, and restore them later
-- Search notes by title, content or tag (click a tag to search for it)
+- Search notes by title, content or tag as you type (click a tag to search for it)
 - Sort by newest, oldest, recently edited or title; the choice is remembered
 - "Edited 5 minutes ago" on every edited note
-- Keyboard accessible: real buttons, labelled controls, focus handling in dialogs
-- Toast notifications, empty states, responsive layout
+- Keyboard shortcuts: `/` search, `N` new note, `?` list all shortcuts
+- Accessible: visible focus ring, labelled controls, errors read out by screen
+  readers, focus kept in dialogs, WCAG AA contrast
+- Works on phones down to 360 px wide, with 44 px tap targets on touch screens
+- Light, dark or System theme, remembered between visits
+- Toast notifications, empty states, loading skeletons, responsive layout
 - Security: helmet headers, rate-limited auth routes, per-user data isolation
 
 ## Project structure

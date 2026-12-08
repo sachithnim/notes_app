@@ -21,7 +21,7 @@ const ThemeToggle = () => {
       onClick={() => setTheme(next)}
       aria-label={`Theme: ${THEME_LABELS[theme]}. Switch to ${THEME_LABELS[next]}`}
       title={`Theme: ${THEME_LABELS[theme]}`}
-      className="w-9 h-9 flex items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white"
+      className="touch-target w-9 h-9 flex items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white"
     >
       <Icon className="text-xl" aria-hidden="true" />
     </button>
