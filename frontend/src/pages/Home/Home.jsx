@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   MdAdd,
   MdOutlineArchive,
@@ -15,6 +15,8 @@ import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import ViewNote from "../../components/ViewNote/ViewNote";
 import SortSelect from "../../components/SortSelect/SortSelect";
 import ViewSwitch from "../../components/ViewSwitch/ViewSwitch";
+import ShortcutsDialog from "../../components/ShortcutsDialog/ShortcutsDialog";
+import useKeyboardShortcuts from "../../hooks/useKeyboardShortcuts";
 import { loadSort, saveSort } from "../../utils/sort";
 import AddEditNotes from "./AddEditNotes";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
@@ -66,6 +68,8 @@ const Home = () => {
   const viewedNote = allNotes.find((note) => note._id === viewNoteId) ?? null;
   // Re-renders the cards every minute so "Edited 5 minutes ago" stays correct.
   const now = useNow();
+  const searchInputRef = useRef(null);
+  const [showShortcuts, setShowShortcuts] = useState(false);
 
   const showToastMessage = useCallback((message, type = "add") => {
     setShowToast({ isShown: true, message, type });
@@ -160,6 +164,28 @@ const Home = () => {
     }
   };
 
+  const openNewNote = () => {
+    if (!isArchiveView) {
+      setOpenAddEditModal({ isShown: true, type: "add", data: null });
+    }
+  };
+
+  // Single-key shortcuts; off while any dialog is open (see ShortcutsDialog).
+  const isDialogOpen =
+    openAddEditModal.isShown ||
+    viewedNote !== null ||
+    noteToDelete !== null ||
+    showShortcuts;
+  useKeyboardShortcuts(
+    {
+      "/": () => searchInputRef.current?.focus(),
+      n: openNewNote,
+      N: openNewNote,
+      "?": () => setShowShortcuts(true),
+    },
+    !isDialogOpen,
+  );
+
   const handleEdit = (note) => {
     setOpenAddEditModal({ isShown: true, type: "edit", data: note });
   };
@@ -245,6 +271,8 @@ const Home = () => {
         onSearchInputChange={handleSearchInputChange}
         onSearchNote={onSearchNote}
         handleClearSearch={handleClearSearch}
+        searchInputRef={searchInputRef}
+        onShowShortcuts={() => setShowShortcuts(true)}
       />
 
       <main className="container mx-auto px-4 pb-28">
@@ -316,10 +344,9 @@ const Home = () => {
       {!isArchiveView && (
         <button
           className="w-16 h-16 flex items-center justify-center rounded-2xl bg-primary hover:bg-blue-600 fixed right-10 bottom-10 shadow-lg"
-          onClick={() =>
-            setOpenAddEditModal({ isShown: true, type: "add", data: null })
-          }
+          onClick={openNewNote}
           aria-label="Add note"
+          title="New note (N)"
         >
           <MdAdd className="text-[32px] text-white" />
         </button>
@@ -361,6 +388,11 @@ const Home = () => {
           setViewNoteId(null);
           handleTagClick(tag);
         }}
+      />
+
+      <ShortcutsDialog
+        isOpen={showShortcuts}
+        onClose={() => setShowShortcuts(false)}
       />
 
       <ConfirmDialog
