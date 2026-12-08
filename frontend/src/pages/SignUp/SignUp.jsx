@@ -64,6 +64,7 @@ const SignUp = () => {
             <input
               type="text"
               placeholder="Name"
+              aria-label="Name"
               autoComplete="name"
               maxLength={100}
               className="input-box"
@@ -74,6 +75,7 @@ const SignUp = () => {
             <input
               type="email"
               placeholder="Email"
+              aria-label="Email"
               autoComplete="email"
               className="input-box"
               value={email}
