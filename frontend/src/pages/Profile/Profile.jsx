@@ -6,6 +6,7 @@ import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 import ChangeNameForm from "./ChangeNameForm";
 import ChangePasswordForm from "./ChangePasswordForm";
 import DeleteAccount from "./DeleteAccount";
+import LogoutEverywhere from "./LogoutEverywhere";
 
 const Profile = () => {
   const [user, setUser] = useState(null);
@@ -70,6 +71,7 @@ const Profile = () => {
               {/* setUser also updates the name and initials in the navbar. */}
               <ChangeNameForm currentName={user.fullName} onSaved={setUser} />
               <ChangePasswordForm />
+              <LogoutEverywhere />
               <DeleteAccount />
             </div>
           </>
