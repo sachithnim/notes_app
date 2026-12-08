@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import Modal from "react-modal";
 import axiosInstance from "../../utils/axiosInstance";
-import { clearToken } from "../../utils/auth";
+import { clearSession } from "../../utils/auth";
 import DeleteAccount from "./DeleteAccount";
 
 vi.mock("../../utils/axiosInstance", () => ({
@@ -12,7 +12,7 @@ vi.mock("../../utils/axiosInstance", () => ({
   getErrorMessage: (err) =>
     err.response?.data?.message || "Something went wrong",
 }));
-vi.mock("../../utils/auth", () => ({ clearToken: vi.fn() }));
+vi.mock("../../utils/auth", () => ({ clearSession: vi.fn() }));
 
 beforeAll(() => {
   Modal.setAppElement(document.createElement("div"));
@@ -45,7 +45,7 @@ const confirmButton = () =>
 describe("DeleteAccount", () => {
   beforeEach(() => {
     vi.mocked(axiosInstance.delete).mockReset().mockResolvedValue({});
-    vi.mocked(clearToken).mockReset();
+    vi.mocked(clearSession).mockReset();
   });
 
   it("asks for the password before anything else", async () => {
@@ -81,7 +81,7 @@ describe("DeleteAccount", () => {
     expect(axiosInstance.delete).toHaveBeenCalledWith("/me", {
       data: { password: "secret123" },
     });
-    expect(clearToken).toHaveBeenCalled();
+    expect(clearSession).toHaveBeenCalled();
     expect(await screen.findByText("Login page")).toBeInTheDocument();
   });
 
@@ -97,7 +97,7 @@ describe("DeleteAccount", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Password is incorrect",
     );
-    expect(clearToken).not.toHaveBeenCalled();
+    expect(clearSession).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
