@@ -4,6 +4,7 @@ import { MdArrowBack } from "react-icons/md";
 import Navbar from "../../components/Navbar/Navbar";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 import ChangeNameForm from "./ChangeNameForm";
+import ChangePasswordForm from "./ChangePasswordForm";
 
 const Profile = () => {
   const [user, setUser] = useState(null);
@@ -67,6 +68,7 @@ const Profile = () => {
             <div className="flex flex-col gap-6 mt-6">
               {/* setUser also updates the name and initials in the navbar. */}
               <ChangeNameForm currentName={user.fullName} onSaved={setUser} />
+              <ChangePasswordForm />
             </div>
           </>
         )}
