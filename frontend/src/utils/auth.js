@@ -4,10 +4,13 @@
 // the server checks the cookie on every request, and a 401 clears the hint.
 const SESSION_KEY = "notes.loggedIn";
 // Where the token itself was stored before it moved into the cookie.
-// clearSession removes it, so old tokens don't linger in localStorage.
+// Both functions below remove it, so an old token doesn't linger.
 const LEGACY_TOKEN_KEY = "token";
 
-export const markLoggedIn = () => localStorage.setItem(SESSION_KEY, "1");
+export const markLoggedIn = () => {
+  localStorage.setItem(SESSION_KEY, "1");
+  localStorage.removeItem(LEGACY_TOKEN_KEY);
+};
 
 export const clearSession = () => {
   localStorage.removeItem(SESSION_KEY);
