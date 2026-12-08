@@ -1,5 +1,7 @@
 const request = require('supertest');
+const mongoose = require('mongoose');
 const app = require('../src/app');
+const Note = require('../src/models/note.model');
 const db = require('./db');
 
 beforeAll(db.connect);
@@ -37,6 +39,7 @@ describe('notes API', () => {
       request(app).get('/get-all-notes'),
       request(app).delete(`/delete-note/${id}`),
       request(app).put(`/update-note-pinned/${id}`),
+      request(app).put(`/update-note-archived/${id}`),
       request(app).get('/search-notes?query=x'),
     ];
     for (const res of await Promise.all(calls)) {
@@ -261,6 +264,84 @@ describe('notes API', () => {
       expect(res.status).toBe(200);
       expect(res.body.note.isPinned).toBe(true);
       expect(res.body.note.updatedOn).toBe(note.updatedOn);
+    });
+  });
+
+  describe('archiving', () => {
+    const archive = (id, isArchived = true, auth = token) =>
+      request(app)
+        .put(`/update-note-archived/${id}`)
+        .set('Authorization', auth)
+        .send({ isArchived });
+    const list = (query = {}) =>
+      request(app).get('/get-all-notes').query(query).set('Authorization', token);
+
+    it('moves a note from the main list to the archive and back', async () => {
+      const { note } = (await addNote(token, { title: 'Old idea' })).body;
+      await addNote(token, { title: 'Current' });
+
+      const res = await archive(note._id);
+      expect(res.status).toBe(200);
+      expect(res.body.message).toBe('Note archived');
+      expect(res.body.note.isArchived).toBe(true);
+
+      expect((await list()).body.notes.map((n) => n.title)).toEqual(['Current']);
+      expect((await list({ archived: true })).body.notes.map((n) => n.title)).toEqual([
+        'Old idea',
+      ]);
+
+      const restored = await archive(note._id, false);
+      expect(restored.body.message).toBe('Note restored');
+      expect((await list()).body.notes).toHaveLength(2);
+      expect((await list({ archived: true })).body.notes).toHaveLength(0);
+    });
+
+    it('unpins a note when archiving it, and does not count as an edit', async () => {
+      const { note } = (await addNote(token)).body;
+      await request(app)
+        .put(`/update-note-pinned/${note._id}`)
+        .set('Authorization', token)
+        .send({ isPinned: true });
+      await wait(20);
+
+      const res = await archive(note._id);
+      expect(res.body.note.isPinned).toBe(false);
+      expect(res.body.note.updatedOn).toBe(note.updatedOn);
+    });
+
+    it('treats notes saved before archiving existed as active', async () => {
+      const { note } = (await addNote(token)).body;
+      // Simulate an old document that has no isArchived field at all.
+      await Note.collection.updateOne(
+        { _id: new mongoose.Types.ObjectId(note._id) },
+        { $unset: { isArchived: '' } }
+      );
+      expect((await list()).body.notes).toHaveLength(1);
+      expect((await list({ archived: true })).body.notes).toHaveLength(0);
+    });
+
+    it('searches the archive separately', async () => {
+      const { note } = (await addNote(token, { title: 'Archived milk' })).body;
+      await addNote(token, { title: 'Active milk' });
+      await archive(note._id);
+
+      const search = (query) =>
+        request(app).get('/search-notes').query(query).set('Authorization', token);
+      expect((await search({ query: 'milk' })).body.notes.map((n) => n.title)).toEqual([
+        'Active milk',
+      ]);
+      expect(
+        (await search({ query: 'milk', archived: true })).body.notes.map((n) => n.title)
+      ).toEqual(['Archived milk']);
+    });
+
+    it('validates input and ownership', async () => {
+      const { note } = (await addNote(token)).body;
+      expect((await archive(note._id, 'yes')).status).toBe(400);
+      expect((await list({ archived: 'maybe' })).status).toBe(400);
+
+      const otherToken = await createUser('other@example.com');
+      expect((await archive(note._id, true, otherToken)).status).toBe(404);
     });
   });
 

@@ -11,6 +11,7 @@ router.put('/edit-note/:noteId', withNoteId, notes.editNote);
 router.get('/get-all-notes', authenticateToken, notes.getAllNotes);
 router.delete('/delete-note/:noteId', withNoteId, notes.deleteNote);
 router.put('/update-note-pinned/:noteId', withNoteId, notes.updateNotePinned);
+router.put('/update-note-archived/:noteId', withNoteId, notes.updateNoteArchived);
 router.get('/search-notes', authenticateToken, notes.searchNotes);
 
 module.exports = router;
