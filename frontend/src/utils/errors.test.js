@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getErrorMessage, NETWORK_ERROR } from "./errors";
+import { getErrorMessage, NETWORK_ERROR, TIMEOUT_ERROR } from "./errors";
 
 // Shaped like the errors Axios rejects with.
 const httpError = (status, data) => ({ response: { status, data } });
@@ -32,5 +32,10 @@ describe("getErrorMessage", () => {
     // Axios's "Network Error": the request went out, nothing came back.
     const error = { code: "ERR_NETWORK", request: {}, response: undefined };
     expect(getErrorMessage(error, "Could not load notes")).toBe(NETWORK_ERROR);
+  });
+
+  it("says the server was too slow when the request timed out", () => {
+    const error = { code: "ECONNABORTED", request: {}, response: undefined };
+    expect(getErrorMessage(error)).toBe(TIMEOUT_ERROR);
   });
 });
