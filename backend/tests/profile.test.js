@@ -75,3 +75,81 @@ describe('PATCH /me', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('PUT /me/password', () => {
+  const changePassword = (token, body) =>
+    request(app).put('/me/password').set(auth(token)).send(body);
+
+  const login = (password) =>
+    request(app).post('/login').send({ email: 'jane@example.com', password });
+
+  it('needs a token', async () => {
+    const res = await request(app)
+      .put('/me/password')
+      .send({ currentPassword: PASSWORD, newPassword: 'newsecret1' });
+    expect(res.status).toBe(401);
+  });
+
+  it('changes the password: the new one logs in, the old one does not', async () => {
+    const token = await signUp();
+
+    const res = await changePassword(token, {
+      currentPassword: PASSWORD,
+      newPassword: 'newsecret1',
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Password changed');
+    expect((await login('newsecret1')).status).toBe(200);
+    expect((await login(PASSWORD)).status).toBe(401);
+  });
+
+  it('stores the new password hashed, never as plain text', async () => {
+    const token = await signUp();
+    await changePassword(token, { currentPassword: PASSWORD, newPassword: 'newsecret1' });
+
+    const user = await User.findOne({ email: 'jane@example.com' }).select('+password');
+    expect(user.password).not.toBe('newsecret1');
+    expect(user.password).toMatch(/^\$2[aby]\$/);
+  });
+
+  it('rejects a wrong current password with 400, so the app keeps the session', async () => {
+    const token = await signUp();
+
+    const res = await changePassword(token, {
+      currentPassword: 'wrong-password',
+      newPassword: 'newsecret1',
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Current password is incorrect');
+    expect((await login(PASSWORD)).status).toBe(200);
+  });
+
+  it.each([
+    ['no current password', { newPassword: 'newsecret1' }, 'Current password is required'],
+    ['no new password', { currentPassword: PASSWORD }, 'New password is required'],
+    [
+      'a short new password',
+      { currentPassword: PASSWORD, newPassword: '123' },
+      'Password must be at least 6 characters',
+    ],
+    [
+      'a new password over 72 bytes',
+      { currentPassword: PASSWORD, newPassword: 'x'.repeat(73) },
+      'Password must be at most 72 characters',
+    ],
+    [
+      'the same password again',
+      { currentPassword: PASSWORD, newPassword: PASSWORD },
+      'New password must be different from the current one',
+    ],
+  ])('rejects %s', async (_, body, message) => {
+    const token = await signUp();
+
+    const res = await changePassword(token, body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe(message);
+  });
+});
