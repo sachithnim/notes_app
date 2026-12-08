@@ -27,6 +27,15 @@ updates:
     labels: [chore, frontend]
 
   - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      tools:
+        patterns: ["*"]
+    labels: [chore]
+
+  - package-ecosystem: npm
     directory: /e2e
     schedule:
       interval: weekly

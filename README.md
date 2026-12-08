@@ -1,6 +1,7 @@
 # Notes App
 
 [![CI](https://github.com/sachithnim/notes_app/actions/workflows/ci.yml/badge.svg)](https://github.com/sachithnim/notes_app/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/sachithnim/notes_app)](https://github.com/sachithnim/notes_app/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A full-stack notes app: sign up, log in, then create, edit, pin, tag and search your notes.
@@ -9,8 +10,10 @@ A full-stack notes app: sign up, log in, then create, edit, pin, tag and search 
 | -------- | ------------------------------------------------------- |
 | Frontend | React 19, Vite 8, Tailwind CSS 4, React Router 7, Axios |
 | Backend  | Node.js, Express 5, MongoDB (Mongoose 9), JWT, bcrypt   |
-| Quality  | Jest, Supertest, mongodb-memory-server, Vitest, React Testing Library, ESLint, Prettier, GitHub Actions |
-| DevOps   | Docker, Docker Compose, nginx, Dependabot               |
+| Quality  | Jest, Supertest, mongodb-memory-server, Vitest, React Testing Library, Playwright, ESLint, Prettier, commitlint, GitHub Actions |
+| DevOps   | Docker, Docker Compose, nginx, Dependabot, release-please |
+
+What changed in each version: [CHANGELOG.md](CHANGELOG.md) and the [GitHub Releases](https://github.com/sachithnim/notes_app/releases).
 
 ## Features
 

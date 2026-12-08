@@ -107,3 +107,24 @@ jobs:
         if: failure()
         working-directory: .
         run: docker compose logs api web
+
+  commits:
+    name: Commit messages (Conventional Commits)
+    # Only pull requests have a range of new commits to check.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the whole history, so both ends of the range exist
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Check every commit in this pull request
+        run: >-
+          npx commitlint --verbose
+          --from ${{ github.event.pull_request.base.sha }}
+          --to ${{ github.event.pull_request.head.sha }}

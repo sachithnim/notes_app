@@ -1,6 +1,6 @@
 {
   "name": "notes_app_backend",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "description": "REST API for the notes app",
   "license": "MIT",
   "author": "Sachith Wasala",
