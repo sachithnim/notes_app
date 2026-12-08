@@ -25,10 +25,16 @@ const noteSchema = new mongoose.Schema(
       enum: { values: NOTE_COLORS, message: `color must be one of: ${NOTE_COLORS.join(', ')}` },
       default: 'default',
     },
-    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   },
   { timestamps: { createdAt: 'createdOn', updatedAt: 'updatedOn' } }
 );
+
+// Matches the default list order (pinned first, then newest), so a page of
+// notes is read from the index instead of sorting all the user's notes in
+// memory. It also starts with userId, so it serves every "this user's notes"
+// query and replaces the old single userId index.
+noteSchema.index({ userId: 1, isPinned: -1, createdOn: -1 });
 
 noteSchema.set('toJSON', {
   transform(doc, ret) {
