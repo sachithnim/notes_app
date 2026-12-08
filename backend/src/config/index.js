@@ -29,6 +29,12 @@ module.exports = {
   // Secure cookies are only sent over HTTPS. On by default in production;
   // set COOKIE_SECURE=false to run the production build over plain http
   // (e.g. docker compose on localhost).
+  // How much to log: fatal, error, warn, info, debug, trace or silent.
+  // Tests are silent unless LOG_LEVEL is set, so their output stays readable.
+  logLevel: process.env.LOG_LEVEL || (process.env.NODE_ENV === 'test' ? 'silent' : 'info'),
+  // Readable, coloured logs instead of JSON when a person is watching the
+  // terminal (npm run dev). Hosts and Docker pipe stdout, so they get JSON.
+  logPretty: Boolean(process.stdout.isTTY) && process.env.NODE_ENV !== 'production',
   cookieSecure: process.env.COOKIE_SECURE
     ? process.env.COOKIE_SECURE === 'true'
     : process.env.NODE_ENV === 'production',
