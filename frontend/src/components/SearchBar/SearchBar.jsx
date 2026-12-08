@@ -34,7 +34,7 @@ const SearchBar = ({ ref, value, onChange, handleSearch, onClearSearch }) => {
         type="button"
         onClick={handleSearch}
         aria-label="Search"
-        className="rounded-sm text-slate-400 hover:text-black dark:hover:text-white"
+        className="rounded-sm text-slate-500 dark:text-slate-400 hover:text-black dark:hover:text-white"
       >
         <FaMagnifyingGlass aria-hidden="true" />
       </button>
