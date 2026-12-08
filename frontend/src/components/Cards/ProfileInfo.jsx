@@ -7,7 +7,9 @@ const ProfileInfo = ({ userInfo, onLogout }) => {
         {getInitials(userInfo.fullName)}
       </div>
       <div>
-        <p className="text-sm font-medium">{userInfo.fullName}</p>
+        <p className="hidden sm:block text-sm font-medium max-w-40 truncate">
+          {userInfo.fullName}
+        </p>
         <button
           className="text-sm text-slate-700 dark:text-slate-300 underline"
           onClick={onLogout}
