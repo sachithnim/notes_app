@@ -106,6 +106,7 @@ npm run dev               # http://localhost:8000
 | `CLIENT_URL`          | no       | Allowed CORS origin, default `http://localhost:5173` |
 | `TRUST_PROXY`         | no       | Set to `1` behind a hosting proxy             |
 | `COOKIE_SECURE`       | no       | HTTPS-only login cookie; default `true` when `NODE_ENV=production` |
+| `AUTH_RATE_LIMIT`     | no       | Login/sign-up attempts per IP per 15 min, default `20` (raise only for tests) |
 
 #### 2. Frontend
 
