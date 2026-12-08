@@ -212,20 +212,25 @@ async function updateNoteArchived(req, res) {
 async function searchNotes(req, res) {
   const { query } = req.query;
   if (!isNonEmptyString(query)) return badRequest(res, 'Search query is required');
-  const { error, sort, archived } = parseListQuery(req.query);
+  const { error, sort, archived, pagination } = parseListQuery(req.query);
   if (error) return badRequest(res, error);
 
   const pattern = new RegExp(escapeRegex(query.trim()), 'i');
-  const notes = await findSorted(
+  const result = await findPage(
     {
       userId: req.user.userId,
       ...archiveFilter(archived),
       $or: [{ title: pattern }, { content: pattern }, { tags: pattern }],
     },
-    sort
+    sort,
+    pagination
   );
 
-  return res.json({ error: false, notes, message: 'Notes matching the search query retrieved' });
+  return res.json({
+    error: false,
+    ...result,
+    message: 'Notes matching the search query retrieved',
+  });
 }
 
 module.exports = {
