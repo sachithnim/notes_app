@@ -130,13 +130,15 @@ npm run dev                  # http://localhost:5173
 
 ## API
 
-All routes except sign-up, login and `/health` need the header `Authorization: Bearer <accessToken>`.
+Sign-up and login set an httpOnly `token` cookie; every other route except `/logout` and `/health` needs it. Send requests with credentials (`withCredentials` in Axios, `credentials: "include"` in fetch), or through the same origin as the app (`/api`).
 
 | Method | Path                          | Body / query                         |
 | ------ | ----------------------------- | ------------------------------------ |
 | POST   | `/create-account`             | `{ fullName, email, password }`      |
 | POST   | `/login`                      | `{ email, password }`                |
 | GET    | `/health`                     | – (no login; 200 when MongoDB is up, 503 when not) |
+| POST   | `/logout`                     | – (clears the cookie)                |
+| POST   | `/logout-all`                 | – (ends every session of the user)   |
 | GET    | `/get-user`                   | –                                    |
 | PATCH  | `/me`                         | `{ fullName }`                       |
 | PUT    | `/me/password`                | `{ currentPassword, newPassword }`   |
