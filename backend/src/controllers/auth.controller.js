@@ -5,7 +5,7 @@ const {
   isValidEmail,
   isNonEmptyString,
   checkPasswordLength,
-  MAX_NAME_LENGTH,
+  checkFullName,
 } = require('../utils/validation');
 
 function signToken(user) {
@@ -21,10 +21,8 @@ function badRequest(res, message) {
 async function createAccount(req, res) {
   const { fullName, email, password } = req.body || {};
 
-  if (!isNonEmptyString(fullName)) return badRequest(res, 'Full name is required');
-  if (fullName.trim().length > MAX_NAME_LENGTH) {
-    return badRequest(res, `Full name must be at most ${MAX_NAME_LENGTH} characters`);
-  }
+  const nameError = checkFullName(fullName);
+  if (nameError) return badRequest(res, nameError);
   if (!isNonEmptyString(email)) return badRequest(res, 'Email is required');
   if (!isValidEmail(email)) return badRequest(res, 'Please enter a valid email address');
   if (!isNonEmptyString(password)) return badRequest(res, 'Password is required');
