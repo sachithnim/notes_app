@@ -105,12 +105,14 @@ npm run dev               # http://localhost:8000
 | `PORT`                | no       | Default `8000`                                |
 | `CLIENT_URL`          | no       | Allowed CORS origin, default `http://localhost:5173` |
 | `TRUST_PROXY`         | no       | Set to `1` behind a hosting proxy             |
+| `COOKIE_SECURE`       | no       | HTTPS-only login cookie; default `true` when `NODE_ENV=production` |
 
 #### 2. Frontend
 
 ```bash
 cd frontend
-cp .env.example .env.local   # only if the API is not on http://localhost:8000
+cp .env.example .env.local   # only if the API is not on http://localhost:8000:
+                             # set API_PROXY_TARGET (the dev server forwards /api there)
 npm install
 npm run dev                  # http://localhost:5173
 ```
