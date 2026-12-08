@@ -23,19 +23,32 @@ import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 import useNow from "../../hooks/useNow";
 import useDebouncedCallback from "../../hooks/useDebouncedCallback";
 import { createLatestGuard } from "../../utils/latest";
+import {
+  appendUnique,
+  formatNoteCount,
+  refreshLimit,
+  PAGE_SIZE,
+} from "../../utils/pagination";
+import LoadMoreButton from "../../components/LoadMoreButton/LoadMoreButton";
 
 const CLOSED_MODAL = { isShown: false, type: "add", data: null };
 // Wait this long after the last key press before searching.
 const SEARCH_DELAY_MS = 300;
 
 // One request for both cases: search results when there is a query,
-// otherwise all notes.
-const fetchNotes = async ({ query, sort, archived = false }) => {
-  const params = { sort, archived };
+// otherwise all notes. Returns one page: { notes, total, hasMore }.
+const fetchNotes = async ({
+  query,
+  sort,
+  archived = false,
+  page = 1,
+  limit = PAGE_SIZE,
+}) => {
+  const params = { sort, archived, page, limit };
   const { data } = query
     ? await axiosInstance.get("/search-notes", { params: { ...params, query } })
     : await axiosInstance.get("/get-all-notes", { params });
-  return data.notes;
+  return { notes: data.notes, total: data.total, hasMore: data.hasMore };
 };
 
 const Home = () => {
@@ -47,6 +60,13 @@ const Home = () => {
   });
   const [userInfo, setUserInfo] = useState(null);
   const [allNotes, setAllNotes] = useState([]);
+  // About the list on screen: how many notes match in total, whether more
+  // can be loaded, and how many pages are loaded (for the next page number).
+  const [listInfo, setListInfo] = useState({
+    total: 0,
+    hasMore: false,
+    pagesLoaded: 0,
+  });
   const [isLoading, setIsLoading] = useState(true);
   // searchInput: text in the search box. searchQuery: the search currently shown.
   const [searchInput, setSearchInput] = useState("");
@@ -68,6 +88,7 @@ const Home = () => {
   const now = useNow();
   const searchInputRef = useRef(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const showToastMessage = useCallback((message, type = "add") => {
     setShowToast({ isShown: true, message, type });
@@ -84,13 +105,21 @@ const Home = () => {
     query = "",
     sortBy = sort,
     archived = isArchiveView,
+    limit = PAGE_SIZE,
   } = {}) => {
     const isLatest = startRequest();
     try {
-      const notes = await fetchNotes({ query, sort: sortBy, archived });
+      const { notes, total, hasMore } = await fetchNotes({
+        query,
+        sort: sortBy,
+        archived,
+        limit,
+      });
       if (!isLatest()) return; // a newer request has started since
       setSearchQuery(query);
       setAllNotes(notes);
+      // limit is always whole pages (see refreshLimit).
+      setListInfo({ total, hasMore, pagesLoaded: limit / PAGE_SIZE });
     } catch (err) {
       if (!isLatest()) return;
       showToastMessage(
@@ -130,14 +159,52 @@ const Home = () => {
     loadNotes();
   };
 
-  // After a change (save, delete, pin), reload whatever list is on screen.
+  // After a change (save, delete, pin), reload whatever list is on screen,
+  // with as many pages as are loaded now, so the list doesn't shrink back to
+  // the first page under the user.
   const refreshNotes = (options) =>
-    loadNotes({ query: searchQuery, ...options });
+    loadNotes({
+      query: searchQuery,
+      limit: refreshLimit(allNotes.length),
+      ...options,
+    });
+
+  // The next page of the same list, added below the notes already shown.
+  // It shares the latest-request guard, so switching view or searching
+  // while it loads drops the late page instead of mixing two lists.
+  const loadMore = async () => {
+    const isLatest = startRequest();
+    setIsLoadingMore(true);
+    try {
+      const { notes, total, hasMore } = await fetchNotes({
+        query: searchQuery,
+        sort,
+        archived: isArchiveView,
+        page: listInfo.pagesLoaded + 1,
+      });
+      if (!isLatest()) return;
+      setAllNotes((current) => appendUnique(current, notes));
+      setListInfo((info) => ({
+        total,
+        hasMore,
+        pagesLoaded: info.pagesLoaded + 1,
+      }));
+    } catch (err) {
+      if (!isLatest()) return;
+      showToastMessage(
+        getErrorMessage(err, "Could not load more notes"),
+        "delete",
+      );
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
 
   const handleSortChange = (value) => {
     setSort(value);
     saveSort(value);
-    refreshNotes({ sortBy: value });
+    // A new order starts again at the first page.
+    refreshNotes({ sortBy: value, limit: PAGE_SIZE });
   };
 
   // Switching lists starts fresh: no search, nothing open.
@@ -234,8 +301,10 @@ const Home = () => {
     // loadSort() (not the `sort` state) so this runs once on mount; later
     // sort changes reload through handleSortChange.
     fetchNotes({ sort: loadSort() })
-      .then((notes) => {
-        if (!ignore) setAllNotes(notes);
+      .then(({ notes, total, hasMore }) => {
+        if (ignore) return;
+        setAllNotes(notes);
+        setListInfo({ total, hasMore, pagesLoaded: 1 });
       })
       .catch((err) => {
         if (!ignore) {
@@ -286,7 +355,7 @@ const Home = () => {
                   className="text-xs text-slate-500 dark:text-slate-400"
                   aria-live="polite"
                 >
-                  {allNotes.length} {allNotes.length === 1 ? "note" : "notes"}
+                  {formatNoteCount(allNotes.length, listInfo.total)}
                   {searchQuery && ` matching "${searchQuery}"`}
                 </p>
               </div>
@@ -294,28 +363,37 @@ const Home = () => {
             </div>
 
             {allNotes.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-3">
-                {allNotes.map((note) => (
-                  <NoteCard
-                    key={note._id}
-                    title={note.title}
-                    date={note.createdOn}
-                    updatedDate={note.updatedOn}
-                    now={now}
-                    content={note.content}
-                    tags={note.tags}
-                    isPinned={note.isPinned}
-                    isArchived={note.isArchived}
-                    color={note.color}
-                    onEdit={() => handleEdit(note)}
-                    onDelete={() => setNoteToDelete(note)}
-                    onPinNote={() => updateIsPinned(note)}
-                    onArchive={() => updateIsArchived(note)}
-                    onTagClick={handleTagClick}
-                    onOpen={() => setViewNoteId(note._id)}
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-3">
+                  {allNotes.map((note) => (
+                    <NoteCard
+                      key={note._id}
+                      title={note.title}
+                      date={note.createdOn}
+                      updatedDate={note.updatedOn}
+                      now={now}
+                      content={note.content}
+                      tags={note.tags}
+                      isPinned={note.isPinned}
+                      isArchived={note.isArchived}
+                      color={note.color}
+                      onEdit={() => handleEdit(note)}
+                      onDelete={() => setNoteToDelete(note)}
+                      onPinNote={() => updateIsPinned(note)}
+                      onArchive={() => updateIsArchived(note)}
+                      onTagClick={handleTagClick}
+                      onOpen={() => setViewNoteId(note._id)}
+                    />
+                  ))}
+                </div>
+                {listInfo.hasMore && (
+                  <LoadMoreButton
+                    remaining={listInfo.total - allNotes.length}
+                    isLoading={isLoadingMore}
+                    onClick={loadMore}
                   />
-                ))}
-              </div>
+                )}
+              </>
             ) : (
               <EmptyCard
                 icon={

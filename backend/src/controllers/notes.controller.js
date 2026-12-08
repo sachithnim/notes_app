@@ -1,5 +1,6 @@
 const Note = require('../models/note.model');
 const { isNonEmptyString } = require('../utils/validation');
+const { parsePagination } = require('../utils/pagination');
 
 // Pinned notes always come first; `sort` orders the notes within each group.
 // _id is the last tie-breaker so notes with equal values keep a stable order.
@@ -23,6 +24,16 @@ function findSorted(filter, sort) {
   return sort === 'title' ? query.collation(TITLE_COLLATION) : query;
 }
 
+// One page of notes, plus the total for the same filter so the app can say
+// "20 of 57" and knows whether there is more to load.
+async function findPage(filter, sort, { page, limit, skip }) {
+  const [notes, total] = await Promise.all([
+    findSorted(filter, sort).skip(skip).limit(limit),
+    Note.countDocuments(filter),
+  ]);
+  return { notes, total, page, limit, hasMore: skip + notes.length < total };
+}
+
 const SORT_ERROR = `sort must be one of: ${Object.keys(SORT_OPTIONS).join(', ')}`;
 
 // ?archived=true lists the archive; leaving it out (or false) lists the
@@ -37,6 +48,18 @@ function parseArchived(value) {
 // (no isArchived field at all) still count as active.
 function archiveFilter(archived) {
   return { isArchived: archived ? true : { $ne: true } };
+}
+
+// Reads ?sort, ?archived, ?page and ?limit, shared by the list and search routes.
+// Returns { error } with a message for the first invalid value.
+function parseListQuery(query) {
+  const { sort } = query;
+  if (!getSortOrder(sort)) return { error: SORT_ERROR };
+  const archived = parseArchived(query.archived);
+  if (archived === null) return { error: 'archived must be true or false' };
+  const pagination = parsePagination(query);
+  if (pagination.error) return { error: pagination.error };
+  return { sort, archived, pagination };
 }
 
 function badRequest(res, message) {
@@ -134,13 +157,15 @@ async function editNote(req, res) {
 }
 
 async function getAllNotes(req, res) {
-  const { sort } = req.query;
-  if (!getSortOrder(sort)) return badRequest(res, SORT_ERROR);
-  const archived = parseArchived(req.query.archived);
-  if (archived === null) return badRequest(res, 'archived must be true or false');
+  const { error, sort, archived, pagination } = parseListQuery(req.query);
+  if (error) return badRequest(res, error);
 
-  const notes = await findSorted({ userId: req.user.userId, ...archiveFilter(archived) }, sort);
-  return res.json({ error: false, notes, message: 'All notes retrieved successfully' });
+  const result = await findPage(
+    { userId: req.user.userId, ...archiveFilter(archived) },
+    sort,
+    pagination
+  );
+  return res.json({ error: false, ...result, message: 'All notes retrieved successfully' });
 }
 
 async function deleteNote(req, res) {
@@ -185,23 +210,27 @@ async function updateNoteArchived(req, res) {
 }
 
 async function searchNotes(req, res) {
-  const { query, sort } = req.query;
+  const { query } = req.query;
   if (!isNonEmptyString(query)) return badRequest(res, 'Search query is required');
-  if (!getSortOrder(sort)) return badRequest(res, SORT_ERROR);
-  const archived = parseArchived(req.query.archived);
-  if (archived === null) return badRequest(res, 'archived must be true or false');
+  const { error, sort, archived, pagination } = parseListQuery(req.query);
+  if (error) return badRequest(res, error);
 
   const pattern = new RegExp(escapeRegex(query.trim()), 'i');
-  const notes = await findSorted(
+  const result = await findPage(
     {
       userId: req.user.userId,
       ...archiveFilter(archived),
       $or: [{ title: pattern }, { content: pattern }, { tags: pattern }],
     },
-    sort
+    sort,
+    pagination
   );
 
-  return res.json({ error: false, notes, message: 'Notes matching the search query retrieved' });
+  return res.json({
+    error: false,
+    ...result,
+    message: 'Notes matching the search query retrieved',
+  });
 }
 
 module.exports = {
