@@ -17,6 +17,12 @@ Thanks for helping improve Notes App! This project uses the **GitHub flow**.
    docs: explain environment variables
    ```
    Add `!` after the type (`feat!:`) and a `BREAKING CHANGE:` footer for breaking changes.
+   CI checks every commit of a pull request with commitlint. To check before
+   pushing, run `npm install` once in the repo root, then
+   `npx commitlint --from origin/main`.
+   The type decides the next version: `fix` → patch, `feat` → minor,
+   `!` / `BREAKING CHANGE` → major. `docs`, `test`, `ci`, `chore` and
+   `refactor` don't make a release.
 4. **Run the checks locally:**
    ```bash
    cd backend && npm run lint && npm test
