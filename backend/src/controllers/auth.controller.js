@@ -1,5 +1,3 @@
-const jwt = require('jsonwebtoken');
-const config = require('../config');
 const User = require('../models/user.model');
 const {
   isValidEmail,
@@ -8,11 +6,7 @@ const {
   checkFullName,
 } = require('../utils/validation');
 
-function signToken(user) {
-  return jwt.sign({ userId: user._id.toString() }, config.accessTokenSecret, {
-    expiresIn: config.jwtExpiresIn,
-  });
-}
+const { startSession } = require('../utils/session');
 
 function badRequest(res, message) {
   return res.status(400).json({ error: true, message });
@@ -53,7 +47,7 @@ async function createAccount(req, res) {
   return res.status(201).json({
     error: false,
     user,
-    accessToken: signToken(user),
+    accessToken: startSession(res, user),
     message: 'Account created successfully',
   });
 }
@@ -74,7 +68,7 @@ async function login(req, res) {
   return res.json({
     error: false,
     user,
-    accessToken: signToken(user),
+    accessToken: startSession(res, user),
     message: 'Login successful',
   });
 }
