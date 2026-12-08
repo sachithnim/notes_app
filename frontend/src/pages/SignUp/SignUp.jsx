@@ -84,6 +84,7 @@ const SignUp = () => {
 
             <PasswordInput
               value={password}
+              autoComplete="new-password"
               maxLength={72}
               onChange={(e) => setPassword(e.target.value)}
             />
