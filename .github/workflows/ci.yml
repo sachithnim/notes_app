@@ -92,6 +92,14 @@ jobs:
           cache: npm
           cache-dependency-path: e2e/package-lock.json
       - run: npm ci
+      # The browser download (~170 MB) is the same until Playwright's version
+      # changes, and that version is pinned in the lock file. On a cache hit
+      # the install step below finds the browser and downloads nothing.
+      - name: Cache the Playwright browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
       # GitHub's Ubuntu runners already have Google Chrome, and with it the
       # system libraries Chromium needs. Skipping --with-deps avoids apt and
       # Ubuntu's mirrors, which once took 17 minutes. A missing library would
