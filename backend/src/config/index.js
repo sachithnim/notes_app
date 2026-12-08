@@ -35,6 +35,10 @@ module.exports = {
   // Readable, coloured logs instead of JSON when a person is watching the
   // terminal (npm run dev). Hosts and Docker pipe stdout, so they get JSON.
   logPretty: Boolean(process.stdout.isTTY) && process.env.NODE_ENV !== 'production',
+  // On SIGTERM, how long requests in progress get to finish before the
+  // process exits anyway. Keep it below the host's own limit (Docker's
+  // default is 10 s; compose gives the api 15 s).
+  shutdownTimeoutMs: Number(process.env.SHUTDOWN_TIMEOUT_MS) || 8000,
   cookieSecure: process.env.COOKIE_SECURE
     ? process.env.COOKIE_SECURE === 'true'
     : process.env.NODE_ENV === 'production',
