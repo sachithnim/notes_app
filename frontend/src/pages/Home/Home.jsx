@@ -23,19 +23,26 @@ import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 import useNow from "../../hooks/useNow";
 import useDebouncedCallback from "../../hooks/useDebouncedCallback";
 import { createLatestGuard } from "../../utils/latest";
+import { PAGE_SIZE } from "../../utils/pagination";
 
 const CLOSED_MODAL = { isShown: false, type: "add", data: null };
 // Wait this long after the last key press before searching.
 const SEARCH_DELAY_MS = 300;
 
 // One request for both cases: search results when there is a query,
-// otherwise all notes.
-const fetchNotes = async ({ query, sort, archived = false }) => {
-  const params = { sort, archived };
+// otherwise all notes. Returns one page: { notes, total, hasMore }.
+const fetchNotes = async ({
+  query,
+  sort,
+  archived = false,
+  page = 1,
+  limit = PAGE_SIZE,
+}) => {
+  const params = { sort, archived, page, limit };
   const { data } = query
     ? await axiosInstance.get("/search-notes", { params: { ...params, query } })
     : await axiosInstance.get("/get-all-notes", { params });
-  return data.notes;
+  return { notes: data.notes, total: data.total, hasMore: data.hasMore };
 };
 
 const Home = () => {
@@ -87,7 +94,7 @@ const Home = () => {
   } = {}) => {
     const isLatest = startRequest();
     try {
-      const notes = await fetchNotes({ query, sort: sortBy, archived });
+      const { notes } = await fetchNotes({ query, sort: sortBy, archived });
       if (!isLatest()) return; // a newer request has started since
       setSearchQuery(query);
       setAllNotes(notes);
@@ -234,7 +241,7 @@ const Home = () => {
     // loadSort() (not the `sort` state) so this runs once on mount; later
     // sort changes reload through handleSortChange.
     fetchNotes({ sort: loadSort() })
-      .then((notes) => {
+      .then(({ notes }) => {
         if (!ignore) setAllNotes(notes);
       })
       .catch((err) => {
