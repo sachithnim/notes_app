@@ -7,7 +7,7 @@ const SortSelect = ({ value, onChange }) => (
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="text-xs bg-white dark:bg-slate-900 border rounded-sm px-2 py-1.5 text-slate-800 dark:text-slate-200 cursor-pointer focus:outline-2 focus:outline-primary"
+      className="pointer-coarse:min-h-11 text-xs bg-white dark:bg-slate-900 border rounded-sm px-2 py-1.5 text-slate-800 dark:text-slate-200 cursor-pointer focus:outline-2 focus:outline-primary"
     >
       {SORT_OPTIONS.map((option) => (
         <option key={option.value} value={option.value}>
