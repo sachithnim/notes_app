@@ -18,10 +18,14 @@ import { loadSort, saveSort } from "../../utils/sort";
 import AddEditNotes from "./AddEditNotes";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 import useNow from "../../hooks/useNow";
+import useDebouncedCallback from "../../hooks/useDebouncedCallback";
+import { createLatestGuard } from "../../utils/latest";
 
 Modal.setAppElement("#root");
 
 const CLOSED_MODAL = { isShown: false, type: "add", data: null };
+// Wait this long after the last key press before searching.
+const SEARCH_DELAY_MS = 300;
 
 // One request for both cases: search results when there is a query,
 // otherwise all notes.
@@ -51,6 +55,8 @@ const Home = () => {
   // Which list is shown: the active notes or the archive.
   const [view, setView] = useState("notes");
   const isArchiveView = view === "archive";
+  // Only the newest list request may update the screen (see utils/latest.js).
+  const [startRequest] = useState(createLatestGuard);
   // The note waiting for delete confirmation (null = dialog closed).
   const [noteToDelete, setNoteToDelete] = useState(null);
   // The note open in the read-only view. Storing the id (not a copy) means the
@@ -76,11 +82,14 @@ const Home = () => {
     sortBy = sort,
     archived = isArchiveView,
   } = {}) => {
+    const isLatest = startRequest();
     try {
       const notes = await fetchNotes({ query, sort: sortBy, archived });
+      if (!isLatest()) return; // a newer request has started since
       setSearchQuery(query);
       setAllNotes(notes);
     } catch (err) {
+      if (!isLatest()) return;
       showToastMessage(
         getErrorMessage(err, query ? "Search failed" : "Could not load notes"),
         "delete",
@@ -88,14 +97,32 @@ const Home = () => {
     }
   };
 
-  const onSearchNote = (query) => loadNotes({ query });
+  // Search as you type: one request per pause in typing. Empty text shows
+  // all notes again.
+  const liveSearch = useDebouncedCallback(
+    (text) => loadNotes({ query: text.trim() }),
+    SEARCH_DELAY_MS,
+  );
+
+  const handleSearchInputChange = (value) => {
+    setSearchInput(value);
+    liveSearch.run(value);
+  };
+
+  // Enter or the search button: search now instead of waiting.
+  const onSearchNote = (query) => {
+    liveSearch.cancel();
+    loadNotes({ query });
+  };
 
   const handleTagClick = (tag) => {
+    liveSearch.cancel();
     setSearchInput(tag);
     loadNotes({ query: tag });
   };
 
   const handleClearSearch = () => {
+    liveSearch.cancel();
     setSearchInput("");
     loadNotes();
   };
@@ -112,6 +139,7 @@ const Home = () => {
 
   // Switching lists starts fresh: no search, nothing open.
   const handleViewChange = (value) => {
+    liveSearch.cancel();
     setView(value);
     setSearchInput("");
     setViewNoteId(null);
@@ -213,7 +241,7 @@ const Home = () => {
       <Navbar
         userInfo={userInfo}
         searchInput={searchInput}
-        onSearchInputChange={setSearchInput}
+        onSearchInputChange={handleSearchInputChange}
         onSearchNote={onSearchNote}
         handleClearSearch={handleClearSearch}
       />
