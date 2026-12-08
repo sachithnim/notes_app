@@ -27,6 +27,13 @@ const renderCard = (props = {}) => {
 };
 
 describe("NoteCard", () => {
+  it("is an article named by the note's title", () => {
+    renderCard();
+    expect(
+      screen.getByRole("article", { name: "Team meeting" }),
+    ).toBeInTheDocument();
+  });
+
   it("shows the title, date, content and tags", () => {
     renderCard();
     expect(screen.getByText("Team meeting")).toBeInTheDocument();
