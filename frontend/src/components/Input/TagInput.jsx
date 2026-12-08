@@ -34,8 +34,9 @@ const TagInput = ({ id, tags, setTags, inputValue, setInputValue }) => {
                 type="button"
                 aria-label={`Remove tag ${tag}`}
                 onClick={() => handleRemoveTag(tag)}
+                className="touch-target rounded-sm"
               >
-                <MdClose />
+                <MdClose aria-hidden="true" />
               </button>
             </span>
           ))}
@@ -58,7 +59,7 @@ const TagInput = ({ id, tags, setTags, inputValue, setInputValue }) => {
         <button
           type="button"
           aria-label="Add tag"
-          className="w-8 h-8 flex items-center justify-center rounded-sm border border-blue-700 dark:border-blue-400 hover:bg-blue-700"
+          className="touch-target w-8 h-8 flex items-center justify-center rounded-sm border border-blue-700 dark:border-blue-400 hover:bg-blue-700"
           onClick={addNewTag}
         >
           <MdAdd className="text-2xl text-blue-700 dark:text-blue-400 hover:text-white" />
