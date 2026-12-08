@@ -129,6 +129,8 @@ npm run dev                  # http://localhost:5173
 | `frontend` | `npm run build`        | Production build to `dist/`       |
 | `frontend` | `npm run lint`         | ESLint                            |
 | `frontend` | `npm run format`       | Format with Prettier              |
+| `e2e`      | `npm test`             | End-to-end tests in a real browser (app must be running) |
+| `e2e`      | `npm run report`       | Open the last HTML test report    |
 
 ## API
 
