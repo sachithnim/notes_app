@@ -10,7 +10,7 @@ export async function addNote(page, { title, content = "Some text", tags = [] })
     await dialog.getByLabel("New tag").fill(tag);
     await dialog.getByLabel("New tag").press("Enter");
   }
-  await dialog.getByRole("button", { name: "ADD" }).click();
+  await dialog.getByRole("button", { name: "ADD", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(noteCard(page, title)).toBeVisible();
 }
