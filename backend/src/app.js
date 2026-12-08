@@ -10,6 +10,7 @@ const profileRoutes = require('./routes/profile.routes');
 const { notFound, errorHandler } = require('./middleware/error');
 const { createHttpLogger } = require('./middleware/http-logger');
 const { HEADER } = require('./utils/request-id');
+const shutdownState = require('./utils/shutdown');
 
 const app = express();
 
@@ -35,12 +36,16 @@ app.get('/', (req, res) => {
 
 // Used by Docker and hosting platforms to check that the API can serve requests.
 // readyState 1 means Mongoose is connected to MongoDB.
+// While shutting down it reports 503 too, so traffic goes elsewhere.
 app.get('/health', (req, res) => {
   const dbUp = mongoose.connection.readyState === 1;
+  const healthy = dbUp && !shutdownState.isShuttingDown();
+  const body = { status: healthy ? 'ok' : 'error', db: dbUp ? 'up' : 'down' };
+  if (shutdownState.isShuttingDown()) body.shuttingDown = true;
   res
-    .status(dbUp ? 200 : 503)
+    .status(healthy ? 200 : 503)
     .set('Cache-Control', 'no-store')
-    .json({ status: dbUp ? 'ok' : 'error', db: dbUp ? 'up' : 'down' });
+    .json(body);
 });
 
 app.use(authRoutes);

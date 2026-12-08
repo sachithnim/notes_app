@@ -1,6 +1,7 @@
 const request = require('supertest');
 const app = require('../src/app');
 const db = require('./db');
+const shutdownState = require('../src/utils/shutdown');
 
 afterAll(db.close);
 
@@ -28,5 +29,14 @@ describe('GET /health', () => {
   it('needs no login', async () => {
     const res = await request(app).get('/health');
     expect(res.status).not.toBe(401);
+  });
+
+  it('returns 503 while the API is shutting down', async () => {
+    jest.spyOn(shutdownState, 'isShuttingDown').mockReturnValue(true);
+    const res = await request(app).get('/health');
+    jest.restoreAllMocks();
+
+    expect(res.status).toBe(503);
+    expect(res.body).toEqual({ status: 'error', db: 'up', shuttingDown: true });
   });
 });
