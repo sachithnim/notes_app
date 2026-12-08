@@ -57,7 +57,11 @@ async function login(req, res) {
   if (!isNonEmptyString(email)) return badRequest(res, 'Email is required');
   if (!isNonEmptyString(password)) return badRequest(res, 'Password is required');
 
-  const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password');
+  // +tokenVersion: the new token must carry the user's current version, or
+  // it is rejected right away after a "log out everywhere".
+  const user = await User.findOne({ email: email.trim().toLowerCase() }).select(
+    '+password +tokenVersion'
+  );
 
   // Same message for "no such user" and "wrong password" so attackers can't probe emails.
   if (!user || !(await user.comparePassword(password))) {
