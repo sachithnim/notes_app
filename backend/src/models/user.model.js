@@ -15,6 +15,9 @@ const userSchema = new mongoose.Schema({
   },
   // select: false keeps the hash out of query results unless explicitly requested.
   password: { type: String, required: true, select: false },
+  // Every login token carries the version it was issued with. Raising this
+  // number ends all existing sessions (password change, "log out everywhere").
+  tokenVersion: { type: Number, default: 0, select: false },
   // Date.now (not Date.now()) so the default is computed for each new document.
   createdOn: { type: Date, default: Date.now },
 });
@@ -31,6 +34,7 @@ userSchema.methods.comparePassword = function comparePassword(candidate) {
 userSchema.set('toJSON', {
   transform(doc, ret) {
     delete ret.password;
+    delete ret.tokenVersion;
     delete ret.__v;
     return ret;
   },
