@@ -3,6 +3,7 @@ const app = require('./app');
 const config = require('./config');
 const logger = require('./utils/logger');
 const { createShutdown } = require('./utils/shutdown');
+const { applyServerTimeouts } = require('./utils/http-server');
 const { registerProcessHandlers } = require('./utils/process-handlers');
 
 async function start() {
@@ -12,6 +13,7 @@ async function start() {
   const server = app.listen(config.port, () => {
     logger.info({ port: config.port }, `API listening on http://localhost:${config.port}`);
   });
+  applyServerTimeouts(server, config.keepAliveTimeoutMs);
 
   const shutdown = createShutdown({
     server,

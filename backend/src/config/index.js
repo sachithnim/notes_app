@@ -39,6 +39,9 @@ module.exports = {
   // process exits anyway. Keep it below the host's own limit (Docker's
   // default is 10 s; compose gives the api 15 s).
   shutdownTimeoutMs: Number(process.env.SHUTDOWN_TIMEOUT_MS) || 8000,
+  // Keep idle connections open longer than the proxy in front of us (often
+  // 60 s), so the proxy never reuses one Node has just closed (a random 502).
+  keepAliveTimeoutMs: Number(process.env.KEEP_ALIVE_TIMEOUT_MS) || 65000,
   cookieSecure: process.env.COOKIE_SECURE
     ? process.env.COOKIE_SECURE === 'true'
     : process.env.NODE_ENV === 'production',
