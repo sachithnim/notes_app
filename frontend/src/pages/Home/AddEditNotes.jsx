@@ -66,7 +66,7 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
   return (
     <div className="relative">
       <button
-        className="w-10 h-10 rounded-full flex items-center justify-center absolute -top-3 -right-3 hover:bg-slate-50 dark:hover:bg-slate-800"
+        className="touch-target w-10 h-10 rounded-full flex items-center justify-center absolute -top-3 -right-3 hover:bg-slate-50 dark:hover:bg-slate-800"
         onClick={onClose}
         aria-label="Close"
       >

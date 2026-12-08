@@ -22,7 +22,7 @@ const ShortcutsDialog = ({ isOpen, onClose }) => (
         type="button"
         onClick={onClose}
         aria-label="Close"
-        className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-800"
+        className="touch-target w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-800"
       >
         <MdClose
           className="text-xl text-slate-500 dark:text-slate-400"
