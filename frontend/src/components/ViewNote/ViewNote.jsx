@@ -104,7 +104,11 @@ const ViewNote = ({
               className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <MdOutlinePushPin
-                className={note.isPinned ? "text-primary" : "text-slate-400"}
+                className={
+                  note.isPinned
+                    ? "text-primary"
+                    : "text-slate-500 dark:text-slate-400"
+                }
                 aria-hidden="true"
               />
               {note.isPinned ? "Unpin" : "Pin"}
