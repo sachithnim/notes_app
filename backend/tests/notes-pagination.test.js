@@ -105,3 +105,25 @@ describe('GET /get-all-notes pagination', () => {
     expect(res.body.message).toBe(message);
   });
 });
+
+describe('GET /search-notes pagination', () => {
+  const search = (query) =>
+    request(app).get(`/search-notes?sort=title&${query}`).set('Authorization', token);
+
+  it('pages through the matches and counts only matches', async () => {
+    // "Note 1" and "Note 10" to "Note 19" contain "Note 1": 11 matches.
+    const first = await search('query=Note 1&limit=5');
+    const last = await search('query=Note 1&limit=5&page=3');
+
+    expect(first.body).toMatchObject({ total: 11, hasMore: true });
+    expect(titles(first)).toEqual(['Note 1', 'Note 10', 'Note 11', 'Note 12', 'Note 13']);
+    expect(titles(last)).toEqual(['Note 19']);
+    expect(last.body.hasMore).toBe(false);
+  });
+
+  it('validates page and limit like the list route', async () => {
+    const res = await search('query=Note&limit=0');
+
+    expect(res.status).toBe(400);
+  });
+});
