@@ -4,7 +4,7 @@ import PasswordInput from "../../components/Input/PasswordInput";
 import { Link, useNavigate } from "react-router-dom";
 import { validateEmail } from "../../utils/helper";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
-import { setToken } from "../../utils/auth";
+import { markLoggedIn } from "../../utils/auth";
 
 const SignUp = () => {
   const [name, setName] = useState("");
@@ -37,12 +37,13 @@ const SignUp = () => {
 
     setIsSubmitting(true);
     try {
-      const { data } = await axiosInstance.post("/create-account", {
+      // The server sets the login cookie for the new account.
+      await axiosInstance.post("/create-account", {
         fullName: name,
         email,
         password,
       });
-      setToken(data.accessToken);
+      markLoggedIn();
       navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(getErrorMessage(err));
