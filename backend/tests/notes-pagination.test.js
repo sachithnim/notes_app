@@ -2,6 +2,7 @@ const request = require('supertest');
 const app = require('../src/app');
 const Note = require('../src/models/note.model');
 const db = require('./db');
+const { loginCookie } = require('./helpers');
 
 beforeAll(db.connect);
 afterEach(db.clear);
@@ -16,7 +17,7 @@ beforeEach(async () => {
   const res = await request(app)
     .post('/create-account')
     .send({ fullName: 'Jane Doe', email: 'jane@example.com', password: 'secret123' });
-  token = `Bearer ${res.body.accessToken}`;
+  token = loginCookie(res);
   userId = res.body.user._id;
 
   await Note.insertMany(
@@ -29,7 +30,7 @@ beforeEach(async () => {
 });
 
 const list = (query = '') =>
-  request(app).get(`/get-all-notes?sort=title${query}`).set('Authorization', token);
+  request(app).get(`/get-all-notes?sort=title${query}`).set('Cookie', token);
 
 const titles = (res) => res.body.notes.map((note) => note.title);
 
@@ -90,7 +91,7 @@ describe('GET /get-all-notes pagination', () => {
 
     const res = await request(app)
       .get('/get-all-notes')
-      .set('Authorization', `Bearer ${other.body.accessToken}`);
+      .set('Cookie', loginCookie(other));
 
     expect(res.body).toMatchObject({ notes: [], total: 0, hasMore: false });
   });
@@ -108,7 +109,7 @@ describe('GET /get-all-notes pagination', () => {
 
 describe('GET /search-notes pagination', () => {
   const search = (query) =>
-    request(app).get(`/search-notes?sort=title&${query}`).set('Authorization', token);
+    request(app).get(`/search-notes?sort=title&${query}`).set('Cookie', token);
 
   it('pages through the matches and counts only matches', async () => {
     // "Note 1" and "Note 10" to "Note 19" contain "Note 1": 11 matches.
