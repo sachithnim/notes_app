@@ -46,7 +46,7 @@ const TagInput = ({ tags, setTags, inputValue, setInputValue }) => {
         <input
           type="text"
           value={inputValue}
-          className="text-sm bg-transparent border px-3 py-2 outline-hidden"
+          className="text-sm bg-transparent border px-3 py-2 outline-hidden focus:border-primary"
           placeholder="Add tags"
           aria-label="New tag"
           maxLength={MAX_TAG_LENGTH}
