@@ -74,6 +74,7 @@ const NoteCard = ({
             type="button"
             onClick={only(onPinNote)}
             aria-label={isPinned ? "Unpin note" : "Pin note"}
+            className="touch-target rounded-sm"
           >
             <MdOutlinePushPin
               className={`icon-btn ${isPinned ? "text-primary" : "text-slate-500 dark:text-slate-400"}`}
@@ -102,11 +103,12 @@ const NoteCard = ({
           ))}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 pointer-coarse:gap-0 shrink-0">
           <button
             type="button"
             onClick={only(onArchive)}
             aria-label={isArchived ? "Restore note" : "Archive note"}
+            className="touch-target rounded-sm"
             title={isArchived ? "Restore" : "Archive"}
           >
             {isArchived ? (
@@ -115,13 +117,19 @@ const NoteCard = ({
               <MdOutlineArchive className="icon-btn hover:text-primary" />
             )}
           </button>
-          <button type="button" onClick={only(onEdit)} aria-label="Edit note">
+          <button
+            type="button"
+            onClick={only(onEdit)}
+            aria-label="Edit note"
+            className="touch-target rounded-sm"
+          >
             <MdCreate className="icon-btn hover:text-green-600" />
           </button>
           <button
             type="button"
             onClick={only(onDelete)}
             aria-label="Delete note"
+            className="touch-target rounded-sm"
           >
             <MdDelete className="icon-btn hover:text-red-500" />
           </button>
