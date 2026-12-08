@@ -72,7 +72,8 @@ jobs:
     runs-on: ubuntu-latest
     # Only worth starting the whole app once the faster checks pass.
     needs: [backend, frontend]
-    timeout-minutes: 20
+    # About 3 minutes normally; 15 leaves room without waiting long on a hang.
+    timeout-minutes: 15
     env:
       ACCESS_TOKEN_SECRET: ci-only-not-a-real-secret
       # Every test signs up its own user, all from this one machine.
