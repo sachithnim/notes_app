@@ -5,7 +5,6 @@ const {
   checkPasswordLength,
   checkFullName,
 } = require('../utils/validation');
-
 const { startSession } = require('../utils/session');
 
 function badRequest(res, message) {
