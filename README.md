@@ -132,6 +132,26 @@ npm run dev                  # http://localhost:5173
 | `e2e`      | `npm test`             | End-to-end tests in a real browser (app must be running) |
 | `e2e`      | `npm run report`       | Open the last HTML test report    |
 
+### End-to-end tests
+
+[Playwright](https://playwright.dev) drives a real Chromium through the main flows:
+signing up, logging in and out, notes, search and tags, pinning, archiving,
+sorting and the profile page. Every test signs up its own user.
+
+```bash
+AUTH_RATE_LIMIT=1000 docker compose up --build --detach --wait   # start the app
+cd e2e
+npm install
+npx playwright install chromium   # once: downloads the browser
+npm test                          # against http://localhost:3000
+```
+
+To test another running copy, such as the Vite dev server, set `E2E_BASE_URL`
+(for example `E2E_BASE_URL=http://localhost:5173 npm test`). The API needs a raised
+`AUTH_RATE_LIMIT`, because the tests sign up more users than the default
+limit allows. In CI the tests run on every pull request; when one fails, the
+report and a trace (step-by-step DOM snapshots) are attached to the run.
+
 ## API
 
 Sign-up and login set an httpOnly `token` cookie; every other route except `/logout` and `/health` needs it. Send requests with credentials (`withCredentials` in Axios, `credentials: "include"` in fetch), or through the same origin as the app (`/api`).
