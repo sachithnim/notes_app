@@ -46,7 +46,7 @@ layer(base);
 }
 
 @utility icon-btn {
-  @apply text-xl text-slate-300 cursor-pointer hover:text-primary dark:text-slate-500 dark:hover:text-primary;
+  @apply text-xl text-slate-500 cursor-pointer hover:text-primary dark:text-slate-400 dark:hover:text-primary;
 }
 
 /* The dimmed background behind every dialog (react-modal overlayClassName).

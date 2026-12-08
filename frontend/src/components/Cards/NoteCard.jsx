@@ -76,7 +76,7 @@ const NoteCard = ({
             aria-label={isPinned ? "Unpin note" : "Pin note"}
           >
             <MdOutlinePushPin
-              className={`icon-btn ${isPinned ? "text-primary" : "text-slate-300 dark:text-slate-500"}`}
+              className={`icon-btn ${isPinned ? "text-primary" : "text-slate-500 dark:text-slate-400"}`}
             />
           </button>
         )}
