@@ -11,7 +11,7 @@ const ProfileInfo = ({ userInfo, onLogout }) => {
           {userInfo.fullName}
         </p>
         <button
-          className="text-sm text-slate-700 dark:text-slate-300 underline"
+          className="touch-target pointer-coarse:justify-start text-sm text-slate-700 dark:text-slate-300 underline"
           onClick={onLogout}
         >
           Logout
