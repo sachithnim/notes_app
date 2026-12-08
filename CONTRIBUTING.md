@@ -31,6 +31,22 @@ Thanks for helping improve Notes App! This project uses the **GitHub flow**.
 5. **Push and open a pull request.** Fill in the template and write `Closes #<issue>` so the issue closes on merge.
 6. **CI must pass** and review comments must be resolved before merging.
 7. **Keep your branch up to date** with `git pull --rebase origin main` (or "Update branch" on GitHub).
+8. **Merge with "Create a merge commit"**, not "Squash and merge". That keeps
+   every commit on `main`, so release-please sees each `feat` and `fix`.
+9. **Add `e2e` checks** when a change affects a whole flow: see the end-to-end
+   section of the README.
+
+## Releases
+
+Releases are automated with [release-please](https://github.com/googleapis/release-please):
+
+1. Every push to `main` updates one open **release PR**, titled something like
+   `chore(main): release 1.4.0`. It bumps the version in `version.txt` and the
+   `package.json` files and adds the new commits to `CHANGELOG.md`.
+2. Merging that PR creates the `v1.4.0` tag and the GitHub Release with the same notes.
+
+Nothing else to do by hand. To release later, leave the release PR open: it keeps
+collecting changes.
 
 ## Code style
 
