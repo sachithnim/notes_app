@@ -140,11 +140,13 @@ All routes except sign-up, login and `/health` need the header `Authorization: B
 | DELETE | `/me`                         | `{ password }` (also deletes all your notes) |
 | POST   | `/add-note`                   | `{ title, content, tags?, color? }`  |
 | PUT    | `/edit-note/:noteId`          | any of `{ title, content, tags, isPinned, color }` |
-| GET    | `/get-all-notes`              | `?sort=newest\|oldest\|updated\|title&archived=true\|false` (all optional) |
+| GET    | `/get-all-notes`              | `?sort=newest\|oldest\|updated\|title&archived=true\|false&page=1&limit=20` (all optional) |
 | DELETE | `/delete-note/:noteId`        | –                                    |
 | PUT    | `/update-note-pinned/:noteId` | `{ isPinned }`                       |
 | PUT    | `/update-note-archived/:noteId` | `{ isArchived }` (archiving also unpins) |
-| GET    | `/search-notes`               | `?query=text` plus optional `sort` and `archived` |
+| GET    | `/search-notes`               | `?query=text` plus optional `sort`, `archived`, `page` and `limit` |
+
+Both list routes return one page of notes (`limit` 1–100, default 20) plus `total`, `page`, `limit` and `hasMore`.
 
 `color` is one of `default`, `red`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`. Pinned notes always come first in every sort order.
 
