@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { MdArrowBack } from "react-icons/md";
 import Navbar from "../../components/Navbar/Navbar";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
+import ChangeNameForm from "./ChangeNameForm";
 
 const Profile = () => {
   const [user, setUser] = useState(null);
@@ -58,9 +59,16 @@ const Profile = () => {
         )}
 
         {user && (
-          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-            Signed in as <span className="font-medium">{user.email}</span>
-          </p>
+          <>
+            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+              Signed in as <span className="font-medium">{user.email}</span>
+            </p>
+
+            <div className="flex flex-col gap-6 mt-6">
+              {/* setUser also updates the name and initials in the navbar. */}
+              <ChangeNameForm currentName={user.fullName} onSaved={setUser} />
+            </div>
+          </>
         )}
       </main>
     </>
