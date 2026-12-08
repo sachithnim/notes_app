@@ -13,6 +13,15 @@ function isNonEmptyString(value) {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
+// Returns an error message, or null when the name is acceptable.
+function checkFullName(fullName) {
+  if (!isNonEmptyString(fullName)) return 'Full name is required';
+  if (fullName.trim().length > MAX_NAME_LENGTH) {
+    return `Full name must be at most ${MAX_NAME_LENGTH} characters`;
+  }
+  return null;
+}
+
 // Returns an error message, or null when the password is acceptable.
 function checkPasswordLength(password) {
   if (password.length < MIN_PASSWORD_LENGTH) {
@@ -28,6 +37,7 @@ module.exports = {
   isValidEmail,
   isNonEmptyString,
   checkPasswordLength,
+  checkFullName,
   MIN_PASSWORD_LENGTH,
   MAX_PASSWORD_BYTES,
   MAX_NAME_LENGTH,

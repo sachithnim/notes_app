@@ -6,6 +6,7 @@ const ConfirmDialog = ({
   title,
   message,
   confirmLabel = "Delete",
+  isBusy = false,
   onConfirm,
   onCancel,
 }) => {
@@ -40,8 +41,9 @@ const ConfirmDialog = ({
           Cancel
         </button>
         <button
-          className="text-sm px-4 py-2 rounded-sm bg-red-500 text-white hover:bg-red-600"
+          className="text-sm px-4 py-2 rounded-sm bg-red-600 text-white hover:bg-red-700 disabled:opacity-60"
           onClick={onConfirm}
+          disabled={isBusy}
         >
           {confirmLabel}
         </button>

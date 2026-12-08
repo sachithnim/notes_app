@@ -63,6 +63,7 @@ const Login = () => {
 
             <PasswordInput
               value={password}
+              autoComplete="current-password"
               onChange={(e) => setPassword(e.target.value)}
             />
 

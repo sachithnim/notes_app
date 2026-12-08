@@ -15,6 +15,7 @@ A full-stack notes app: sign up, log in, then create, edit, pin, tag and search 
 ## Features
 
 - Sign up / log in with JSON Web Tokens; passwords hashed with bcrypt
+- Profile page: change your name or password, or delete your account and all its notes
 - Create, edit and delete notes; click a card to read the whole note
 - Tag notes, pin the important ones to the top and give each a background colour
 - Archive notes you don't need right now, and restore them later
@@ -126,7 +127,7 @@ npm run dev                  # http://localhost:5173
 
 ## API
 
-All note routes need the header `Authorization: Bearer <accessToken>`.
+All routes except sign-up, login and `/health` need the header `Authorization: Bearer <accessToken>`.
 
 | Method | Path                          | Body / query                         |
 | ------ | ----------------------------- | ------------------------------------ |
@@ -134,6 +135,9 @@ All note routes need the header `Authorization: Bearer <accessToken>`.
 | POST   | `/login`                      | `{ email, password }`                |
 | GET    | `/health`                     | – (no login; 200 when MongoDB is up, 503 when not) |
 | GET    | `/get-user`                   | –                                    |
+| PATCH  | `/me`                         | `{ fullName }`                       |
+| PUT    | `/me/password`                | `{ currentPassword, newPassword }`   |
+| DELETE | `/me`                         | `{ password }` (also deletes all your notes) |
 | POST   | `/add-note`                   | `{ title, content, tags?, color? }`  |
 | PUT    | `/edit-note/:noteId`          | any of `{ title, content, tags, isPinned, color }` |
 | GET    | `/get-all-notes`              | `?sort=newest\|oldest\|updated\|title&archived=true\|false` (all optional) |

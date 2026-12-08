@@ -3,6 +3,7 @@ import Home from "./pages/Home/Home";
 import Login from "./pages/Login/Login";
 import SignUp from "./pages/SignUp/SignUp";
 import NotFound from "./pages/NotFound/NotFound";
+import Profile from "./pages/Profile/Profile";
 import {
   ProtectedRoute,
   PublicOnlyRoute,
@@ -15,6 +16,7 @@ const App = () => (
 
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Home />} />
+        <Route path="/profile" element={<Profile />} />
       </Route>
 
       <Route element={<PublicOnlyRoute />}>

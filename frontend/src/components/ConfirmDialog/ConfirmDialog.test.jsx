@@ -53,4 +53,22 @@ describe("ConfirmDialog", () => {
     await user.keyboard("{Escape}");
     expect(onCancel).toHaveBeenCalledOnce();
   });
+
+  it("disables the confirm button while busy", () => {
+    render(
+      <ConfirmDialog
+        isOpen
+        title="Delete your account?"
+        message="This can't be undone."
+        confirmLabel="Delete account"
+        isBusy
+        onConfirm={() => {}}
+        onCancel={() => {}}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Delete account" }),
+    ).toBeDisabled();
+  });
 });

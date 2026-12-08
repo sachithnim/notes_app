@@ -50,4 +50,20 @@ describe("PasswordInput", () => {
       "72",
     );
   });
+
+  it("passes the autoComplete hint and uses the placeholder as its label", () => {
+    render(
+      <PasswordInput
+        value=""
+        onChange={() => {}}
+        placeholder="New password"
+        autoComplete="new-password"
+      />,
+    );
+
+    expect(screen.getByLabelText("New password")).toHaveAttribute(
+      "autocomplete",
+      "new-password",
+    );
+  });
 });
