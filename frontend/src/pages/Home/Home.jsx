@@ -24,8 +24,6 @@ import useNow from "../../hooks/useNow";
 import useDebouncedCallback from "../../hooks/useDebouncedCallback";
 import { createLatestGuard } from "../../utils/latest";
 
-Modal.setAppElement("#root");
-
 const CLOSED_MODAL = { isShown: false, type: "add", data: null };
 // Wait this long after the last key press before searching.
 const SEARCH_DELAY_MS = 300;
