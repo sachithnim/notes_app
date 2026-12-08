@@ -28,11 +28,11 @@ describe("Profile page", () => {
     vi.mocked(axiosInstance.patch).mockReset();
   });
 
-  it("shows the signed-in user and the three sections", async () => {
+  it("shows the signed-in user and every section", async () => {
     renderPage();
 
     expect(await screen.findByText("jane@example.com")).toBeInTheDocument();
-    for (const name of ["Name", "Password", "Delete account"]) {
+    for (const name of ["Name", "Password", "Sessions", "Delete account"]) {
       expect(screen.getByRole("region", { name })).toBeInTheDocument();
     }
   });
