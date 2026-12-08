@@ -3,6 +3,10 @@ layer(base);
 
 @import "tailwindcss";
 
+/* dark: classes apply when <html> has the "dark" class (set by the theme
+   toggle), instead of only following the system setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-primary: #2b85ff;
   --color-secondary: #ef863e;
@@ -24,10 +28,17 @@ layer(base);
   ::file-selector-button {
     border-color: var(--color-gray-200, currentcolor);
   }
+
+  .dark *,
+  .dark ::after,
+  .dark ::before,
+  .dark ::backdrop {
+    border-color: var(--color-slate-700);
+  }
 }
 
 @utility input-box {
-  @apply w-full text-sm bg-transparent border-[1.5px] px-5 py-3 rounded-sm mb-4 outline-hidden;
+  @apply w-full text-sm bg-transparent border-[1.5px] px-5 py-3 rounded-sm mb-4 outline-hidden focus:border-primary;
 }
 
 @utility btn-primary {
@@ -35,7 +46,13 @@ layer(base);
 }
 
 @utility icon-btn {
-  @apply text-xl text-slate-300 cursor-pointer hover:text-primary;
+  @apply text-xl text-slate-300 cursor-pointer hover:text-primary dark:text-slate-500 dark:hover:text-primary;
+}
+
+/* The dimmed background behind every dialog (react-modal overlayClassName).
+   Darker in dark mode, otherwise the dialog blends into the page. */
+@utility modal-overlay {
+  @apply fixed inset-0 z-40 bg-black/20 dark:bg-black/60;
 }
 
 @utility input-label {
@@ -49,6 +66,12 @@ layer(base);
 
   body {
     background-color: #fdfeff;
+    color: var(--color-slate-900);
+  }
+
+  .dark body {
+    background-color: var(--color-slate-950);
+    color: var(--color-slate-100);
   }
 
   /* Tailwind v4 resets buttons to cursor: default; keep the v3 pointer cursor. */

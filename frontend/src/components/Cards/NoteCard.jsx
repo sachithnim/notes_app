@@ -50,7 +50,7 @@ const NoteCard = ({
               {title}
             </button>
           </h3>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             <time dateTime={date} title={formatDateTime(date)}>
               {formatDate(date)}
             </time>
@@ -76,19 +76,19 @@ const NoteCard = ({
             aria-label={isPinned ? "Unpin note" : "Pin note"}
           >
             <MdOutlinePushPin
-              className={`icon-btn ${isPinned ? "text-primary" : "text-slate-300"}`}
+              className={`icon-btn ${isPinned ? "text-primary" : "text-slate-300 dark:text-slate-500"}`}
             />
           </button>
         )}
       </div>
 
       {/* Up to 3 lines; the full text is in the note view. */}
-      <p className="text-xs text-slate-600 mt-2 whitespace-pre-line break-words line-clamp-3">
+      <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 whitespace-pre-line break-words line-clamp-3">
         {content}
       </p>
 
       <div className="flex items-center justify-between mt-2 gap-2">
-        <div className="flex flex-wrap gap-x-2 text-xs text-slate-500 min-w-0">
+        <div className="flex flex-wrap gap-x-2 text-xs text-slate-500 dark:text-slate-400 min-w-0">
           {tags.map((tag) => (
             <button
               key={tag}

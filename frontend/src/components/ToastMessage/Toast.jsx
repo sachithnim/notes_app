@@ -18,14 +18,16 @@ const Toast = ({ isShown, message, type, onClose }) => {
   return (
     <div className="fixed top-20 right-6 z-50" role="status" aria-live="polite">
       <div
-        className={`min-w-52 bg-white border shadow-2xl rounded-md after:w-[5px] after:h-full ${
+        className={`min-w-52 bg-white dark:bg-slate-900 border shadow-2xl rounded-md after:w-[5px] after:h-full ${
           isDelete ? "after:bg-red-500" : "after:bg-green-500"
         } after:absolute after:left-0 after:top-0 after:rounded-l-lg relative overflow-hidden`}
       >
         <div className="flex items-center gap-3 py-2 px-4">
           <div
             className={`w-10 h-10 flex items-center justify-center rounded-full ${
-              isDelete ? "bg-red-50" : "bg-green-50"
+              isDelete
+                ? "bg-red-50 dark:bg-red-950/40"
+                : "bg-green-50 dark:bg-green-950/40"
             }`}
           >
             {isDelete ? (
@@ -34,9 +36,11 @@ const Toast = ({ isShown, message, type, onClose }) => {
               <LuCheck className="text-xl text-green-500" />
             )}
           </div>
-          <p className="text-sm text-slate-800 flex-1">{message}</p>
+          <p className="text-sm text-slate-800 dark:text-slate-200 flex-1">
+            {message}
+          </p>
           <button onClick={onClose} aria-label="Dismiss notification">
-            <MdClose className="text-slate-400 hover:text-slate-700" />
+            <MdClose className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" />
           </button>
         </div>
       </div>

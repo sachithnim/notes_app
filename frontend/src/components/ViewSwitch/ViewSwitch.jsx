@@ -8,7 +8,7 @@ const ViewSwitch = ({ value, onChange }) => (
   <div
     role="group"
     aria-label="Show"
-    className="inline-flex rounded-sm border bg-white p-0.5"
+    className="inline-flex rounded-sm border bg-white dark:bg-slate-900 p-0.5"
   >
     {VIEWS.map((view) => (
       <button
@@ -19,7 +19,7 @@ const ViewSwitch = ({ value, onChange }) => (
         className={`text-xs px-3 py-1 rounded-sm ${
           value === view.value
             ? "bg-primary text-white"
-            : "text-slate-600 hover:bg-slate-100"
+            : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
         }`}
       >
         {view.label}

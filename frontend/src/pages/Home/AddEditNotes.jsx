@@ -66,7 +66,7 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
   return (
     <div className="relative">
       <button
-        className="w-10 h-10 rounded-full flex items-center justify-center absolute -top-3 -right-3 hover:bg-slate-50"
+        className="w-10 h-10 rounded-full flex items-center justify-center absolute -top-3 -right-3 hover:bg-slate-50 dark:hover:bg-slate-800"
         onClick={onClose}
         aria-label="Close"
       >
@@ -80,7 +80,7 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
         <input
           id="note-title"
           type="text"
-          className="text-2xl text-slate-950 outline-hidden"
+          className="text-2xl text-slate-950 dark:text-slate-100 outline-hidden"
           placeholder="Enter note title"
           value={title}
           maxLength={200}
@@ -94,7 +94,7 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
         </label>
         <textarea
           id="note-content"
-          className="text-sm text-slate-950 outline-hidden bg-slate-50 p-2 rounded-sm"
+          className="text-sm text-slate-950 dark:text-slate-100 outline-hidden bg-slate-50 dark:bg-slate-800 p-2 rounded-sm"
           placeholder="Enter note content"
           rows={10}
           value={content}

@@ -3,7 +3,7 @@ import { IoMdClose } from "react-icons/io";
 
 const SearchBar = ({ value, onChange, handleSearch, onClearSearch }) => {
   return (
-    <div className="w-80 flex items-center px-4 bg-slate-100 rounded-md focus-within:ring-2 focus-within:ring-primary/40">
+    <div className="w-80 flex items-center px-4 bg-slate-100 dark:bg-slate-800 rounded-md focus-within:ring-2 focus-within:ring-primary/40">
       <input
         type="text"
         placeholder="Search Notes"
@@ -22,7 +22,7 @@ const SearchBar = ({ value, onChange, handleSearch, onClearSearch }) => {
           type="button"
           onClick={onClearSearch}
           aria-label="Clear search"
-          className="mr-3 rounded-sm text-slate-500 hover:text-black"
+          className="mr-3 rounded-sm text-slate-500 dark:text-slate-400 hover:text-black dark:hover:text-white"
         >
           <IoMdClose className="text-xl" aria-hidden="true" />
         </button>
@@ -31,7 +31,7 @@ const SearchBar = ({ value, onChange, handleSearch, onClearSearch }) => {
         type="button"
         onClick={handleSearch}
         aria-label="Search"
-        className="rounded-sm text-slate-400 hover:text-black"
+        className="rounded-sm text-slate-400 hover:text-black dark:hover:text-white"
       >
         <FaMagnifyingGlass aria-hidden="true" />
       </button>
