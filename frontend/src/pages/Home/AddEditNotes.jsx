@@ -70,7 +70,10 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
         onClick={onClose}
         aria-label="Close"
       >
-        <MdClose className="text-xl text-slate-400" />
+        <MdClose
+          className="text-xl text-slate-500 dark:text-slate-400"
+          aria-hidden="true"
+        />
       </button>
 
       <div className="flex flex-col gap-2">
