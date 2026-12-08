@@ -106,8 +106,11 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
       </div>
 
       <div className="mt-3">
-        <label className="input-label">TAGS</label>
+        <label className="input-label" htmlFor="note-tags">
+          TAGS
+        </label>
         <TagInput
+          id="note-tags"
           tags={tags}
           setTags={setTags}
           inputValue={tagInput}

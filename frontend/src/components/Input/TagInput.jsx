@@ -3,7 +3,7 @@ import { addTag, MAX_TAG_LENGTH } from "../../utils/helper";
 
 // The text being typed (inputValue) is owned by the parent form, so the form
 // can still include it when the user saves without pressing Enter.
-const TagInput = ({ tags, setTags, inputValue, setInputValue }) => {
+const TagInput = ({ id, tags, setTags, inputValue, setInputValue }) => {
   const addNewTag = () => {
     setTags(addTag(tags, inputValue));
     setInputValue("");
@@ -44,6 +44,7 @@ const TagInput = ({ tags, setTags, inputValue, setInputValue }) => {
 
       <div className="flex items-center gap-4 mt-3">
         <input
+          id={id}
           type="text"
           value={inputValue}
           className="text-sm bg-transparent border px-3 py-2 outline-hidden focus:border-primary"
