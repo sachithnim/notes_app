@@ -39,6 +39,16 @@ function archiveFilter(archived) {
   return { isArchived: archived ? true : { $ne: true } };
 }
 
+// Reads ?sort and ?archived, shared by the list and search routes.
+// Returns { error } with a message for the first invalid value.
+function parseListQuery(query) {
+  const { sort } = query;
+  if (!getSortOrder(sort)) return { error: SORT_ERROR };
+  const archived = parseArchived(query.archived);
+  if (archived === null) return { error: 'archived must be true or false' };
+  return { sort, archived };
+}
+
 function badRequest(res, message) {
   return res.status(400).json({ error: true, message });
 }
@@ -134,10 +144,8 @@ async function editNote(req, res) {
 }
 
 async function getAllNotes(req, res) {
-  const { sort } = req.query;
-  if (!getSortOrder(sort)) return badRequest(res, SORT_ERROR);
-  const archived = parseArchived(req.query.archived);
-  if (archived === null) return badRequest(res, 'archived must be true or false');
+  const { error, sort, archived } = parseListQuery(req.query);
+  if (error) return badRequest(res, error);
 
   const notes = await findSorted({ userId: req.user.userId, ...archiveFilter(archived) }, sort);
   return res.json({ error: false, notes, message: 'All notes retrieved successfully' });
@@ -185,11 +193,10 @@ async function updateNoteArchived(req, res) {
 }
 
 async function searchNotes(req, res) {
-  const { query, sort } = req.query;
+  const { query } = req.query;
   if (!isNonEmptyString(query)) return badRequest(res, 'Search query is required');
-  if (!getSortOrder(sort)) return badRequest(res, SORT_ERROR);
-  const archived = parseArchived(req.query.archived);
-  if (archived === null) return badRequest(res, 'archived must be true or false');
+  const { error, sort, archived } = parseListQuery(req.query);
+  if (error) return badRequest(res, error);
 
   const pattern = new RegExp(escapeRegex(query.trim()), 'i');
   const notes = await findSorted(
