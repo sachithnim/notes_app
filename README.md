@@ -137,7 +137,8 @@ npm run dev                  # http://localhost:5173
 
 [Playwright](https://playwright.dev) drives a real Chromium through the main flows:
 signing up, logging in and out, notes, search and tags, pinning, archiving,
-sorting and the profile page. Every test signs up its own user.
+sorting, Load more, keyboard shortcuts, the theme and the profile page, plus a
+360 px touch-screen phone. Every test signs up its own user.
 
 ```bash
 AUTH_RATE_LIMIT=1000 docker compose up --build --detach --wait   # start the app
