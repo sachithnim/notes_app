@@ -49,6 +49,12 @@ layer(base);
   @apply text-xl text-slate-500 cursor-pointer hover:text-primary dark:text-slate-400 dark:hover:text-primary;
 }
 
+/* At least 44x44 px on touch screens (pointer: coarse), so small icon
+   buttons are easy to tap. Mouse users keep the compact size. */
+@utility touch-target {
+  @apply inline-flex items-center justify-center pointer-coarse:min-w-11 pointer-coarse:min-h-11;
+}
+
 /* The dimmed background behind every dialog (react-modal overlayClassName).
    Darker in dark mode, otherwise the dialog blends into the page. */
 @utility modal-overlay {
