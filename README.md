@@ -15,6 +15,7 @@ A full-stack notes app: sign up, log in, then create, edit, pin, tag and search 
 ## Features
 
 - Sign up / log in with JSON Web Tokens; passwords hashed with bcrypt
+- Profile page: change your name or password, or delete your account and all its notes
 - Create, edit and delete notes; click a card to read the whole note
 - Tag notes, pin the important ones to the top and give each a background colour
 - Archive notes you don't need right now, and restore them later
