@@ -86,4 +86,16 @@ async function deleteAccount(req, res) {
   return res.json({ error: false, message: 'Account deleted' });
 }
 
-module.exports = { updateProfile, changePassword, deleteAccount };
+// POST /logout-all — end every session of this user, on every device.
+async function logoutEverywhere(req, res) {
+  const user = await findCurrentUser(req, res);
+  if (!user) return undefined;
+
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+  await user.save();
+  endSession(res);
+
+  return res.json({ error: false, message: 'Logged out on all devices' });
+}
+
+module.exports = { updateProfile, changePassword, deleteAccount, logoutEverywhere };
