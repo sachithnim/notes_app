@@ -34,7 +34,9 @@ const noteSchema = new mongoose.Schema(
 // notes is read from the index instead of sorting all the user's notes in
 // memory. It also starts with userId, so it serves every "this user's notes"
 // query and replaces the old single userId index.
-noteSchema.index({ userId: 1, isPinned: -1, createdOn: -1 });
+// _id is last because the sort uses it as a tie-breaker; without it MongoDB
+// still has to sort in memory.
+noteSchema.index({ userId: 1, isPinned: -1, createdOn: -1, _id: -1 });
 
 noteSchema.set('toJSON', {
   transform(doc, ret) {
