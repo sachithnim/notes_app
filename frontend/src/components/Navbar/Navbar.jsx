@@ -35,8 +35,9 @@ const Navbar = ({
         Notes
       </h2>
 
-      {/* On phones the search box drops to its own full-width row (order-last). */}
-      {userInfo && (
+      {/* Only pages that search (the dashboard) pass onSearchNote.
+          On phones the search box drops to its own full-width row (order-last). */}
+      {userInfo && onSearchNote && (
         <div className="order-last w-full sm:order-none sm:w-auto">
           <SearchBar
             ref={searchInputRef}
