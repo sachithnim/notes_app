@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const app = require('../src/app');
 const User = require('../src/models/user.model');
 const db = require('./db');
+const { loginCookie } = require('./helpers');
 
 beforeAll(db.connect);
 afterEach(db.clear);
@@ -56,15 +57,15 @@ describe('POST /create-account', () => {
     expect(res.status).toBe(400);
   });
 
-  it('creates an account, returns a token and never returns the password', async () => {
+  it('creates an account, logs in with a cookie and never returns the password', async () => {
     const res = await signUp();
 
     expect(res.status).toBe(201);
-    expect(res.body.accessToken).toEqual(expect.any(String));
+    expect(loginCookie(res)).toBeDefined();
     expect(res.body.user.email).toBe('jane@example.com');
     expect(res.body.user).not.toHaveProperty('password');
 
-    const payload = jwt.decode(res.body.accessToken);
+    const payload = jwt.decode(loginCookie(res).slice('token='.length));
     expect(payload).toEqual(expect.objectContaining({ userId: res.body.user._id }));
     expect(payload).not.toHaveProperty('user');
   });
@@ -94,7 +95,7 @@ describe('POST /login', () => {
       .send({ email: 'jane@example.com', password: newUser.password });
 
     expect(res.status).toBe(200);
-    expect(res.body.accessToken).toEqual(expect.any(String));
+    expect(loginCookie(res)).toBeDefined();
     expect(res.body.user).not.toHaveProperty('password');
   });
 
@@ -124,11 +125,9 @@ describe('POST /login', () => {
 
 describe('GET /get-user', () => {
   it('returns the logged-in user', async () => {
-    const { body } = await signUp();
+    const cookie = loginCookie(await signUp());
 
-    const res = await request(app)
-      .get('/get-user')
-      .set('Authorization', `Bearer ${body.accessToken}`);
+    const res = await request(app).get('/get-user').set('Cookie', cookie);
 
     expect(res.status).toBe(200);
     expect(res.body.user).toEqual(
@@ -142,20 +141,16 @@ describe('GET /get-user', () => {
   });
 
   it('returns 401 when the user was deleted', async () => {
-    const { body } = await signUp();
+    const cookie = loginCookie(await signUp());
     await User.deleteMany({});
 
-    const res = await request(app)
-      .get('/get-user')
-      .set('Authorization', `Bearer ${body.accessToken}`);
+    const res = await request(app).get('/get-user').set('Cookie', cookie);
 
     expect(res.status).toBe(401);
   });
 });
 
 describe('login cookie', () => {
-  const { loginCookie } = require('./helpers');
-
   it('sets an httpOnly, SameSite=Lax cookie on sign-up', async () => {
     const res = await signUp();
     const header = res.headers['set-cookie'].find((c) => c.startsWith('token='));

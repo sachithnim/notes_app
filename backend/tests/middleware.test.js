@@ -12,7 +12,7 @@ describe('authenticateToken', () => {
   });
 
   it('rejects requests with an invalid token', async () => {
-    const res = await request(app).get('/private').set('Authorization', 'Bearer nope');
+    const res = await request(app).get('/private').set('Cookie', 'token=nope');
     expect(res.status).toBe(401);
   });
 });
