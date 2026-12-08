@@ -17,3 +17,9 @@ export const refreshLimit = (loadedCount) => {
   const pages = Math.max(1, Math.ceil(loadedCount / PAGE_SIZE));
   return Math.min(pages * PAGE_SIZE, MAX_PAGE_SIZE);
 };
+
+// "1 note", "12 notes", or "20 of 57 notes" while not all are loaded.
+export const formatNoteCount = (shown, total) => {
+  const noun = total === 1 ? "note" : "notes";
+  return shown < total ? `${shown} of ${total} ${noun}` : `${total} ${noun}`;
+};

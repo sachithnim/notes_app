@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { appendUnique, refreshLimit, PAGE_SIZE } from "./pagination";
+import {
+  appendUnique,
+  formatNoteCount,
+  refreshLimit,
+  PAGE_SIZE,
+} from "./pagination";
 
 const notes = (...ids) => ids.map((id) => ({ _id: id, title: `Note ${id}` }));
 
@@ -38,5 +43,17 @@ describe("refreshLimit", () => {
 
   it("never asks for more than the backend allows", () => {
     expect(refreshLimit(250)).toBe(100);
+  });
+});
+
+describe("formatNoteCount", () => {
+  it("says how many notes there are when all are shown", () => {
+    expect(formatNoteCount(0, 0)).toBe("0 notes");
+    expect(formatNoteCount(1, 1)).toBe("1 note");
+    expect(formatNoteCount(12, 12)).toBe("12 notes");
+  });
+
+  it("says how many are shown out of the total otherwise", () => {
+    expect(formatNoteCount(20, 57)).toBe("20 of 57 notes");
   });
 });
