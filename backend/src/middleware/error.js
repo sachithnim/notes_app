@@ -1,3 +1,5 @@
+const logger = require('../utils/logger');
+
 function notFound(req, res) {
   res.status(404).json({ error: true, message: `Route not found: ${req.method} ${req.originalUrl}` });
 }
@@ -14,11 +16,12 @@ function errorHandler(err, req, res, next) {
     return res.status(err.status).json({ error: true, message: err.message });
   }
 
-  if (process.env.NODE_ENV !== 'test') {
-    console.error(err);
-  }
+  // req.log carries the request ID; the message the user sees does not
+  // include the error, so nothing internal leaks out.
+  (req.log ?? logger).error({ err }, 'Unhandled error');
 
-  res.status(500).json({ error: true, message: 'Internal server error' });
+  // The ID lets a user's bug report be matched to this log line.
+  res.status(500).json({ error: true, message: 'Internal server error', requestId: req.id });
 }
 
 module.exports = { notFound, errorHandler };
