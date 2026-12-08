@@ -65,7 +65,14 @@ const Login = () => {
               onChange={(e) => setPassword(e.target.value)}
             />
 
-            {error && <p className="text-red-500 text-xs pb-1">{error}</p>}
+            {error && (
+              <p
+                role="alert"
+                className="text-red-600 dark:text-red-400 text-xs pb-1"
+              >
+                {error}
+              </p>
+            )}
 
             <button
               type="submit"
