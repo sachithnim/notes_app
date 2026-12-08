@@ -27,7 +27,7 @@ const TagInput = ({ tags, setTags, inputValue, setInputValue }) => {
           {tags.map((tag) => (
             <span
               key={tag}
-              className="flex items-center gap-2 text-sm text-slate-900 bg-slate-100 px-3 py-1 rounded-sm"
+              className="flex items-center gap-2 text-sm text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-sm"
             >
               # {tag}
               <button
@@ -57,10 +57,10 @@ const TagInput = ({ tags, setTags, inputValue, setInputValue }) => {
         <button
           type="button"
           aria-label="Add tag"
-          className="w-8 h-8 flex items-center justify-center rounded-sm border border-blue-700 hover:bg-blue-700"
+          className="w-8 h-8 flex items-center justify-center rounded-sm border border-blue-700 dark:border-blue-400 hover:bg-blue-700"
           onClick={addNewTag}
         >
-          <MdAdd className="text-2xl text-blue-700 hover:text-white" />
+          <MdAdd className="text-2xl text-blue-700 dark:text-blue-400 hover:text-white" />
         </button>
       </div>
     </div>

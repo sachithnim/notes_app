@@ -256,7 +256,10 @@ const Home = () => {
             <div className="flex flex-wrap items-center justify-between gap-3 mt-6">
               <div className="flex items-center gap-3">
                 <ViewSwitch value={view} onChange={handleViewChange} />
-                <p className="text-xs text-slate-500" aria-live="polite">
+                <p
+                  className="text-xs text-slate-500 dark:text-slate-400"
+                  aria-live="polite"
+                >
                   {allNotes.length} {allNotes.length === 1 ? "note" : "notes"}
                   {searchQuery && ` matching "${searchQuery}"`}
                 </p>
@@ -325,13 +328,11 @@ const Home = () => {
       <Modal
         isOpen={openAddEditModal.isShown}
         onRequestClose={() => setOpenAddEditModal(CLOSED_MODAL)}
-        style={{
-          overlay: { backgroundColor: "rgba(0, 0, 0, 0.2)", zIndex: 40 },
-        }}
+        overlayClassName="modal-overlay"
         contentLabel={
           openAddEditModal.type === "edit" ? "Edit note" : "Add note"
         }
-        className="w-[92%] md:w-[60%] lg:w-[40%] max-h-[85vh] bg-white rounded-md mx-auto mt-14 p-5 overflow-y-auto outline-hidden"
+        className="w-[92%] md:w-[60%] lg:w-[40%] max-h-[85vh] bg-white dark:bg-slate-900 rounded-md mx-auto mt-14 p-5 overflow-y-auto outline-hidden"
       >
         <AddEditNotes
           key={openAddEditModal.data?._id || "new"}

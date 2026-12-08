@@ -19,10 +19,13 @@ const ColorPicker = ({ value, onChange }) => (
             className="peer sr-only"
           />
           <span
-            className={`w-7 h-7 rounded-full border border-slate-300 flex items-center justify-center ${color.swatch} peer-checked:ring-2 peer-checked:ring-primary peer-checked:ring-offset-1 peer-focus-visible:outline-2 peer-focus-visible:outline-primary peer-focus-visible:outline-offset-2`}
+            className={`w-7 h-7 rounded-full border border-slate-300 dark:border-slate-600 flex items-center justify-center ${color.swatch} peer-checked:ring-2 peer-checked:ring-primary peer-checked:ring-offset-1 peer-focus-visible:outline-2 peer-focus-visible:outline-primary peer-focus-visible:outline-offset-2`}
           >
             {value === color.name && (
-              <MdCheck className="text-slate-700" aria-hidden="true" />
+              <MdCheck
+                className="text-slate-700 dark:text-slate-300"
+                aria-hidden="true"
+              />
             )}
           </span>
         </label>

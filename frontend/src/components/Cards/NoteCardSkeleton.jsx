@@ -2,12 +2,12 @@
 // layout doesn't jump when the real cards arrive. The pulse stops for people
 // who turned on "reduce motion" in their system settings.
 const Bar = ({ className }) => (
-  <div className={`rounded-sm bg-slate-200 ${className}`} />
+  <div className={`rounded-sm bg-slate-200 dark:bg-slate-700 ${className}`} />
 );
 
 const NoteCardSkeleton = () => (
   <div
-    className="border rounded-sm p-4 bg-white animate-pulse motion-reduce:animate-none"
+    className="border rounded-sm p-4 bg-white dark:bg-slate-900 animate-pulse motion-reduce:animate-none"
     aria-hidden="true"
   >
     <Bar className="h-3.5 w-1/2" />
