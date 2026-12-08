@@ -41,7 +41,7 @@ const ChangePasswordForm = () => {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      setSuccess("Password changed.");
+      setSuccess("Password changed. Your other devices have been logged out.");
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {

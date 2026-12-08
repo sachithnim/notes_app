@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import PasswordInput from "../../components/Input/PasswordInput";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
-import { clearToken } from "../../utils/auth";
+import { clearSession } from "../../utils/auth";
 import ProfileSection from "./ProfileSection";
 
 // Two steps on purpose: type the password, then confirm in a dialog.
@@ -30,7 +30,7 @@ const DeleteAccount = () => {
     try {
       // axios sends a DELETE body through the `data` option.
       await axiosInstance.delete("/me", { data: { password } });
-      clearToken();
+      clearSession(); // the server already cleared the cookie
       navigate("/login", { replace: true });
     } catch (err) {
       setIsConfirming(false);

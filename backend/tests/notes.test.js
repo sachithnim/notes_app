@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const app = require('../src/app');
 const Note = require('../src/models/note.model');
 const db = require('./db');
+const { loginCookie } = require('./helpers');
 
 beforeAll(db.connect);
 afterEach(db.clear);
@@ -12,7 +13,7 @@ async function createUser(email = 'jane@example.com') {
   const res = await request(app)
     .post('/create-account')
     .send({ fullName: 'Jane Doe', email, password: 'secret123' });
-  return `Bearer ${res.body.accessToken}`;
+  return loginCookie(res);
 }
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -20,7 +21,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function addNote(token, note = {}) {
   return request(app)
     .post('/add-note')
-    .set('Authorization', token)
+    .set('Cookie', token)
     .send({ title: 'Shopping', content: 'Milk and eggs', tags: ['home'], ...note });
 }
 
@@ -80,13 +81,13 @@ describe('notes API', () => {
       await addNote(token, { title: 'Second' });
       await request(app)
         .put(`/update-note-pinned/${first._id}`)
-        .set('Authorization', token)
+        .set('Cookie', token)
         .send({ isPinned: true });
 
       const otherToken = await createUser('other@example.com');
       await addNote(otherToken, { title: 'Not mine' });
 
-      const res = await request(app).get('/get-all-notes').set('Authorization', token);
+      const res = await request(app).get('/get-all-notes').set('Cookie', token);
 
       expect(res.status).toBe(200);
       expect(res.body.notes.map((n) => n.title)).toEqual(['First', 'Second']);
@@ -105,7 +106,7 @@ describe('notes API', () => {
         await wait(10);
         await request(app)
           .put(`/edit-note/${banana._id}`)
-          .set('Authorization', token)
+          .set('Cookie', token)
           .send({ content: 'edited' });
       });
 
@@ -113,7 +114,7 @@ describe('notes API', () => {
         const res = await request(app)
           .get('/get-all-notes')
           .query(sort ? { sort } : {})
-          .set('Authorization', token);
+          .set('Cookie', token);
         expect(res.status).toBe(200);
         return res.body.notes.map((n) => n.title);
       };
@@ -136,12 +137,12 @@ describe('notes API', () => {
       });
 
       it('keeps pinned notes first in every order', async () => {
-        const notes = (await request(app).get('/get-all-notes').set('Authorization', token)).body
+        const notes = (await request(app).get('/get-all-notes').set('Cookie', token)).body
           .notes;
         const note10 = notes.find((n) => n.title === 'note 10');
         await request(app)
           .put(`/update-note-pinned/${note10._id}`)
-          .set('Authorization', token)
+          .set('Cookie', token)
           .send({ isPinned: true });
 
         for (const sort of ['newest', 'oldest', 'updated', 'title']) {
@@ -152,7 +153,7 @@ describe('notes API', () => {
       it('rejects an unknown sort with 400', async () => {
         const res = await request(app)
           .get('/get-all-notes?sort=random')
-          .set('Authorization', token);
+          .set('Cookie', token);
         expect(res.status).toBe(400);
         expect(res.body.message).toBe('sort must be one of: newest, oldest, updated, title');
       });
@@ -160,7 +161,7 @@ describe('notes API', () => {
       it("rejects inherited object keys like 'constructor'", async () => {
         const res = await request(app)
           .get('/get-all-notes?sort=constructor')
-          .set('Authorization', token);
+          .set('Cookie', token);
         expect(res.status).toBe(400);
       });
 
@@ -168,7 +169,7 @@ describe('notes API', () => {
         const res = await request(app)
           .get('/search-notes')
           .query({ query: 'note', sort: 'title' })
-          .set('Authorization', token);
+          .set('Cookie', token);
         expect(res.body.notes.map((n) => n.title)).toEqual(['note 2', 'note 10']);
       });
     });
@@ -180,7 +181,7 @@ describe('notes API', () => {
 
       const res = await request(app)
         .put(`/edit-note/${note._id}`)
-        .set('Authorization', token)
+        .set('Cookie', token)
         .send({ title: 'Groceries', tags: ['shopping'] });
 
       expect(res.status).toBe(200);
@@ -193,7 +194,7 @@ describe('notes API', () => {
       const { note } = (await addNote(token)).body;
       const res = await request(app)
         .put(`/edit-note/${note._id}`)
-        .set('Authorization', token)
+        .set('Cookie', token)
         .send({});
       expect(res.status).toBe(400);
     });
@@ -204,7 +205,7 @@ describe('notes API', () => {
 
       const res = await request(app)
         .put(`/edit-note/${note._id}`)
-        .set('Authorization', otherToken)
+        .set('Cookie', otherToken)
         .send({ title: 'Hacked' });
 
       expect(res.status).toBe(404);
@@ -213,7 +214,7 @@ describe('notes API', () => {
     it('returns 404 for a malformed id', async () => {
       const res = await request(app)
         .put('/edit-note/not-an-id')
-        .set('Authorization', token)
+        .set('Cookie', token)
         .send({ title: 'x' });
       expect(res.status).toBe(404);
     });
@@ -223,8 +224,8 @@ describe('notes API', () => {
     it('deletes my note', async () => {
       const { note } = (await addNote(token)).body;
 
-      const res = await request(app).delete(`/delete-note/${note._id}`).set('Authorization', token);
-      const after = await request(app).get('/get-all-notes').set('Authorization', token);
+      const res = await request(app).delete(`/delete-note/${note._id}`).set('Cookie', token);
+      const after = await request(app).get('/get-all-notes').set('Cookie', token);
 
       expect(res.status).toBe(200);
       expect(after.body.notes).toHaveLength(0);
@@ -236,7 +237,7 @@ describe('notes API', () => {
 
       const res = await request(app)
         .delete(`/delete-note/${note._id}`)
-        .set('Authorization', otherToken);
+        .set('Cookie', otherToken);
 
       expect(res.status).toBe(404);
     });
@@ -247,7 +248,7 @@ describe('notes API', () => {
       const { note } = (await addNote(token)).body;
       const res = await request(app)
         .put(`/update-note-pinned/${note._id}`)
-        .set('Authorization', token)
+        .set('Cookie', token)
         .send({ isPinned: 'yes' });
       expect(res.status).toBe(400);
     });
@@ -258,7 +259,7 @@ describe('notes API', () => {
 
       const res = await request(app)
         .put(`/update-note-pinned/${note._id}`)
-        .set('Authorization', token)
+        .set('Cookie', token)
         .send({ isPinned: true });
 
       expect(res.status).toBe(200);
@@ -271,10 +272,10 @@ describe('notes API', () => {
     const archive = (id, isArchived = true, auth = token) =>
       request(app)
         .put(`/update-note-archived/${id}`)
-        .set('Authorization', auth)
+        .set('Cookie', auth)
         .send({ isArchived });
     const list = (query = {}) =>
-      request(app).get('/get-all-notes').query(query).set('Authorization', token);
+      request(app).get('/get-all-notes').query(query).set('Cookie', token);
 
     it('moves a note from the main list to the archive and back', async () => {
       const { note } = (await addNote(token, { title: 'Old idea' })).body;
@@ -300,7 +301,7 @@ describe('notes API', () => {
       const { note } = (await addNote(token)).body;
       await request(app)
         .put(`/update-note-pinned/${note._id}`)
-        .set('Authorization', token)
+        .set('Cookie', token)
         .send({ isPinned: true });
       await wait(20);
 
@@ -326,7 +327,7 @@ describe('notes API', () => {
       await archive(note._id);
 
       const search = (query) =>
-        request(app).get('/search-notes').query(query).set('Authorization', token);
+        request(app).get('/search-notes').query(query).set('Cookie', token);
       expect((await search({ query: 'milk' })).body.notes.map((n) => n.title)).toEqual([
         'Active milk',
       ]);
@@ -357,7 +358,7 @@ describe('notes API', () => {
 
       const res = await request(app)
         .put(`/edit-note/${note._id}`)
-        .set('Authorization', token)
+        .set('Cookie', token)
         .send({ color: 'blue' });
       expect(res.status).toBe(200);
       expect(res.body.note.color).toBe('blue');
@@ -371,7 +372,7 @@ describe('notes API', () => {
       const { note } = (await addNote(token)).body;
       const edited = await request(app)
         .put(`/edit-note/${note._id}`)
-        .set('Authorization', token)
+        .set('Cookie', token)
         .send({ color: 'rainbow' });
       expect(edited.status).toBe(400);
     });
@@ -385,7 +386,7 @@ describe('notes API', () => {
 
       const res = await request(app)
         .put(`/edit-note/${note._id}`)
-        .set('Authorization', token)
+        .set('Cookie', token)
         .send({ content: 'Milk, eggs and bread' });
 
       expect(new Date(res.body.note.updatedOn) > new Date(note.updatedOn)).toBe(true);
@@ -408,14 +409,14 @@ describe('notes API', () => {
       const res = await request(app)
         .get('/search-notes')
         .query({ query })
-        .set('Authorization', token);
+        .set('Cookie', token);
 
       expect(res.status).toBe(200);
       expect(res.body.notes.map((n) => n.title)).toEqual([expectedTitle]);
     });
 
     it('requires a query', async () => {
-      const res = await request(app).get('/search-notes').set('Authorization', token);
+      const res = await request(app).get('/search-notes').set('Cookie', token);
       expect(res.status).toBe(400);
     });
 
@@ -423,7 +424,7 @@ describe('notes API', () => {
       const res = await request(app)
         .get('/search-notes')
         .query({ query: '.*' })
-        .set('Authorization', token);
+        .set('Cookie', token);
       expect(res.body.notes).toHaveLength(0);
     });
   });

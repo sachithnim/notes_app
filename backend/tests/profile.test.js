@@ -3,6 +3,7 @@ const app = require('../src/app');
 const User = require('../src/models/user.model');
 const Note = require('../src/models/note.model');
 const db = require('./db');
+const { loginCookie } = require('./helpers');
 
 beforeAll(db.connect);
 afterEach(db.clear);
@@ -10,15 +11,15 @@ afterAll(db.close);
 
 const PASSWORD = 'secret123';
 
-// Signs up a fresh user and returns their token.
+// Signs up a fresh user and returns their login cookie.
 async function signUp(email = 'jane@example.com') {
   const res = await request(app)
     .post('/create-account')
     .send({ fullName: 'Jane Doe', email, password: PASSWORD });
-  return res.body.accessToken;
+  return loginCookie(res);
 }
 
-const auth = (token) => ({ Authorization: `Bearer ${token}` });
+const auth = (cookie) => ({ Cookie: cookie });
 
 describe('PATCH /me', () => {
   it('needs a token', async () => {

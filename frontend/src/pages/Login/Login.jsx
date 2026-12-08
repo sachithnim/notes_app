@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import PasswordInput from "../../components/Input/PasswordInput";
 import { validateEmail } from "../../utils/helper";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
-import { setToken } from "../../utils/auth";
+import { markLoggedIn } from "../../utils/auth";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -31,8 +31,9 @@ const Login = () => {
 
     setIsSubmitting(true);
     try {
-      const { data } = await axiosInstance.post("/login", { email, password });
-      setToken(data.accessToken);
+      // The server sets the login cookie; the app only remembers that it did.
+      await axiosInstance.post("/login", { email, password });
+      markLoggedIn();
       navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(getErrorMessage(err));

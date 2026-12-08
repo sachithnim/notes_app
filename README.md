@@ -14,7 +14,9 @@ A full-stack notes app: sign up, log in, then create, edit, pin, tag and search 
 
 ## Features
 
-- Sign up / log in with JSON Web Tokens; passwords hashed with bcrypt
+- Sign up / log in with a JSON Web Token in an httpOnly cookie (page scripts
+  can't read it); passwords hashed with bcrypt
+- Changing your password logs out your other devices; "Log out on all devices" on the profile page
 - Profile page: change your name or password, or delete your account and all its notes
 - Create, edit and delete notes; click a card to read the whole note
 - Tag notes, pin the important ones to the top and give each a background colour
@@ -103,12 +105,14 @@ npm run dev               # http://localhost:8000
 | `PORT`                | no       | Default `8000`                                |
 | `CLIENT_URL`          | no       | Allowed CORS origin, default `http://localhost:5173` |
 | `TRUST_PROXY`         | no       | Set to `1` behind a hosting proxy             |
+| `COOKIE_SECURE`       | no       | HTTPS-only login cookie; default `true` when `NODE_ENV=production` |
 
 #### 2. Frontend
 
 ```bash
 cd frontend
-cp .env.example .env.local   # only if the API is not on http://localhost:8000
+cp .env.example .env.local   # only if the API is not on http://localhost:8000:
+                             # set API_PROXY_TARGET (the dev server forwards /api there)
 npm install
 npm run dev                  # http://localhost:5173
 ```
@@ -128,13 +132,15 @@ npm run dev                  # http://localhost:5173
 
 ## API
 
-All routes except sign-up, login and `/health` need the header `Authorization: Bearer <accessToken>`.
+Sign-up and login set an httpOnly `token` cookie; every other route except `/logout` and `/health` needs it. Send requests with credentials (`withCredentials` in Axios, `credentials: "include"` in fetch), or through the same origin as the app (`/api`).
 
 | Method | Path                          | Body / query                         |
 | ------ | ----------------------------- | ------------------------------------ |
 | POST   | `/create-account`             | `{ fullName, email, password }`      |
 | POST   | `/login`                      | `{ email, password }`                |
 | GET    | `/health`                     | – (no login; 200 when MongoDB is up, 503 when not) |
+| POST   | `/logout`                     | – (clears the cookie)                |
+| POST   | `/logout-all`                 | – (ends every session of the user)   |
 | GET    | `/get-user`                   | –                                    |
 | PATCH  | `/me`                         | `{ fullName }`                       |
 | PUT    | `/me/password`                | `{ currentPassword, newPassword }`   |

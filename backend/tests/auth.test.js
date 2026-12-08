@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const app = require('../src/app');
 const User = require('../src/models/user.model');
 const db = require('./db');
+const { loginCookie } = require('./helpers');
 
 beforeAll(db.connect);
 afterEach(db.clear);
@@ -56,15 +57,15 @@ describe('POST /create-account', () => {
     expect(res.status).toBe(400);
   });
 
-  it('creates an account, returns a token and never returns the password', async () => {
+  it('creates an account, logs in with a cookie and never returns the password', async () => {
     const res = await signUp();
 
     expect(res.status).toBe(201);
-    expect(res.body.accessToken).toEqual(expect.any(String));
+    expect(loginCookie(res)).toBeDefined();
     expect(res.body.user.email).toBe('jane@example.com');
     expect(res.body.user).not.toHaveProperty('password');
 
-    const payload = jwt.decode(res.body.accessToken);
+    const payload = jwt.decode(loginCookie(res).slice('token='.length));
     expect(payload).toEqual(expect.objectContaining({ userId: res.body.user._id }));
     expect(payload).not.toHaveProperty('user');
   });
@@ -94,7 +95,7 @@ describe('POST /login', () => {
       .send({ email: 'jane@example.com', password: newUser.password });
 
     expect(res.status).toBe(200);
-    expect(res.body.accessToken).toEqual(expect.any(String));
+    expect(loginCookie(res)).toBeDefined();
     expect(res.body.user).not.toHaveProperty('password');
   });
 
@@ -124,11 +125,9 @@ describe('POST /login', () => {
 
 describe('GET /get-user', () => {
   it('returns the logged-in user', async () => {
-    const { body } = await signUp();
+    const cookie = loginCookie(await signUp());
 
-    const res = await request(app)
-      .get('/get-user')
-      .set('Authorization', `Bearer ${body.accessToken}`);
+    const res = await request(app).get('/get-user').set('Cookie', cookie);
 
     expect(res.status).toBe(200);
     expect(res.body.user).toEqual(
@@ -142,12 +141,114 @@ describe('GET /get-user', () => {
   });
 
   it('returns 401 when the user was deleted', async () => {
-    const { body } = await signUp();
+    const cookie = loginCookie(await signUp());
     await User.deleteMany({});
 
+    const res = await request(app).get('/get-user').set('Cookie', cookie);
+
+    expect(res.status).toBe(401);
+  });
+});
+
+describe('login cookie', () => {
+  it('sets an httpOnly, SameSite=Lax cookie on sign-up', async () => {
+    const res = await signUp();
+    const header = res.headers['set-cookie'].find((c) => c.startsWith('token='));
+
+    expect(header).toMatch(/HttpOnly/);
+    expect(header).toMatch(/SameSite=Lax/);
+    expect(header).toMatch(/Path=\//);
+    expect(header).toMatch(/Expires=/);
+  });
+
+  it('is not Secure in tests (plain http); production turns it on', async () => {
+    const res = await signUp();
+    expect(res.headers['set-cookie'].join()).not.toMatch(/Secure/);
+  });
+
+  it('expires together with the token', async () => {
+    const res = await signUp();
+    const header = res.headers['set-cookie'].find((c) => c.startsWith('token='));
+    const expires = new Date(header.match(/Expires=([^;]+)/)[1]).getTime() / 1000;
+    const { exp } = jwt.decode(loginCookie(res).slice('token='.length));
+
+    expect(Math.abs(expires - exp)).toBeLessThanOrEqual(1);
+  });
+
+  it('sets the cookie on login too', async () => {
+    await signUp();
     const res = await request(app)
-      .get('/get-user')
-      .set('Authorization', `Bearer ${body.accessToken}`);
+      .post('/login')
+      .send({ email: 'jane@example.com', password: newUser.password });
+
+    expect(loginCookie(res)).toBeDefined();
+  });
+
+  it('does not set a cookie for a failed login', async () => {
+    await signUp();
+    const res = await request(app)
+      .post('/login')
+      .send({ email: 'jane@example.com', password: 'wrong-password' });
+
+    expect(loginCookie(res)).toBeUndefined();
+  });
+
+  it('logs the user in on the next request', async () => {
+    const cookie = loginCookie(await signUp());
+
+    const res = await request(app).get('/get-user').set('Cookie', cookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body.user.email).toBe('jane@example.com');
+  });
+
+  it('rejects a cookie with a tampered token', async () => {
+    const res = await request(app).get('/get-user').set('Cookie', 'token=not-a-real-token');
+    expect(res.status).toBe(401);
+  });
+});
+
+describe('POST /logout', () => {
+  it('clears the cookie', async () => {
+    const res = await request(app).post('/logout');
+    const header = res.headers['set-cookie'].find((c) => c.startsWith('token='));
+
+    expect(res.status).toBe(200);
+    expect(header).toMatch(/^token=;/);
+    expect(header).toMatch(/Expires=Thu, 01 Jan 1970/);
+  });
+
+  it('works without being logged in', async () => {
+    const res = await request(app).post('/logout').set('Cookie', 'token=expired-or-garbage');
+    expect(res.status).toBe(200);
+  });
+
+  it('logs the browser out: a cookie jar has no token afterwards', async () => {
+    const agent = request.agent(app);
+    await agent.post('/create-account').send(newUser);
+    expect((await agent.get('/get-user')).status).toBe(200);
+
+    await agent.post('/logout');
+
+    expect((await agent.get('/get-user')).status).toBe(401);
+  });
+});
+
+describe('the token stays out of reach of page JavaScript', () => {
+  it('is not in the sign-up or login response body', async () => {
+    const created = await signUp();
+    const loggedIn = await request(app)
+      .post('/login')
+      .send({ email: 'jane@example.com', password: newUser.password });
+
+    expect(created.body).not.toHaveProperty('accessToken');
+    expect(loggedIn.body).not.toHaveProperty('accessToken');
+  });
+
+  it('is not accepted from an Authorization header any more', async () => {
+    const token = loginCookie(await signUp()).slice('token='.length);
+
+    const res = await request(app).get('/get-user').set('Authorization', `Bearer ${token}`);
 
     expect(res.status).toBe(401);
   });

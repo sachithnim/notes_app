@@ -1,31 +1,26 @@
 import axios from "axios";
 import { BASE_URL } from "./constants";
-import { clearToken, getToken } from "./auth";
+import { clearSession } from "./auth";
 
 const axiosInstance = axios.create({
   baseURL: BASE_URL,
   timeout: 10000,
   headers: { "Content-Type": "application/json" },
+  // Send the httpOnly login cookie with every request. Needed only when
+  // VITE_API_URL points at another origin; same-origin /api sends it anyway.
+  withCredentials: true,
 });
 
-// Attach the JWT to every request.
-axiosInstance.interceptors.request.use((config) => {
-  const token = getToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
-// An expired or invalid token on a protected request means the session is over.
+// A 401 on a protected request means the session is over (expired, logged
+// out on another device, password changed): drop the hint and go to login.
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
-    const isAuthRequest = ["/login", "/create-account"].includes(
+    const isAuthRequest = ["/login", "/create-account", "/logout"].includes(
       error.config?.url,
     );
     if (error.response?.status === 401 && !isAuthRequest) {
-      clearToken();
+      clearSession();
       if (window.location.pathname !== "/login") {
         window.location.assign("/login");
       }

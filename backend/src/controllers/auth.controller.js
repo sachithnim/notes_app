@@ -1,5 +1,3 @@
-const jwt = require('jsonwebtoken');
-const config = require('../config');
 const User = require('../models/user.model');
 const {
   isValidEmail,
@@ -7,12 +5,7 @@ const {
   checkPasswordLength,
   checkFullName,
 } = require('../utils/validation');
-
-function signToken(user) {
-  return jwt.sign({ userId: user._id.toString() }, config.accessTokenSecret, {
-    expiresIn: config.jwtExpiresIn,
-  });
-}
+const { startSession, endSession } = require('../utils/session');
 
 function badRequest(res, message) {
   return res.status(400).json({ error: true, message });
@@ -50,12 +43,10 @@ async function createAccount(req, res) {
     throw err;
   }
 
-  return res.status(201).json({
-    error: false,
-    user,
-    accessToken: signToken(user),
-    message: 'Account created successfully',
-  });
+  // The token goes only into the httpOnly cookie, never into the body, so
+  // page JavaScript never sees it.
+  startSession(res, user);
+  return res.status(201).json({ error: false, user, message: 'Account created successfully' });
 }
 
 async function login(req, res) {
@@ -64,19 +55,19 @@ async function login(req, res) {
   if (!isNonEmptyString(email)) return badRequest(res, 'Email is required');
   if (!isNonEmptyString(password)) return badRequest(res, 'Password is required');
 
-  const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password');
+  // +tokenVersion: the new token must carry the user's current version, or
+  // it is rejected right away after a "log out everywhere".
+  const user = await User.findOne({ email: email.trim().toLowerCase() }).select(
+    '+password +tokenVersion'
+  );
 
   // Same message for "no such user" and "wrong password" so attackers can't probe emails.
   if (!user || !(await user.comparePassword(password))) {
     return res.status(401).json({ error: true, message: 'Invalid email or password' });
   }
 
-  return res.json({
-    error: false,
-    user,
-    accessToken: signToken(user),
-    message: 'Login successful',
-  });
+  startSession(res, user);
+  return res.json({ error: false, user, message: 'Login successful' });
 }
 
 async function getUser(req, res) {
@@ -89,4 +80,11 @@ async function getUser(req, res) {
   return res.json({ error: false, user, message: '' });
 }
 
-module.exports = { createAccount, login, getUser };
+// Clears this browser's cookie. No login needed: logging out with an expired
+// or missing cookie still succeeds, so the app can always reach the login page.
+function logout(req, res) {
+  endSession(res);
+  return res.json({ error: false, message: 'Logged out' });
+}
+
+module.exports = { createAccount, login, getUser, logout };

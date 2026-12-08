@@ -3,7 +3,8 @@ import ProfileInfo from "../Cards/ProfileInfo";
 import SearchBar from "../SearchBar/SearchBar";
 import { MdKeyboard } from "react-icons/md";
 import ThemeToggle from "../ThemeToggle/ThemeToggle";
-import { clearToken } from "../../utils/auth";
+import { clearSession } from "../../utils/auth";
+import axiosInstance from "../../utils/axiosInstance";
 
 // The search text lives in Home (the shared parent), so Home can also fill
 // the search box, e.g. when a tag on a note card is clicked.
@@ -18,8 +19,15 @@ const Navbar = ({
 }) => {
   const navigate = useNavigate();
 
-  const onLogout = () => {
-    clearToken();
+  // Only the server can remove the httpOnly cookie. Log out locally even if
+  // the request fails (offline), so the button always does something.
+  const onLogout = async () => {
+    try {
+      await axiosInstance.post("/logout");
+    } catch {
+      // Ignored: the cookie expires on its own.
+    }
+    clearSession();
     navigate("/login", { replace: true });
   };
 

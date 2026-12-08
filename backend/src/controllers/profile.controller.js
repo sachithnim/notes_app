@@ -1,6 +1,7 @@
 const User = require('../models/user.model');
 const Note = require('../models/note.model');
 const { checkFullName, checkPasswordLength, isNonEmptyString } = require('../utils/validation');
+const { startSession, endSession } = require('../utils/session');
 
 function badRequest(res, message) {
   return res.status(400).json({ error: true, message });
@@ -9,7 +10,7 @@ function badRequest(res, message) {
 // The token can outlive the account (deleted in another tab), so make sure the
 // user still exists. Sends the 401 itself and returns null when it doesn't.
 async function findCurrentUser(req, res, { withPassword = false } = {}) {
-  const query = User.findById(req.user.userId);
+  const query = User.findById(req.user.userId).select('+tokenVersion');
   const user = await (withPassword ? query.select('+password') : query);
   if (!user) {
     res.status(401).json({ error: true, message: 'User no longer exists' });
@@ -54,7 +55,11 @@ async function changePassword(req, res) {
   }
 
   user.password = newPassword; // hashed by the model's pre-save hook
+  // Ends every other session (someone who knew the old password is logged
+  // out), then gives this browser a fresh cookie so it stays logged in.
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
   await user.save();
+  startSession(res, user);
 
   return res.json({ error: false, message: 'Password changed' });
 }
@@ -76,8 +81,21 @@ async function deleteAccount(req, res) {
   // again, instead of leaving notes that belong to nobody.
   await Note.deleteMany({ userId: user._id });
   await user.deleteOne();
+  endSession(res);
 
   return res.json({ error: false, message: 'Account deleted' });
 }
 
-module.exports = { updateProfile, changePassword, deleteAccount };
+// POST /logout-all — end every session of this user, on every device.
+async function logoutEverywhere(req, res) {
+  const user = await findCurrentUser(req, res);
+  if (!user) return undefined;
+
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+  await user.save();
+  endSession(res);
+
+  return res.json({ error: false, message: 'Logged out on all devices' });
+}
+
+module.exports = { updateProfile, changePassword, deleteAccount, logoutEverywhere };
