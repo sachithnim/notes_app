@@ -8,6 +8,7 @@ import {
 import Modal from "react-modal";
 import Navbar from "../../components/Navbar/Navbar";
 import NoteCard from "../../components/Cards/NoteCard";
+import { NotesLoading } from "../../components/Cards/NoteCardSkeleton";
 import Toast from "../../components/ToastMessage/Toast";
 import EmptyCard from "../../components/EmptyCard/EmptyCard";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
@@ -248,9 +249,7 @@ const Home = () => {
 
       <main className="container mx-auto px-4 pb-28">
         {isLoading ? (
-          <p className="text-sm text-slate-500 text-center mt-20">
-            Loading notes…
-          </p>
+          <NotesLoading />
         ) : (
           <>
             {/* Always visible (even when the list is empty), so you can switch back. */}
