@@ -18,7 +18,11 @@ app.use(helmet());
 app.use(express.json({ limit: '100kb' }));
 // Fills req.cookies; the login token travels in an httpOnly cookie.
 app.use(cookieParser());
-app.use(cors({ origin: config.clientUrl }));
+// In production the frontend calls the API through its own domain (/api
+// proxy), so CORS isn't involved. This is for a frontend on another origin in
+// development: credentials: true lets the browser send the login cookie,
+// and only CLIENT_URL may do so.
+app.use(cors({ origin: config.clientUrl, credentials: true }));
 
 app.get('/', (req, res) => {
   res.json({ data: 'Notes API is running' });
