@@ -1,0 +1,35 @@
+name: Release
+
+# On every push to main, release-please reads the new Conventional Commits and
+# keeps one "release PR" open (version bump + CHANGELOG.md). Merging that PR
+# makes the vX.Y.Z tag and the GitHub Release.
+#
+# Needs: Settings -> Actions -> General -> Workflow permissions ->
+# "Allow GitHub Actions to create and approve pull requests".
+on:
+  push:
+    branches: [main]
+  # "Run workflow" button, e.g. after a release was tagged by hand.
+  workflow_dispatch:
+
+permissions:
+  contents: write # tags, releases, the release branch
+  pull-requests: write # the release PR
+
+# Never two release runs at once; a newer push replaces a waiting one.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+      - name: Summary
+        if: steps.release.outputs.release_created
+        run: echo "Released ${{ steps.release.outputs.tag_name }}" >> "$GITHUB_STEP_SUMMARY"
