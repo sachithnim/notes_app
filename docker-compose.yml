@@ -24,6 +24,10 @@ services:
       CLIENT_URL: http://localhost:${WEB_PORT:-3000}
       # nginx sits in front of the API, so trust one proxy for client IPs (rate limiting).
       TRUST_PROXY: 1
+      # The image runs with NODE_ENV=production, which makes the login cookie
+      # HTTPS-only. Compose serves plain http on localhost, so turn that off
+      # here. Leave it on (remove this line) anywhere served over HTTPS.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     healthcheck:
       # busybox wget is included in the alpine image; no curl needed.
       test: ["CMD", "wget", "-qO-", "http://localhost:5050/health"]
