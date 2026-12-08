@@ -95,7 +95,7 @@ const NoteCard = ({
               key={tag}
               type="button"
               onClick={only(() => onTagClick(tag))}
-              className="hover:text-primary hover:underline"
+              className="touch-target pointer-coarse:min-w-0 hover:text-primary hover:underline"
               aria-label={`Show notes tagged ${tag}`}
             >
               #{tag}
