@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const cookieParser = require('cookie-parser');
 const helmet = require('helmet');
 const mongoose = require('mongoose');
 const config = require('./config');
@@ -15,6 +16,8 @@ app.set('trust proxy', config.trustProxy);
 
 app.use(helmet());
 app.use(express.json({ limit: '100kb' }));
+// Fills req.cookies; the login token travels in an httpOnly cookie.
+app.use(cookieParser());
 app.use(cors({ origin: config.clientUrl }));
 
 app.get('/', (req, res) => {
