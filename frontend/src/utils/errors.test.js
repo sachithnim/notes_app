@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { getErrorMessage } from "./errors";
+
+// Shaped like the errors Axios rejects with.
+const httpError = (status, data) => ({ response: { status, data } });
+
+describe("getErrorMessage", () => {
+  it("uses the server's message", () => {
+    const error = httpError(409, { error: true, message: "Email already in use" });
+    expect(getErrorMessage(error)).toBe("Email already in use");
+  });
+
+  it("falls back to a general message", () => {
+    expect(getErrorMessage(httpError(400, {}))).toBe(
+      "Something went wrong. Please try again.",
+    );
+  });
+
+  it("uses the caller's fallback when given", () => {
+    expect(getErrorMessage(httpError(400, {}), "Could not load notes")).toBe(
+      "Could not load notes",
+    );
+  });
+
+  it("copes with something that is not an Axios error", () => {
+    expect(getErrorMessage(undefined)).toBe(
+      "Something went wrong. Please try again.",
+    );
+  });
+});
