@@ -1,0 +1,24 @@
+const request = require('supertest');
+const app = require('../src/app');
+const config = require('../src/config');
+
+describe('CORS', () => {
+  it('lets CLIENT_URL send the login cookie', async () => {
+    const res = await request(app)
+      .options('/get-user')
+      .set('Origin', config.clientUrl)
+      .set('Access-Control-Request-Method', 'GET');
+
+    expect(res.headers['access-control-allow-origin']).toBe(config.clientUrl);
+    expect(res.headers['access-control-allow-credentials']).toBe('true');
+  });
+
+  it('does not allow other origins', async () => {
+    const res = await request(app)
+      .options('/get-user')
+      .set('Origin', 'https://evil.example')
+      .set('Access-Control-Request-Method', 'GET');
+
+    expect(res.headers['access-control-allow-origin']).not.toBe('https://evil.example');
+  });
+});
