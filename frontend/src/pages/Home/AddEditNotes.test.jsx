@@ -121,4 +121,14 @@ describe("AddEditNotes", () => {
     expect(screen.getByText("Please enter the title")).toBeInTheDocument();
     expect(axiosInstance.post).not.toHaveBeenCalled();
   });
+
+  it("announces a missing title as an alert", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(screen.getByRole("button", { name: "ADD" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(/title/i);
+    expect(axiosInstance.post).not.toHaveBeenCalled();
+  });
 });
