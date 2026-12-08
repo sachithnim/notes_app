@@ -5,7 +5,7 @@ const {
   checkPasswordLength,
   checkFullName,
 } = require('../utils/validation');
-const { startSession } = require('../utils/session');
+const { startSession, endSession } = require('../utils/session');
 
 function badRequest(res, message) {
   return res.status(400).json({ error: true, message });
@@ -82,4 +82,11 @@ async function getUser(req, res) {
   return res.json({ error: false, user, message: '' });
 }
 
-module.exports = { createAccount, login, getUser };
+// Clears this browser's cookie. No login needed: logging out with an expired
+// or missing cookie still succeeds, so the app can always reach the login page.
+function logout(req, res) {
+  endSession(res);
+  return res.json({ error: false, message: 'Logged out' });
+}
+
+module.exports = { createAccount, login, getUser, logout };
