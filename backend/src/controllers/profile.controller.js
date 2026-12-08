@@ -1,4 +1,5 @@
 const User = require('../models/user.model');
+const Note = require('../models/note.model');
 const { checkFullName, checkPasswordLength, isNonEmptyString } = require('../utils/validation');
 
 function badRequest(res, message) {
@@ -58,4 +59,25 @@ async function changePassword(req, res) {
   return res.json({ error: false, message: 'Password changed' });
 }
 
-module.exports = { updateProfile, changePassword };
+// DELETE /me — delete the account and all its notes; needs the password.
+async function deleteAccount(req, res) {
+  const { password } = req.body || {};
+
+  if (!isNonEmptyString(password)) return badRequest(res, 'Password is required');
+
+  const user = await findCurrentUser(req, res, { withPassword: true });
+  if (!user) return undefined;
+
+  if (!(await user.comparePassword(password))) {
+    return badRequest(res, 'Password is incorrect');
+  }
+
+  // Notes first: if the second step fails, the user still exists and can try
+  // again, instead of leaving notes that belong to nobody.
+  await Note.deleteMany({ userId: user._id });
+  await user.deleteOne();
+
+  return res.json({ error: false, message: 'Account deleted' });
+}
+
+module.exports = { updateProfile, changePassword, deleteAccount };
