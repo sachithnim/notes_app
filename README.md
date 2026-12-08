@@ -22,7 +22,8 @@ A full-stack notes app: sign up, log in, then create, edit, pin, tag and search 
 - Sort by newest, oldest, recently edited or title; the choice is remembered
 - "Edited 5 minutes ago" on every edited note
 - Keyboard accessible: real buttons, labelled controls, focus handling in dialogs
-- Toast notifications, empty states, responsive layout
+- Light, dark or System theme, remembered between visits
+- Toast notifications, empty states, loading skeletons, responsive layout
 - Security: helmet headers, rate-limited auth routes, per-user data isolation
 
 ## Project structure
