@@ -21,6 +21,7 @@ A full-stack notes app: sign up, log in, then create, edit, pin, tag and search 
 - Archive notes you don't need right now, and restore them later
 - Search notes by title, content or tag as you type (click a tag to search for it)
 - Sort by newest, oldest, recently edited or title; the choice is remembered
+- Notes load 20 at a time with a "Load more" button ("20 of 57 notes")
 - "Edited 5 minutes ago" on every edited note
 - Keyboard shortcuts: `/` search, `N` new note, `?` list all shortcuts
 - Accessible: visible focus ring, labelled controls, errors read out by screen
