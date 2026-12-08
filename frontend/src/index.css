@@ -74,6 +74,13 @@ layer(base);
     color: var(--color-slate-100);
   }
 
+  /* One visible focus ring for keyboard users on every interactive element.
+     :focus-visible skips mouse clicks, so clicking a button shows no ring. */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
   /* Tailwind v4 resets buttons to cursor: default; keep the v3 pointer cursor. */
   button:not(:disabled),
   [role="button"]:not(:disabled) {
