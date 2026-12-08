@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { FaRegEye, FaRegEyeSlash } from "react-icons/fa6";
 
-const PasswordInput = ({ value, onChange, placeholder, maxLength }) => {
+// autoComplete tells password managers what the field is:
+// "current-password" (log in) or "new-password" (sign up, change password).
+const PasswordInput = ({
+  value,
+  onChange,
+  placeholder,
+  maxLength,
+  autoComplete,
+}) => {
   const [isShowPassword, setIsShowPassword] = useState(false);
 
   return (
@@ -13,6 +21,7 @@ const PasswordInput = ({ value, onChange, placeholder, maxLength }) => {
         placeholder={placeholder || "Password"}
         aria-label={placeholder || "Password"}
         maxLength={maxLength}
+        autoComplete={autoComplete}
         className="w-full text-sm bg-transparent py-3 mr-3 rounded-sm outline-hidden"
       />
 
