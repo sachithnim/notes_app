@@ -8,12 +8,15 @@ const authRoutes = require('./routes/auth.routes');
 const notesRoutes = require('./routes/notes.routes');
 const profileRoutes = require('./routes/profile.routes');
 const { notFound, errorHandler } = require('./middleware/error');
+const { createHttpLogger } = require('./middleware/http-logger');
 
 const app = express();
 
 // Needed so req.ip (used by the rate limiter) is the client's IP behind a proxy.
 app.set('trust proxy', config.trustProxy);
 
+// First, so every request, even one rejected later, gets an ID and a log line.
+app.use(createHttpLogger());
 app.use(helmet());
 app.use(express.json({ limit: '100kb' }));
 // Fills req.cookies; the login token travels in an httpOnly cookie.
