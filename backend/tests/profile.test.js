@@ -1,6 +1,7 @@
 const request = require('supertest');
 const app = require('../src/app');
 const User = require('../src/models/user.model');
+const Note = require('../src/models/note.model');
 const db = require('./db');
 
 beforeAll(db.connect);
@@ -151,5 +152,62 @@ describe('PUT /me/password', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.message).toBe(message);
+  });
+});
+
+describe('DELETE /me', () => {
+  const deleteAccount = (token, body) => request(app).delete('/me').set(auth(token)).send(body);
+
+  const addNote = (token, title) =>
+    request(app).post('/add-note').set(auth(token)).send({ title, content: 'text' });
+
+  it('needs a token', async () => {
+    const res = await request(app).delete('/me').send({ password: PASSWORD });
+    expect(res.status).toBe(401);
+  });
+
+  it('deletes the user and their notes, and leaves other users alone', async () => {
+    const jane = await signUp('jane@example.com');
+    const bob = await signUp('bob@example.com');
+    await addNote(jane, 'Jane 1');
+    await addNote(jane, 'Jane 2');
+    await addNote(bob, 'Bob 1');
+
+    const res = await deleteAccount(jane, { password: PASSWORD });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Account deleted');
+    expect(await User.exists({ email: 'jane@example.com' })).toBeNull();
+    expect(await User.exists({ email: 'bob@example.com' })).not.toBeNull();
+    expect((await Note.find()).map((n) => n.title)).toEqual(['Bob 1']);
+  });
+
+  it('logs the old token out: it gets 401 afterwards', async () => {
+    const token = await signUp();
+    await deleteAccount(token, { password: PASSWORD });
+
+    expect((await request(app).get('/get-user').set(auth(token))).status).toBe(401);
+  });
+
+  it('keeps everything when the password is wrong', async () => {
+    const token = await signUp();
+    await addNote(token, 'Keep me');
+
+    const res = await deleteAccount(token, { password: 'wrong-password' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Password is incorrect');
+    expect(await User.countDocuments()).toBe(1);
+    expect(await Note.countDocuments()).toBe(1);
+  });
+
+  it('needs the password', async () => {
+    const token = await signUp();
+
+    const res = await deleteAccount(token, {});
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Password is required');
+    expect(await User.countDocuments()).toBe(1);
   });
 });
