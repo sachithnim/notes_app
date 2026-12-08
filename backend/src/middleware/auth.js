@@ -3,20 +3,13 @@ const config = require('../config');
 const User = require('../models/user.model');
 const { COOKIE_NAME } = require('../utils/session');
 
-// The token comes from the httpOnly cookie. The Authorization header is still
-// read for now, while the app and tests move over to the cookie.
-function readToken(req) {
-  if (req.cookies?.[COOKIE_NAME]) return req.cookies[COOKIE_NAME];
-  const authHeader = req.headers.authorization;
-  return authHeader && authHeader.split(' ')[1];
-}
-
 function unauthorized(res, message) {
   return res.status(401).json({ error: true, message });
 }
 
 async function authenticateToken(req, res, next) {
-  const token = readToken(req);
+  // Only from the httpOnly cookie (set at login).
+  const token = req.cookies?.[COOKIE_NAME];
   if (!token) return unauthorized(res, 'Access token is missing');
 
   let payload;

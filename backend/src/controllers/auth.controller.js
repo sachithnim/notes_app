@@ -43,12 +43,10 @@ async function createAccount(req, res) {
     throw err;
   }
 
-  return res.status(201).json({
-    error: false,
-    user,
-    accessToken: startSession(res, user),
-    message: 'Account created successfully',
-  });
+  // The token goes only into the httpOnly cookie, never into the body, so
+  // page JavaScript never sees it.
+  startSession(res, user);
+  return res.status(201).json({ error: false, user, message: 'Account created successfully' });
 }
 
 async function login(req, res) {
@@ -68,12 +66,8 @@ async function login(req, res) {
     return res.status(401).json({ error: true, message: 'Invalid email or password' });
   }
 
-  return res.json({
-    error: false,
-    user,
-    accessToken: startSession(res, user),
-    message: 'Login successful',
-  });
+  startSession(res, user);
+  return res.json({ error: false, user, message: 'Login successful' });
 }
 
 async function getUser(req, res) {

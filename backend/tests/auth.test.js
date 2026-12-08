@@ -233,3 +233,23 @@ describe('POST /logout', () => {
     expect((await agent.get('/get-user')).status).toBe(401);
   });
 });
+
+describe('the token stays out of reach of page JavaScript', () => {
+  it('is not in the sign-up or login response body', async () => {
+    const created = await signUp();
+    const loggedIn = await request(app)
+      .post('/login')
+      .send({ email: 'jane@example.com', password: newUser.password });
+
+    expect(created.body).not.toHaveProperty('accessToken');
+    expect(loggedIn.body).not.toHaveProperty('accessToken');
+  });
+
+  it('is not accepted from an Authorization header any more', async () => {
+    const token = loginCookie(await signUp()).slice('token='.length);
+
+    const res = await request(app).get('/get-user').set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(401);
+  });
+});
