@@ -26,6 +26,7 @@ import { createLatestGuard } from "../../utils/latest";
 import {
   appendUnique,
   formatNoteCount,
+  refreshLimit,
   PAGE_SIZE,
 } from "../../utils/pagination";
 import LoadMoreButton from "../../components/LoadMoreButton/LoadMoreButton";
@@ -104,6 +105,7 @@ const Home = () => {
     query = "",
     sortBy = sort,
     archived = isArchiveView,
+    limit = PAGE_SIZE,
   } = {}) => {
     const isLatest = startRequest();
     try {
@@ -111,11 +113,13 @@ const Home = () => {
         query,
         sort: sortBy,
         archived,
+        limit,
       });
       if (!isLatest()) return; // a newer request has started since
       setSearchQuery(query);
       setAllNotes(notes);
-      setListInfo({ total, hasMore, pagesLoaded: 1 });
+      // limit is always whole pages (see refreshLimit).
+      setListInfo({ total, hasMore, pagesLoaded: limit / PAGE_SIZE });
     } catch (err) {
       if (!isLatest()) return;
       showToastMessage(
@@ -155,9 +159,15 @@ const Home = () => {
     loadNotes();
   };
 
-  // After a change (save, delete, pin), reload whatever list is on screen.
+  // After a change (save, delete, pin), reload whatever list is on screen,
+  // with as many pages as are loaded now, so the list doesn't shrink back to
+  // the first page under the user.
   const refreshNotes = (options) =>
-    loadNotes({ query: searchQuery, ...options });
+    loadNotes({
+      query: searchQuery,
+      limit: refreshLimit(allNotes.length),
+      ...options,
+    });
 
   // The next page of the same list, added below the notes already shown.
   // It shares the latest-request guard, so switching view or searching
@@ -193,7 +203,8 @@ const Home = () => {
   const handleSortChange = (value) => {
     setSort(value);
     saveSort(value);
-    refreshNotes({ sortBy: value });
+    // A new order starts again at the first page.
+    refreshNotes({ sortBy: value, limit: PAGE_SIZE });
   };
 
   // Switching lists starts fresh: no search, nothing open.
