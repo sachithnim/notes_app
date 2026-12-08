@@ -17,10 +17,12 @@ Modal.setAppElement("#root");
 
 const CLOSED_MODAL = { isShown: false, type: "add", data: null };
 
-const fetchAllNotes = async (sort) => {
-  const { data } = await axiosInstance.get("/get-all-notes", {
-    params: { sort },
-  });
+// One request for both cases: search results when there is a query,
+// otherwise all notes.
+const fetchNotes = async ({ query, sort }) => {
+  const { data } = query
+    ? await axiosInstance.get("/search-notes", { params: { query, sort } })
+    : await axiosInstance.get("/get-all-notes", { params: { sort } });
   return data.notes;
 };
 
@@ -56,48 +58,42 @@ const Home = () => {
     setShowToast((prev) => ({ ...prev, isShown: false }));
   }, []);
 
-  // Reload all notes after a user action (clear search, save, delete, pin).
-  // `sortBy` lets handleSortChange pass the new order before state updates.
-  const getAllNotes = async (sortBy = sort) => {
+  // Loads the list: search results for `query`, or all notes when it's empty.
+  // Options default to the current state; pass them explicitly right after
+  // changing that state (e.g. the new sort), because state updates later.
+  const loadNotes = async ({ query = "", sortBy = sort } = {}) => {
     try {
-      const notes = await fetchAllNotes(sortBy);
-      setSearchQuery("");
+      const notes = await fetchNotes({ query, sort: sortBy });
+      setSearchQuery(query);
       setAllNotes(notes);
     } catch (err) {
-      showToastMessage(getErrorMessage(err, "Could not load notes"), "delete");
+      showToastMessage(
+        getErrorMessage(err, query ? "Search failed" : "Could not load notes"),
+        "delete",
+      );
     }
   };
 
-  const onSearchNote = async (query, sortBy = sort) => {
-    try {
-      const { data } = await axiosInstance.get("/search-notes", {
-        params: { query, sort: sortBy },
-      });
-      setSearchQuery(query);
-      setAllNotes(data.notes);
-    } catch (err) {
-      showToastMessage(getErrorMessage(err, "Search failed"), "delete");
-    }
-  };
+  const onSearchNote = (query) => loadNotes({ query });
 
   const handleTagClick = (tag) => {
     setSearchInput(tag);
-    onSearchNote(tag);
+    loadNotes({ query: tag });
   };
 
   const handleClearSearch = () => {
     setSearchInput("");
-    getAllNotes();
+    loadNotes();
   };
 
-  // After a change, refresh whatever list the user is looking at.
-  const refreshNotes = (sortBy = sort) =>
-    searchQuery ? onSearchNote(searchQuery, sortBy) : getAllNotes(sortBy);
+  // After a change (save, delete, pin), reload whatever list is on screen.
+  const refreshNotes = (options) =>
+    loadNotes({ query: searchQuery, ...options });
 
   const handleSortChange = (value) => {
     setSort(value);
     saveSort(value);
-    refreshNotes(value);
+    refreshNotes({ sortBy: value });
   };
 
   const handleEdit = (note) => {
@@ -149,7 +145,7 @@ const Home = () => {
 
     // loadSort() (not the `sort` state) so this runs once on mount; later
     // sort changes reload through handleSortChange.
-    fetchAllNotes(loadSort())
+    fetchNotes({ sort: loadSort() })
       .then((notes) => {
         if (!ignore) setAllNotes(notes);
       })
