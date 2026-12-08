@@ -119,7 +119,12 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
         <ColorPicker value={color} onChange={setColor} />
       </div>
 
-      {error && <p className="text-red-500 text-xs pt-4">{error}</p>}
+      {/* role="alert" makes screen readers read the error out as it appears. */}
+      {error && (
+        <p role="alert" className="text-red-600 dark:text-red-400 text-xs pt-4">
+          {error}
+        </p>
+      )}
 
       <button
         className="btn-primary font-medium mt-5 p-3 disabled:opacity-60"
