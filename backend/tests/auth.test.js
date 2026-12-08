@@ -152,3 +152,63 @@ describe('GET /get-user', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('login cookie', () => {
+  const { loginCookie } = require('./helpers');
+
+  it('sets an httpOnly, SameSite=Lax cookie on sign-up', async () => {
+    const res = await signUp();
+    const header = res.headers['set-cookie'].find((c) => c.startsWith('token='));
+
+    expect(header).toMatch(/HttpOnly/);
+    expect(header).toMatch(/SameSite=Lax/);
+    expect(header).toMatch(/Path=\//);
+    expect(header).toMatch(/Expires=/);
+  });
+
+  it('is not Secure in tests (plain http); production turns it on', async () => {
+    const res = await signUp();
+    expect(res.headers['set-cookie'].join()).not.toMatch(/Secure/);
+  });
+
+  it('expires together with the token', async () => {
+    const res = await signUp();
+    const header = res.headers['set-cookie'].find((c) => c.startsWith('token='));
+    const expires = new Date(header.match(/Expires=([^;]+)/)[1]).getTime() / 1000;
+    const { exp } = jwt.decode(loginCookie(res).slice('token='.length));
+
+    expect(Math.abs(expires - exp)).toBeLessThanOrEqual(1);
+  });
+
+  it('sets the cookie on login too', async () => {
+    await signUp();
+    const res = await request(app)
+      .post('/login')
+      .send({ email: 'jane@example.com', password: newUser.password });
+
+    expect(loginCookie(res)).toBeDefined();
+  });
+
+  it('does not set a cookie for a failed login', async () => {
+    await signUp();
+    const res = await request(app)
+      .post('/login')
+      .send({ email: 'jane@example.com', password: 'wrong-password' });
+
+    expect(loginCookie(res)).toBeUndefined();
+  });
+
+  it('logs the user in on the next request', async () => {
+    const cookie = loginCookie(await signUp());
+
+    const res = await request(app).get('/get-user').set('Cookie', cookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body.user.email).toBe('jane@example.com');
+  });
+
+  it('rejects a cookie with a tampered token', async () => {
+    const res = await request(app).get('/get-user').set('Cookie', 'token=not-a-real-token');
+    expect(res.status).toBe(401);
+  });
+});
