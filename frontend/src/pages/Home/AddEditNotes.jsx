@@ -4,10 +4,23 @@ import TagInput from "../../components/Input/TagInput";
 import ColorPicker from "../../components/ColorPicker/ColorPicker";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 import { addTag } from "../../utils/helper";
+import ChecklistEditor from "../../components/ChecklistEditor/ChecklistEditor";
+import {
+  itemsForSaving,
+  itemsToText,
+  textToItems,
+} from "../../utils/checklist";
+
+const NOTE_TYPES = [
+  { value: "text", label: "Text" },
+  { value: "checklist", label: "Checklist" },
+];
 
 const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
   const [title, setTitle] = useState(noteData?.title || "");
+  const [noteType, setNoteType] = useState(noteData?.type || "text");
   const [content, setContent] = useState(noteData?.content || "");
+  const [items, setItems] = useState(noteData?.items || []);
   const [tags, setTags] = useState(noteData?.tags || []);
   const [color, setColor] = useState(noteData?.color || "default");
   // Text typed in the tag box but not added yet (no Enter or + click).
@@ -16,6 +29,21 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
   const [isSaving, setIsSaving] = useState(false);
 
   const isEdit = type === "edit";
+  const isChecklist = noteType === "checklist";
+
+  // The note's body in the API's terms: content, or the checklist's items.
+  const body = () =>
+    isChecklist
+      ? { type: "checklist", items: itemsForSaving(items) }
+      : { type: "text", content };
+
+  // Switching keeps what was written: each line becomes an item, and back.
+  const changeType = (value) => {
+    if (value === noteType) return;
+    if (value === "checklist") setItems(textToItems(content));
+    else setContent(itemsToText(items));
+    setNoteType(value);
+  };
 
   const saveNote = async () => {
     // Keep a tag that was typed but not added yet, instead of dropping it.
@@ -28,7 +56,7 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
       if (isEdit) {
         await axiosInstance.put(`/edit-note/${noteData._id}`, {
           title,
-          content,
+          ...body(),
           tags: finalTags,
           color,
         });
@@ -36,7 +64,7 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
       } else {
         await axiosInstance.post("/add-note", {
           title,
-          content,
+          ...body(),
           tags: finalTags,
           color,
         });
@@ -54,7 +82,11 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
       setError("Please enter the title");
       return;
     }
-    if (!content.trim()) {
+    if (isChecklist && itemsForSaving(items).length === 0) {
+      setError("Please add at least one item");
+      return;
+    }
+    if (!isChecklist && !content.trim()) {
       setError("Please enter the content");
       return;
     }
@@ -91,19 +123,52 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
         />
       </div>
 
-      <div className="flex flex-col gap-2 mt-4">
-        <label className="input-label" htmlFor="note-content">
-          CONTENT
-        </label>
-        <textarea
-          id="note-content"
-          className="text-sm text-slate-950 dark:text-slate-100 outline-hidden bg-slate-50 dark:bg-slate-800 p-2 rounded-sm border border-transparent focus:border-primary"
-          placeholder="Enter note content"
-          rows={10}
-          value={content}
-          onChange={({ target }) => setContent(target.value)}
-        />
+      <div
+        role="group"
+        aria-label="Note type"
+        className="inline-flex rounded-sm border bg-white dark:bg-slate-900 p-0.5 mt-4"
+      >
+        {NOTE_TYPES.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={noteType === option.value}
+            onClick={() => changeType(option.value)}
+            className={`touch-target text-xs px-3 py-1 rounded-sm ${
+              noteType === option.value
+                ? "bg-primary text-white"
+                : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
+            }`}
+          >
+            {option.label}
+          </button>
+        ))}
       </div>
+
+      {isChecklist ? (
+        <div className="flex flex-col gap-2 mt-4">
+          <p className="input-label" id="note-items-label">
+            ITEMS
+          </p>
+          <div aria-labelledby="note-items-label" role="group">
+            <ChecklistEditor items={items} onChange={setItems} />
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2 mt-4">
+          <label className="input-label" htmlFor="note-content">
+            CONTENT
+          </label>
+          <textarea
+            id="note-content"
+            className="text-sm text-slate-950 dark:text-slate-100 outline-hidden bg-slate-50 dark:bg-slate-800 p-2 rounded-sm border border-transparent focus:border-primary"
+            placeholder="Enter note content"
+            rows={10}
+            value={content}
+            onChange={({ target }) => setContent(target.value)}
+          />
+        </div>
+      )}
 
       <div className="mt-3">
         <label className="input-label" htmlFor="note-tags">
