@@ -1,1 +1,6 @@
 blank_issues_enabled: true
+contact_links:
+  # Shown on the "New issue" page, above the templates.
+  - name: Report a security vulnerability
+    url: https://github.com/sachithnim/notes_app/security/advisories/new
+    about: Please report security problems privately, not in a public issue.
