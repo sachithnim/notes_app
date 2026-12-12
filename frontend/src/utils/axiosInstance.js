@@ -29,10 +29,7 @@ axiosInstance.interceptors.response.use(
   },
 );
 
-// Pull the server's error message out of an Axios error.
-export const getErrorMessage = (
-  error,
-  fallback = "Something went wrong. Please try again.",
-) => error.response?.data?.message || fallback;
+// Kept here so existing imports keep working.
+export { getErrorMessage } from "./errors";
 
 export default axiosInstance;
