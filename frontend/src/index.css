@@ -10,6 +10,17 @@ layer(base);
 @theme {
   --color-primary: #2b85ff;
   --color-secondary: #ef863e;
+  /* animate-fade-in: invisible for 0.3 s, then fades in. Used by PageLoader
+     so a quick page load never flashes a spinner. */
+  --animate-fade-in: fade-in 0.2s ease-in 0.3s both;
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 
 /*
