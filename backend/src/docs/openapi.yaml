@@ -114,7 +114,47 @@ components:
       description: The note's _id. An invalid id gives 404, like a missing note.
       schema: { $ref: "#/components/schemas/ObjectId" }
 
+    Sort:
+      name: sort
+      in: query
+      description: Pinned notes always come first, whatever the order.
+      schema:
+        type: string
+        enum: [newest, oldest, updated, title]
+        default: newest
+    Archived:
+      name: archived
+      in: query
+      description: true lists the archive instead of the main list.
+      schema: { type: boolean, default: false }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      description: Notes per page.
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
   responses:
+    NotePage:
+      description: One page of notes.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error, notes, total, page, limit, hasMore, message]
+            properties:
+              error: { type: boolean, const: false }
+              notes:
+                type: array
+                items: { $ref: "#/components/schemas/Note" }
+              total: { type: integer, minimum: 0, description: Notes matching in all pages. }
+              page: { type: integer, minimum: 1 }
+              limit: { type: integer, minimum: 1, maximum: 100 }
+              hasMore: { type: boolean, description: true when a next page exists. }
+              message: { type: string }
     NoteSaved:
       description: The note as saved.
       content:
@@ -522,3 +562,38 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /get-all-notes:
+    get:
+      tags: [Notes]
+      summary: List notes
+      operationId: getAllNotes
+      parameters:
+        - $ref: "#/components/parameters/Sort"
+        - $ref: "#/components/parameters/Archived"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200": { $ref: "#/components/responses/NotePage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /search-notes:
+    get:
+      tags: [Notes]
+      summary: Search notes
+      description: Matches the text in titles, contents and tags, ignoring case.
+      operationId: searchNotes
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, examples: ["milk"] }
+        - $ref: "#/components/parameters/Sort"
+        - $ref: "#/components/parameters/Archived"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200": { $ref: "#/components/responses/NotePage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
