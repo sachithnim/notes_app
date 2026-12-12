@@ -8,6 +8,10 @@ import {
 import { formatDate } from "../../utils/helper";
 import { formatDateTime, isEdited, timeAgo } from "../../utils/time";
 import { getNoteColor } from "../../utils/colors";
+import ChecklistItems from "../ChecklistItems/ChecklistItems";
+
+// How many checklist items a card shows; the rest are in the note view.
+export const CARD_ITEM_LIMIT = 5;
 
 const NoteCard = ({
   title,
@@ -15,6 +19,8 @@ const NoteCard = ({
   updatedDate,
   now,
   content,
+  type = "text",
+  items = [],
   tags,
   isPinned,
   isArchived = false,
@@ -25,6 +31,7 @@ const NoteCard = ({
   onArchive,
   onTagClick,
   onOpen,
+  onToggleItem,
 }) => {
   // The card's own buttons must not also open the note.
   const only = (handler) => (e) => {
@@ -86,10 +93,21 @@ const NoteCard = ({
         )}
       </div>
 
-      {/* Up to 3 lines; the full text is in the note view. */}
-      <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 whitespace-pre-line break-words line-clamp-3">
-        {content}
-      </p>
+      {type === "checklist" ? (
+        <div className="mt-2">
+          <ChecklistItems
+            items={items}
+            onToggle={onToggleItem}
+            limit={CARD_ITEM_LIMIT}
+            size="xs"
+          />
+        </div>
+      ) : (
+        // Up to 3 lines; the full text is in the note view.
+        <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 whitespace-pre-line break-words line-clamp-3">
+          {content}
+        </p>
+      )}
 
       <div className="flex items-center justify-between mt-2 gap-2">
         <div className="flex flex-wrap gap-x-2 text-xs text-slate-500 dark:text-slate-400 min-w-0">

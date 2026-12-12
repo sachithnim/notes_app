@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/sachithnim/notes_app)](https://github.com/sachithnim/notes_app/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-A full-stack notes app: sign up, log in, then create, edit, pin, tag and search your notes.
+A full-stack notes app: sign up, log in, then create, edit, pin, tag and search your notes and checklists.
 
 | Layer    | Tech                                                    |
 | -------- | ------------------------------------------------------- |
@@ -22,9 +22,11 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md) and the [GitHub Relea
 - Changing your password logs out your other devices; "Log out on all devices" on the profile page
 - Profile page: change your name or password, or delete your account and all its notes
 - Create, edit and delete notes; click a card to read the whole note
+- Checklists: tick items straight from the card ("2/5 done"), reorder them,
+  and turn a text note into a checklist (one item per line) or back
 - Tag notes, pin the important ones to the top and give each a background colour
 - Archive notes you don't need right now, and restore them later
-- Search notes by title, content or tag as you type (click a tag to search for it)
+- Search notes by title, content, checklist item or tag as you type (click a tag to search for it)
 - Sort by newest, oldest, recently edited or title; the choice is remembered
 - Notes load 20 at a time with a "Load more" button ("20 of 57 notes")
 - "Edited 5 minutes ago" on every edited note
@@ -149,7 +151,7 @@ npm run dev                  # http://localhost:5173
 ### End-to-end tests
 
 [Playwright](https://playwright.dev) drives a real Chromium through the main flows:
-signing up, logging in and out, notes, search and tags, pinning, archiving,
+signing up, logging in and out, notes, checklists, search and tags, pinning, archiving,
 sorting, Load more, keyboard shortcuts, the theme and the profile page, plus a
 360 px touch-screen phone. Every test signs up its own user.
 
@@ -228,15 +230,19 @@ Sign-up and login set an httpOnly `token` cookie; every other route except `/log
 | PATCH  | `/me`                         | `{ fullName }`                       |
 | PUT    | `/me/password`                | `{ currentPassword, newPassword }`   |
 | DELETE | `/me`                         | `{ password }` (also deletes all your notes) |
-| POST   | `/add-note`                   | `{ title, content, tags?, color? }`  |
-| PUT    | `/edit-note/:noteId`          | any of `{ title, content, tags, isPinned, color }` |
+| POST   | `/add-note`                   | `{ title, content, tags?, color? }`, or `{ title, type: "checklist", items, tags?, color? }` |
+| PUT    | `/edit-note/:noteId`          | any of `{ title, content, type, items, tags, isPinned, color }` |
 | GET    | `/get-all-notes`              | `?sort=newest\|oldest\|updated\|title&archived=true\|false&page=1&limit=20` (all optional) |
 | DELETE | `/delete-note/:noteId`        | –                                    |
 | PUT    | `/update-note-pinned/:noteId` | `{ isPinned }`                       |
 | PUT    | `/update-note-archived/:noteId` | `{ isArchived }` (archiving also unpins) |
+| PUT    | `/update-note-item/:noteId/:itemId` | `{ done }` (ticks one checklist item) |
 | GET    | `/search-notes`               | `?query=text` plus optional `sort`, `archived`, `page` and `limit` |
 
 Both list routes return one page of notes (`limit` 1–100, default 20) plus `total`, `page`, `limit` and `hasMore`.
+
+A note's `type` is `text` (it has `content`) or `checklist` (it has `items`,
+1–100 of `{ text, done }`, each up to 500 characters). Changing `type` converts the note.
 
 `color` is one of `default`, `red`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`. Pinned notes always come first in every sort order.
 

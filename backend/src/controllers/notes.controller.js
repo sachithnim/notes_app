@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Note = require('../models/note.model');
 const { isNonEmptyString } = require('../utils/validation');
 const { parsePagination } = require('../utils/pagination');
@@ -62,6 +63,8 @@ function parseListQuery(query) {
   return { sort, archived, pagination };
 }
 
+const ITEMS_SHAPE_ERROR = 'items must be a list of { text, done } objects';
+
 function badRequest(res, message) {
   return res.status(400).json({ error: true, message });
 }
@@ -74,6 +77,25 @@ function normalizeTags(tags) {
   if (!Array.isArray(tags)) return null;
   const cleaned = tags.filter((t) => typeof t === 'string').map((t) => t.trim()).filter(Boolean);
   return [...new Set(cleaned)];
+}
+
+// Checklist items from a request: [{ text, done?, _id? }]. Text is trimmed
+// and blank lines dropped; an existing item keeps its _id, so it can still
+// be ticked by id after an edit. Returns null if the shape is wrong.
+function normalizeItems(items) {
+  if (!Array.isArray(items)) return null;
+  const valid = items.every(
+    (item) =>
+      item &&
+      typeof item === 'object' &&
+      typeof item.text === 'string' &&
+      (item.done === undefined || typeof item.done === 'boolean') &&
+      (item._id === undefined || mongoose.isValidObjectId(item._id))
+  );
+  if (!valid) return null;
+  return items
+    .map(({ _id, text, done = false }) => ({ ...(_id && { _id }), text: text.trim(), done }))
+    .filter((item) => item.text);
 }
 
 // Escape user input so characters like "." or "(" are matched literally.
@@ -92,18 +114,22 @@ function handleValidationError(err, res) {
 }
 
 async function addNote(req, res) {
-  const { title, content, tags = [], color } = req.body || {};
+  const { title, content, tags = [], color, type = 'text', items = [] } = req.body || {};
 
   if (!isNonEmptyString(title)) return badRequest(res, 'Title is required');
-  if (!isNonEmptyString(content)) return badRequest(res, 'Content is required');
+  if (type === 'text' && !isNonEmptyString(content)) return badRequest(res, 'Content is required');
 
   const cleanTags = normalizeTags(tags);
   if (!cleanTags) return badRequest(res, 'Tags must be an array of strings');
+  const cleanItems = normalizeItems(items);
+  if (!cleanItems) return badRequest(res, ITEMS_SHAPE_ERROR);
 
   try {
     const note = await Note.create({
       title,
-      content,
+      type,
+      content: type === 'text' ? content : '',
+      items: cleanItems,
       tags: cleanTags,
       color,
       userId: req.user.userId,
@@ -116,16 +142,23 @@ async function addNote(req, res) {
 }
 
 async function editNote(req, res) {
-  const { title, content, tags, isPinned, color } = req.body || {};
+  const { title, content, tags, isPinned, color, type, items } = req.body || {};
   const updates = {};
 
   if (title !== undefined) {
     if (!isNonEmptyString(title)) return badRequest(res, 'Title cannot be empty');
     updates.title = title;
   }
-  if (content !== undefined) {
+  if (type !== undefined) updates.type = type; // checked by the schema's enum
+  // Converting to a checklist may send empty content; the model clears it anyway.
+  if (content !== undefined && type !== 'checklist') {
     if (!isNonEmptyString(content)) return badRequest(res, 'Content cannot be empty');
     updates.content = content;
+  }
+  if (items !== undefined) {
+    const cleanItems = normalizeItems(items);
+    if (!cleanItems) return badRequest(res, ITEMS_SHAPE_ERROR);
+    updates.items = cleanItems;
   }
   if (tags !== undefined) {
     const cleanTags = normalizeTags(tags);
@@ -141,14 +174,15 @@ async function editNote(req, res) {
 
   if (Object.keys(updates).length === 0) return badRequest(res, 'No changes provided');
 
+  // Filtering by userId means users can never edit someone else's note.
+  const note = await Note.findOne({ _id: req.params.noteId, userId: req.user.userId });
+  if (!note) return notFound(res);
+
+  // Load, change, save (not one update query), so the model checks the
+  // note as a whole: e.g. a checklist must keep at least one item.
+  note.set(updates);
   try {
-    // Filtering by userId means users can never edit someone else's note.
-    const note = await Note.findOneAndUpdate(
-      { _id: req.params.noteId, userId: req.user.userId },
-      updates,
-      { returnDocument: 'after', runValidators: true }
-    );
-    if (!note) return notFound(res);
+    await note.save();
     return res.json({ error: false, note, message: 'Note updated successfully' });
   } catch (err) {
     if (handleValidationError(err, res)) return;
@@ -209,6 +243,27 @@ async function updateNoteArchived(req, res) {
   });
 }
 
+// Tick or untick one checklist item. One atomic update ($ is the matched
+// item), so two quick ticks on different items can't overwrite each other.
+// It changes the note's contents, so updatedOn moves ("Edited just now").
+async function updateNoteItem(req, res) {
+  const { done } = req.body || {};
+  if (typeof done !== 'boolean') return badRequest(res, 'done must be true or false');
+
+  const { noteId, itemId } = req.params;
+  const note = await Note.findOneAndUpdate(
+    { _id: noteId, userId: req.user.userId, 'items._id': itemId },
+    { $set: { 'items.$.done': done } },
+    { returnDocument: 'after' }
+  );
+  if (note) return res.json({ error: false, note, message: done ? 'Item done' : 'Item not done' });
+
+  const noteExists = await Note.exists({ _id: noteId, userId: req.user.userId });
+  return res
+    .status(404)
+    .json({ error: true, message: noteExists ? 'Item not found' : 'Note not found' });
+}
+
 async function searchNotes(req, res) {
   const { query } = req.query;
   if (!isNonEmptyString(query)) return badRequest(res, 'Search query is required');
@@ -220,7 +275,7 @@ async function searchNotes(req, res) {
     {
       userId: req.user.userId,
       ...archiveFilter(archived),
-      $or: [{ title: pattern }, { content: pattern }, { tags: pattern }],
+      $or: [{ title: pattern }, { content: pattern }, { tags: pattern }, { 'items.text': pattern }],
     },
     sort,
     pagination
@@ -234,6 +289,7 @@ async function searchNotes(req, res) {
 }
 
 module.exports = {
+  updateNoteItem,
   addNote,
   editNote,
   getAllNotes,

@@ -72,6 +72,30 @@ components:
         email: { type: string, format: email, examples: ["jane@example.com"] }
         createdOn: { type: string, format: date-time }
 
+    NoteType:
+      type: string
+      enum: [text, checklist]
+      default: text
+      description: A text note has content; a checklist has items instead.
+
+    ChecklistItem:
+      type: object
+      required: [_id, text, done]
+      properties:
+        _id: { $ref: "#/components/schemas/ObjectId" }
+        text: { type: string, minLength: 1, maxLength: 500, examples: ["Milk"] }
+        done: { type: boolean }
+
+    ChecklistItemInput:
+      type: object
+      required: [text]
+      properties:
+        _id:
+          $ref: "#/components/schemas/ObjectId"
+          description: Send it back for an existing item to keep its id.
+        text: { type: string, maxLength: 500, description: Trimmed; blank items are dropped. }
+        done: { type: boolean, default: false }
+
     NoteColor:
       type: string
       enum: [default, red, orange, yellow, green, blue, purple, pink]
@@ -79,11 +103,21 @@ components:
 
     Note:
       type: object
-      required: [_id, title, content, tags, isPinned, isArchived, color, userId, createdOn, updatedOn]
+      required: [_id, title, type, content, items, tags, isPinned, isArchived, color, userId, createdOn, updatedOn]
       properties:
         _id: { $ref: "#/components/schemas/ObjectId" }
         title: { type: string, maxLength: 200, examples: ["Groceries"] }
-        content: { type: string, maxLength: 20000, examples: ["Milk, eggs, bread"] }
+        type: { $ref: "#/components/schemas/NoteType" }
+        content:
+          type: string
+          maxLength: 20000
+          description: The text of a text note; empty for a checklist.
+          examples: ["Milk, eggs, bread"]
+        items:
+          type: array
+          maxItems: 100
+          description: The items of a checklist; empty for a text note.
+          items: { $ref: "#/components/schemas/ChecklistItem" }
         tags:
           type: array
           maxItems: 20
@@ -456,10 +490,21 @@ paths:
           application/json:
             schema:
               type: object
-              required: [title, content]
+              required: [title]
+              description: Send content for a text note, or type "checklist" with items.
               properties:
                 title: { type: string, maxLength: 200, examples: ["Groceries"] }
-                content: { type: string, maxLength: 20000, examples: ["Milk, eggs, bread"] }
+                type: { $ref: "#/components/schemas/NoteType" }
+                content:
+                  type: string
+                  maxLength: 20000
+                  description: Required for a text note; ignored for a checklist.
+                  examples: ["Milk, eggs, bread"]
+                items:
+                  type: array
+                  maxItems: 100
+                  description: Required (at least one) for a checklist.
+                  items: { $ref: "#/components/schemas/ChecklistItemInput" }
                 tags:
                   type: array
                   maxItems: 20
@@ -477,7 +522,10 @@ paths:
     put:
       tags: [Notes]
       summary: Edit a note
-      description: Send only what changes; at least one field.
+      description: |
+        Send only what changes; at least one field. `items` replaces the whole
+        list. Change `type` to convert: to a checklist with `items`, to a text
+        note with `content`.
       operationId: editNote
       parameters:
         - $ref: "#/components/parameters/NoteId"
@@ -490,7 +538,12 @@ paths:
               minProperties: 1
               properties:
                 title: { type: string, maxLength: 200 }
+                type: { $ref: "#/components/schemas/NoteType" }
                 content: { type: string, maxLength: 20000 }
+                items:
+                  type: array
+                  maxItems: 100
+                  items: { $ref: "#/components/schemas/ChecklistItemInput" }
                 tags:
                   type: array
                   maxItems: 20
@@ -571,6 +624,40 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /update-note-item/{noteId}/{itemId}:
+    put:
+      tags: [Notes]
+      summary: Tick or untick a checklist item
+      description: Changes one item only. Counts as an edit (updatedOn moves).
+      operationId: updateNoteItem
+      parameters:
+        - $ref: "#/components/parameters/NoteId"
+        - name: itemId
+          in: path
+          required: true
+          description: The item's _id.
+          schema: { $ref: "#/components/schemas/ObjectId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [done]
+              properties:
+                done: { type: boolean }
+      responses:
+        "200": { $ref: "#/components/responses/NoteSaved" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: No such note (or not yours), or no such item in it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: true, message: "Item not found" }
+
   /get-all-notes:
     get:
       tags: [Notes]
@@ -590,7 +677,7 @@ paths:
     get:
       tags: [Notes]
       summary: Search notes
-      description: Matches the text in titles, contents and tags, ignoring case.
+      description: Matches the text in titles, contents, checklist items and tags, ignoring case.
       operationId: searchNotes
       parameters:
         - name: query

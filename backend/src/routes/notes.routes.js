@@ -12,6 +12,12 @@ router.get('/get-all-notes', authenticateToken, notes.getAllNotes);
 router.delete('/delete-note/:noteId', withNoteId, notes.deleteNote);
 router.put('/update-note-pinned/:noteId', withNoteId, notes.updateNotePinned);
 router.put('/update-note-archived/:noteId', withNoteId, notes.updateNoteArchived);
+router.put(
+  '/update-note-item/:noteId/:itemId',
+  withNoteId,
+  validateObjectId('itemId', 'Item not found'),
+  notes.updateNoteItem
+);
 router.get('/search-notes', authenticateToken, notes.searchNotes);
 
 module.exports = router;

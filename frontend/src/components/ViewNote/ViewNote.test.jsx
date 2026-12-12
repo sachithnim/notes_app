@@ -27,6 +27,7 @@ const renderView = (note = NOTE) => {
     onPin: vi.fn(),
     onArchive: vi.fn(),
     onTagClick: vi.fn(),
+    onToggleItem: vi.fn(),
   };
   render(
     <ViewNote
@@ -101,5 +102,26 @@ describe("ViewNote", () => {
     const { onClose } = renderView();
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("shows every checklist item and ticks them", async () => {
+    const items = Array.from({ length: 8 }, (_, i) => ({
+      _id: `i${i}`,
+      text: `Item ${i}`,
+      done: false,
+    }));
+    const { onToggleItem } = renderView({
+      ...NOTE,
+      type: "checklist",
+      content: "",
+      items,
+    });
+
+    expect(screen.getAllByRole("checkbox")).toHaveLength(8);
+    expect(screen.getByText("0/8 done")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Item 7" }));
+
+    expect(onToggleItem).toHaveBeenCalledWith(items[7]);
   });
 });

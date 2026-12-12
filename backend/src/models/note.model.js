@@ -4,11 +4,34 @@ const MAX_TAGS = 20;
 // Colour *names*, not hex codes: the frontend decides how each one looks, so a
 // dark theme can use different shades without changing stored notes.
 const NOTE_COLORS = ['default', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'];
+// A text note has content; a checklist note has items instead.
+const NOTE_TYPES = ['text', 'checklist'];
+const MAX_ITEMS = 100;
+
+// One line of a checklist. Each gets an _id, so it can be ticked on its own.
+const itemSchema = new mongoose.Schema({
+  text: { type: String, required: true, trim: true, maxlength: 500 },
+  done: { type: Boolean, default: false },
+});
 
 const noteSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 200 },
-    content: { type: String, required: true, maxlength: 20000 },
+    type: {
+      type: String,
+      enum: { values: NOTE_TYPES, message: `type must be one of: ${NOTE_TYPES.join(', ')}` },
+      default: 'text',
+    },
+    // Required for text notes only: see the pre-validate hook below.
+    content: { type: String, default: '', maxlength: 20000 },
+    items: {
+      type: [itemSchema],
+      default: [],
+      validate: {
+        validator: (items) => items.length <= MAX_ITEMS,
+        message: `A checklist can have at most ${MAX_ITEMS} items`,
+      },
+    },
     tags: {
       type: [{ type: String, trim: true, maxlength: 30 }],
       default: [],
@@ -30,6 +53,20 @@ const noteSchema = new mongoose.Schema(
   { timestamps: { createdAt: 'createdOn', updatedAt: 'updatedOn' } }
 );
 
+// Rules about the whole note, checked on every save. (Field validators only
+// run for fields that changed, so they'd miss e.g. switching to "text"
+// without content.) The other type's field is emptied, so a converted note
+// doesn't keep hidden leftovers.
+noteSchema.pre('validate', function checkType() {
+  if (this.type === 'checklist') {
+    this.content = '';
+    if (this.items.length === 0) this.invalidate('items', 'A checklist needs at least one item');
+  } else {
+    this.items = [];
+    if (!this.content?.trim()) this.invalidate('content', 'Content is required');
+  }
+});
+
 // Matches the default list order (pinned first, then newest), so a page of
 // notes is read from the index instead of sorting all the user's notes in
 // memory. It also starts with userId, so it serves every "this user's notes"
@@ -47,3 +84,5 @@ noteSchema.set('toJSON', {
 
 module.exports = mongoose.model('Note', noteSchema);
 module.exports.NOTE_COLORS = NOTE_COLORS;
+module.exports.NOTE_TYPES = NOTE_TYPES;
+module.exports.MAX_ITEMS = MAX_ITEMS;
