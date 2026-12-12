@@ -35,6 +35,8 @@ export default defineConfig(({ mode }) => {
         include: ["src/**/*.{js,jsx}"],
         exclude: ["src/**/*.test.{js,jsx}", "src/test/**", "src/main.jsx"],
         reporter: ["text-summary", "json-summary", "lcov"],
+        // A few points under today's numbers: new code needs tests to keep them.
+        thresholds: { statements: 85, branches: 85, functions: 80, lines: 85 },
       },
     },
   };
