@@ -59,4 +59,24 @@ describe("ErrorBoundary", () => {
       expect.any(String),
     );
   });
+
+  it("asks for a reload when a newer version has been deployed", () => {
+    const Outdated = () => {
+      throw new TypeError(
+        "Failed to fetch dynamically imported module: /assets/Home-old.js",
+      );
+    };
+    render(
+      <ErrorBoundary>
+        <Outdated />
+      </ErrorBoundary>,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "A new version of Notes is available",
+    );
+    expect(
+      screen.getByRole("button", { name: "Reload page" }),
+    ).toBeInTheDocument();
+  });
 });

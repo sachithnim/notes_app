@@ -1,4 +1,5 @@
 import { Component } from "react";
+import { isOutdatedAppError } from "../../utils/outdated-app";
 
 // Without this, an error while rendering any component unmounts the whole
 // app and leaves a blank page. React only offers this as a class component
@@ -23,17 +24,27 @@ class ErrorBoundary extends Component {
   render() {
     if (!this.state.error) return this.props.children;
 
+    // After a deploy, an open tab can't load the old version's page files.
+    // That isn't a bug in the page, so say what actually helps.
+    const outdated = isOutdatedAppError(this.state.error);
+
     return (
       <div
         role="alert"
         className="flex flex-col items-center justify-center h-screen gap-4 px-6 text-center"
       >
-        <title>Something went wrong · Notes</title>
+        <title>
+          {outdated ? "New version available" : "Something went wrong"} · Notes
+        </title>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">
-          Something went wrong
+          {outdated
+            ? "A new version of Notes is available"
+            : "Something went wrong"}
         </h1>
         <p className="text-slate-600 dark:text-slate-300 max-w-md">
-          This page hit an unexpected error. Your notes are safe on the server.
+          {outdated
+            ? "Reload the page to get it."
+            : "This page hit an unexpected error. Your notes are safe on the server."}
         </p>
         <div className="flex gap-3">
           <button
