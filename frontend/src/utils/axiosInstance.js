@@ -1,6 +1,7 @@
 import axios from "axios";
 import { BASE_URL } from "./constants";
 import { clearSession } from "./auth";
+import { goToLogin } from "./navigation";
 
 const axiosInstance = axios.create({
   baseURL: BASE_URL,
@@ -21,9 +22,7 @@ axiosInstance.interceptors.response.use(
     );
     if (error.response?.status === 401 && !isAuthRequest) {
       clearSession();
-      if (window.location.pathname !== "/login") {
-        window.location.assign("/login");
-      }
+      goToLogin();
     }
     return Promise.reject(error);
   },
