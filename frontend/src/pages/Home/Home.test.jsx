@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import Modal from "react-modal";
@@ -62,6 +62,12 @@ const renderHome = () => {
 };
 
 const cards = () => screen.queryAllByRole("article");
+const card = (title) => screen.getByRole("article", { name: title });
+// Calls to /get-all-notes so far (the first load is one).
+const listRequests = () =>
+  vi
+    .mocked(axiosInstance.get)
+    .mock.calls.filter(([url]) => url === "/get-all-notes");
 
 beforeEach(() => {
   localStorage.clear();
@@ -113,5 +119,91 @@ describe("Home: loading the list", () => {
 
     expect(await screen.findByText("Server error")).toBeInTheDocument();
     expect(cards()).toHaveLength(0);
+  });
+});
+
+describe("Home: changing a note", () => {
+  it("pins a note, says so and reloads the list", async () => {
+    fakeApi();
+    vi.mocked(axiosInstance.put).mockResolvedValue({ data: {} });
+    const user = renderHome();
+    await screen.findByRole("article", { name: "Note 1" });
+
+    await user.click(
+      within(card("Note 1")).getByRole("button", { name: "Pin note" }),
+    );
+
+    expect(axiosInstance.put).toHaveBeenCalledWith("/update-note-pinned/1", {
+      isPinned: true,
+    });
+    expect(await screen.findByText("Note pinned")).toBeInTheDocument();
+    expect(listRequests()).toHaveLength(2);
+  });
+
+  it("archives a note with the server's message", async () => {
+    fakeApi();
+    vi.mocked(axiosInstance.put).mockResolvedValue({
+      data: { message: "Note archived" },
+    });
+    const user = renderHome();
+    await screen.findByRole("article", { name: "Note 2" });
+
+    await user.click(
+      within(card("Note 2")).getByRole("button", { name: "Archive note" }),
+    );
+
+    expect(axiosInstance.put).toHaveBeenCalledWith("/update-note-archived/2", {
+      isArchived: true,
+    });
+    expect(await screen.findByText("Note archived")).toBeInTheDocument();
+  });
+
+  it("deletes a note only after it is confirmed", async () => {
+    fakeApi();
+    vi.mocked(axiosInstance.delete).mockResolvedValue({ data: {} });
+    const user = renderHome();
+    await screen.findByRole("article", { name: "Note 1" });
+
+    await user.click(
+      within(card("Note 1")).getByRole("button", { name: "Delete note" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Delete this note?" });
+    expect(axiosInstance.delete).not.toHaveBeenCalled();
+
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    expect(axiosInstance.delete).toHaveBeenCalledWith("/delete-note/1");
+    expect(
+      await screen.findByText("Note deleted successfully"),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the note when the delete is cancelled", async () => {
+    fakeApi();
+    const user = renderHome();
+    await screen.findByRole("article", { name: "Note 1" });
+
+    await user.click(
+      within(card("Note 1")).getByRole("button", { name: "Delete note" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(axiosInstance.delete).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("shows the server's message when a change fails", async () => {
+    fakeApi();
+    vi.mocked(axiosInstance.put).mockRejectedValue({
+      response: { data: { message: "Note not found" } },
+    });
+    const user = renderHome();
+    await screen.findByRole("article", { name: "Note 1" });
+
+    await user.click(
+      within(card("Note 1")).getByRole("button", { name: "Pin note" }),
+    );
+
+    expect(await screen.findByText("Note not found")).toBeInTheDocument();
   });
 });
