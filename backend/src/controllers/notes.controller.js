@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Note = require('../models/note.model');
 const { isNonEmptyString } = require('../utils/validation');
 const { parsePagination } = require('../utils/pagination');
@@ -62,6 +63,8 @@ function parseListQuery(query) {
   return { sort, archived, pagination };
 }
 
+const ITEMS_SHAPE_ERROR = 'items must be a list of { text, done } objects';
+
 function badRequest(res, message) {
   return res.status(400).json({ error: true, message });
 }
@@ -74,6 +77,25 @@ function normalizeTags(tags) {
   if (!Array.isArray(tags)) return null;
   const cleaned = tags.filter((t) => typeof t === 'string').map((t) => t.trim()).filter(Boolean);
   return [...new Set(cleaned)];
+}
+
+// Checklist items from a request: [{ text, done?, _id? }]. Text is trimmed
+// and blank lines dropped; an existing item keeps its _id, so it can still
+// be ticked by id after an edit. Returns null if the shape is wrong.
+function normalizeItems(items) {
+  if (!Array.isArray(items)) return null;
+  const valid = items.every(
+    (item) =>
+      item &&
+      typeof item === 'object' &&
+      typeof item.text === 'string' &&
+      (item.done === undefined || typeof item.done === 'boolean') &&
+      (item._id === undefined || mongoose.isValidObjectId(item._id))
+  );
+  if (!valid) return null;
+  return items
+    .map(({ _id, text, done = false }) => ({ ...(_id && { _id }), text: text.trim(), done }))
+    .filter((item) => item.text);
 }
 
 // Escape user input so characters like "." or "(" are matched literally.
@@ -92,18 +114,22 @@ function handleValidationError(err, res) {
 }
 
 async function addNote(req, res) {
-  const { title, content, tags = [], color } = req.body || {};
+  const { title, content, tags = [], color, type = 'text', items = [] } = req.body || {};
 
   if (!isNonEmptyString(title)) return badRequest(res, 'Title is required');
-  if (!isNonEmptyString(content)) return badRequest(res, 'Content is required');
+  if (type === 'text' && !isNonEmptyString(content)) return badRequest(res, 'Content is required');
 
   const cleanTags = normalizeTags(tags);
   if (!cleanTags) return badRequest(res, 'Tags must be an array of strings');
+  const cleanItems = normalizeItems(items);
+  if (!cleanItems) return badRequest(res, ITEMS_SHAPE_ERROR);
 
   try {
     const note = await Note.create({
       title,
-      content,
+      type,
+      content: type === 'text' ? content : '',
+      items: cleanItems,
       tags: cleanTags,
       color,
       userId: req.user.userId,
