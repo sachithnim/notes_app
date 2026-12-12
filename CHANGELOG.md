@@ -5,6 +5,55 @@ All notable changes to this project. From v1.3.0 on, entries are written by
 [Conventional Commits](https://www.conventionalcommits.org) on `main`.
 The project follows [Semantic Versioning](https://semver.org).
 
+## [1.4.0](https://github.com/sachithnim/notes_app/compare/v1.3.0...v1.4.0) (2026-12-12)
+
+
+### Features
+
+* **backend:** add a cross-site request check ([0557853](https://github.com/sachithnim/notes_app/commit/0557853038846a97ca6ea3941c82dc15c219aaa4))
+* **backend:** add a graceful shutdown routine ([3ed92d8](https://github.com/sachithnim/notes_app/commit/3ed92d80852389b8dfd3ed403d8e5158c03c6c22))
+* **backend:** add a pino logger that hides secrets ([908ea81](https://github.com/sachithnim/notes_app/commit/908ea81e2f8899db0c8ff9cc35973820c8fa28b0))
+* **backend:** add LOG_LEVEL to the config ([11bed5d](https://github.com/sachithnim/notes_app/commit/11bed5d8890b0ca768c262aee77dde0966454144))
+* **backend:** add request logging middleware ([fc6b6f2](https://github.com/sachithnim/notes_app/commit/fc6b6f2bf1ad193f30eb30262d263c692d976b67))
+* **backend:** add SHUTDOWN_TIMEOUT_MS to the config ([974dd1b](https://github.com/sachithnim/notes_app/commit/974dd1b576f4f47782626541a4419f4bb384c40e))
+* **backend:** block requests that change data from other websites ([53c57da](https://github.com/sachithnim/notes_app/commit/53c57da7d0f53ec94bca050ed69a3ea108ed37c8))
+* **backend:** give every request an ID ([9725ccc](https://github.com/sachithnim/notes_app/commit/9725ccc504acc3ae6bb50bede6c3da65b7b10c72))
+* **backend:** let the frontend read X-Request-Id across origins ([3bb76b5](https://github.com/sachithnim/notes_app/commit/3bb76b5ec5411841e46bdebf909173bcb6a096bc))
+* **backend:** log crashes as fatal, then shut down with code 1 ([f7e1f03](https://github.com/sachithnim/notes_app/commit/f7e1f0336dc64d982721cda9129cef9844b8c088))
+* **backend:** log every API request ([d8e138f](https://github.com/sachithnim/notes_app/commit/d8e138fe0c8e7f35d72b6a5c91b2cf3a3bf3fb66))
+* **backend:** log security events with user IDs only ([8fb8897](https://github.com/sachithnim/notes_app/commit/8fb889788281c046bf5529f1e8542c46bde45a87))
+* **backend:** log unexpected errors with their request ID ([2fe689d](https://github.com/sachithnim/notes_app/commit/2fe689de131ed92292b81d476a7b0255dd6eadb8))
+* **backend:** rate-limit every API route ([992431c](https://github.com/sachithnim/notes_app/commit/992431ca5cdb6da58ed7173f99edc4b5da00bf5d))
+* **backend:** report 503 from /health while shutting down ([e0c75b6](https://github.com/sachithnim/notes_app/commit/e0c75b6c5ad18b9b503299a6ffa5946326b64967))
+* **backend:** serve interactive API docs at /docs ([4cb32ed](https://github.com/sachithnim/notes_app/commit/4cb32ed2cbdc10b38974815f1208ee1df02e8da8))
+* **backend:** shut down gracefully on SIGTERM and SIGINT ([bdc855f](https://github.com/sachithnim/notes_app/commit/bdc855f4a5265acfd69973e00c86bf4c1a12daab))
+* **backend:** structured logs, request IDs and graceful shutdown ([64ad32e](https://github.com/sachithnim/notes_app/commit/64ad32ee9e90a582166516a2df6bb823e9aa19b1))
+* coverage reports, an error boundary and lazy-loaded pages ([6f45568](https://github.com/sachithnim/notes_app/commit/6f45568c8c062ffc12e062283617603b47b830f3))
+* **docker:** send nginx's request ID to the API ([3e66eda](https://github.com/sachithnim/notes_app/commit/3e66eda2dd3598143718e580afe9f3e92769276f))
+* **docker:** send security headers with the web app's pages ([4bddb02](https://github.com/sachithnim/notes_app/commit/4bddb02153ccf0a485f170dfa02845d437343cef))
+* **frontend:** add a page loading indicator ([42e3a2b](https://github.com/sachithnim/notes_app/commit/42e3a2b4547c3c8741035b5ec05f9db1b7f7e78e))
+* **frontend:** add an error boundary with a recovery screen ([9530cc7](https://github.com/sachithnim/notes_app/commit/9530cc7a6ca8e019b6e53a20e4b9841969bfaaf6))
+* **frontend:** ask for a reload when a new version has been deployed ([02de908](https://github.com/sachithnim/notes_app/commit/02de908f85689578a409fdfae791c30b0eca4a30))
+* **frontend:** show the recovery screen when any page crashes ([2d2e6e7](https://github.com/sachithnim/notes_app/commit/2d2e6e707b0e9242d909f242efc4d016920f665c))
+* security hardening (CodeQL, audits, CSP, cross-site check) ([fb600df](https://github.com/sachithnim/notes_app/commit/fb600df0ea31ad3f0bab5190dacf414b6c0cf589))
+
+
+### Bug Fixes
+
+* **backend:** keep idle connections open longer than the proxy does ([84b0dd9](https://github.com/sachithnim/notes_app/commit/84b0dd9f9072957b1e392adb71bf8cf19bc017f6))
+* **backend:** stop browsers and proxies from storing API responses ([f5726ee](https://github.com/sachithnim/notes_app/commit/f5726ee90740f8ebd60eb540b66ba4ae8c664a33))
+* **docker:** make browsers check for a new index.html on every visit ([6b093d5](https://github.com/sachithnim/notes_app/commit/6b093d50f02c66c4d3e2eefc8a32729e1df3970c))
+* **frontend:** clear messages when the server can't be reached ([8ed271c](https://github.com/sachithnim/notes_app/commit/8ed271c8cd195104ce26c827ddb9a20bdfb3c5d1))
+* **frontend:** don't accept a sign-up name of only spaces ([5b2f07a](https://github.com/sachithnim/notes_app/commit/5b2f07a7505168966b22981d54ca56b2a6598979))
+* **frontend:** say the server can't be reached when a request gets no response ([8abe4e7](https://github.com/sachithnim/notes_app/commit/8abe4e79a9f1e889d7ef53786c2e5c7570347bad))
+* **frontend:** say the server is unavailable when a proxy answers for it ([db36f81](https://github.com/sachithnim/notes_app/commit/db36f816f72b564941ef95a83671ab8f1500b538))
+* **frontend:** say when the server took too long to answer ([570a1d1](https://github.com/sachithnim/notes_app/commit/570a1d1b9c1c2df3d4c69bef8524485489e19972))
+
+
+### Performance
+
+* **frontend:** load each page's code only when it is opened ([3e3797c](https://github.com/sachithnim/notes_app/commit/3e3797c23580f81a020f1013b5ea7697212b3ff2))
+
 ## 1.3.0
 
 ### ⚠ Breaking changes
