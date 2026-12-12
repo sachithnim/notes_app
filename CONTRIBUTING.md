@@ -54,6 +54,7 @@ collecting changes.
 - ESLint must report no errors in either project
 - New backend behaviour needs tests in `backend/tests/`
 - New frontend behaviour needs tests next to the component (`Component.test.jsx`)
+- CI fails if test coverage drops below the minimums (backend: `jest.coverageThreshold` in `package.json`; frontend: `test.coverage.thresholds` in `vite.config.js`). Run `npm run test:coverage` to check; each CI run shows the numbers on its summary page
 
 ## Reporting security issues
 
