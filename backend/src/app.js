@@ -11,6 +11,7 @@ const { notFound, errorHandler } = require('./middleware/error');
 const { createHttpLogger } = require('./middleware/http-logger');
 const { HEADER } = require('./utils/request-id');
 const { createOriginCheck } = require('./middleware/origin-check');
+const { apiLimiter } = require('./middleware/rate-limit');
 const shutdownState = require('./utils/shutdown');
 
 const app = express();
@@ -57,6 +58,9 @@ app.get('/health', (req, res) => {
     .set('Cache-Control', 'no-store')
     .json(body);
 });
+
+// After /health, so Docker's and the host's health checks are never limited.
+app.use(apiLimiter);
 
 app.use(authRoutes);
 app.use(notesRoutes);

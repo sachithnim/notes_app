@@ -25,4 +25,11 @@ const authLimiter = createRateLimiter({
   message: 'Too many attempts, please try again later',
 });
 
-module.exports = { authLimiter, createRateLimiter };
+// A ceiling for everything else: API_RATE_LIMIT (default 1000) requests per
+// IP every 15 minutes.
+const apiLimiter = createRateLimiter({
+  limit: config.apiRateLimit,
+  message: 'Too many requests, please slow down and try again in a few minutes',
+});
+
+module.exports = { authLimiter, apiLimiter, createRateLimiter };
