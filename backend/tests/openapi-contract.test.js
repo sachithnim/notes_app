@@ -1,0 +1,125 @@
+// Real requests against the API, with every response checked against the
+// OpenAPI spec, so the docs can't drift from what the API really sends.
+const request = require('supertest');
+const app = require('../src/app');
+const db = require('./db');
+const { createContract } = require('./openapi-contract');
+const { PASSWORD, loginCookie } = require('./helpers');
+
+let expectToMatch;
+beforeAll(async () => {
+  await db.connect();
+  expectToMatch = await createContract();
+});
+afterEach(db.clear);
+afterAll(db.close);
+
+async function signUp() {
+  const res = await request(app)
+    .post('/create-account')
+    .send({ fullName: 'Jane Doe', email: 'jane@example.com', password: PASSWORD });
+  return { res, cookie: loginCookie(res) };
+}
+
+describe('responses match the OpenAPI spec', () => {
+  it('account routes', async () => {
+    const { res: created, cookie } = await signUp();
+    expectToMatch(created, 'post', '/create-account');
+
+    expectToMatch(await signUp().then(({ res }) => res), 'post', '/create-account'); // 409
+    expectToMatch(
+      await request(app).post('/login').send({ email: 'jane@example.com', password: PASSWORD }),
+      'post',
+      '/login'
+    );
+    expectToMatch(
+      await request(app).post('/login').send({ email: 'jane@example.com', password: 'wrong-pass' }),
+      'post',
+      '/login'
+    );
+    expectToMatch(await request(app).get('/get-user').set('Cookie', cookie), 'get', '/get-user');
+    expectToMatch(await request(app).get('/get-user'), 'get', '/get-user'); // 401
+    expectToMatch(await request(app).post('/logout'), 'post', '/logout');
+  });
+
+  it('note routes', async () => {
+    const { cookie } = await signUp();
+    const auth = (req) => req.set('Cookie', cookie);
+
+    const added = await auth(request(app).post('/add-note')).send({
+      title: 'Groceries',
+      content: 'Milk',
+      tags: ['home'],
+      color: 'green',
+    });
+    expectToMatch(added, 'post', '/add-note');
+    const id = added.body.note._id;
+
+    expectToMatch(await auth(request(app).post('/add-note')).send({}), 'post', '/add-note'); // 400
+    expectToMatch(
+      await auth(request(app).put(`/edit-note/${id}`)).send({ title: 'Shopping' }),
+      'put',
+      '/edit-note/{noteId}'
+    );
+    expectToMatch(
+      await auth(request(app).put('/edit-note/0123456789abcdef01234567')).send({ title: 'x' }),
+      'put',
+      '/edit-note/{noteId}'
+    ); // 404
+    expectToMatch(
+      await auth(request(app).put(`/update-note-pinned/${id}`)).send({ isPinned: true }),
+      'put',
+      '/update-note-pinned/{noteId}'
+    );
+    expectToMatch(
+      await auth(request(app).put(`/update-note-archived/${id}`)).send({ isArchived: true }),
+      'put',
+      '/update-note-archived/{noteId}'
+    );
+    expectToMatch(
+      await auth(request(app).get('/get-all-notes')).query({ archived: true, limit: 5 }),
+      'get',
+      '/get-all-notes'
+    );
+    expectToMatch(
+      await auth(request(app).get('/get-all-notes')).query({ limit: 500 }),
+      'get',
+      '/get-all-notes'
+    ); // 400
+    expectToMatch(
+      await auth(request(app).get('/search-notes')).query({ query: 'shop', archived: true }),
+      'get',
+      '/search-notes'
+    );
+    expectToMatch(
+      await auth(request(app).delete(`/delete-note/${id}`)),
+      'delete',
+      '/delete-note/{noteId}'
+    );
+  });
+
+  it('profile routes', async () => {
+    const { cookie } = await signUp();
+    const auth = (req) => req.set('Cookie', cookie);
+
+    expectToMatch(await auth(request(app).patch('/me')).send({ fullName: 'Jane Smith' }), 'patch', '/me');
+    const changed = await auth(request(app).put('/me/password')).send({
+      currentPassword: PASSWORD,
+      newPassword: 'another123',
+    });
+    expectToMatch(changed, 'put', '/me/password');
+    const fresh = (req) => req.set('Cookie', loginCookie(changed));
+
+    expectToMatch(
+      await fresh(request(app).delete('/me')).send({ password: 'wrong-pass' }),
+      'delete',
+      '/me'
+    ); // 400
+    expectToMatch(await fresh(request(app).post('/logout-all')), 'post', '/logout-all');
+  });
+
+  it('system routes', async () => {
+    expectToMatch(await request(app).get('/health'), 'get', '/health');
+    expectToMatch(await request(app).get('/'), 'get', '/');
+  });
+});
