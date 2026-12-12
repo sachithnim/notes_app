@@ -11,6 +11,7 @@ const renderCard = (props = {}) => {
     onArchive: vi.fn(),
     onTagClick: vi.fn(),
     onOpen: vi.fn(),
+    onToggleItem: vi.fn(),
   };
   const { container } = render(
     <NoteCard
@@ -136,5 +137,34 @@ describe("NoteCard", () => {
     expect(handlers.onTagClick).toHaveBeenCalledWith("q3");
     // The card's own buttons do their job without also opening the note.
     expect(handlers.onOpen).not.toHaveBeenCalled();
+  });
+
+  describe("checklist notes", () => {
+    const items = Array.from({ length: 7 }, (_, i) => ({
+      _id: `i${i}`,
+      text: `Item ${i}`,
+      done: i === 0,
+    }));
+
+    it("shows the first few items, unticked first, instead of content", () => {
+      renderCard({ type: "checklist", items, content: "" });
+
+      expect(screen.getAllByRole("checkbox")).toHaveLength(5);
+      expect(screen.queryByRole("checkbox", { name: "Item 0" })).toBeNull();
+      expect(screen.getByText("1/7 done · +2 more")).toBeInTheDocument();
+    });
+
+    it("ticks an item without opening the note", async () => {
+      const { onToggleItem, onOpen } = renderCard({
+        type: "checklist",
+        items,
+        content: "",
+      });
+
+      await userEvent.click(screen.getByRole("checkbox", { name: "Item 1" }));
+
+      expect(onToggleItem).toHaveBeenCalledWith(items[1]);
+      expect(onOpen).not.toHaveBeenCalled();
+    });
   });
 });
