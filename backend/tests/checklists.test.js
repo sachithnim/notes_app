@@ -141,3 +141,72 @@ describe('editing a checklist', () => {
     expect(res.body.message).toBe('items must be a list of { text, done } objects');
   });
 });
+
+describe('ticking an item', () => {
+  const tick = (noteId, itemId, done, as = cookie) =>
+    request(app)
+      .put(`/update-note-item/${noteId}/${itemId}`)
+      .set('Cookie', as)
+      .send({ done });
+
+  it('ticks and unticks one item, leaving the others alone', async () => {
+    const { note } = (await addChecklist([{ text: 'Milk' }, { text: 'Eggs' }])).body;
+    const [milk, eggs] = note.items;
+
+    const ticked = await tick(note._id, milk._id, true);
+    expect(ticked.status).toBe(200);
+    expect(ticked.body.message).toBe('Item done');
+    expect(ticked.body.note.items.map((item) => item.done)).toEqual([true, false]);
+
+    const unticked = await tick(note._id, milk._id, false);
+    expect(unticked.body.note.items.map((item) => item.done)).toEqual([false, false]);
+    expect(unticked.body.note.items[1]._id).toBe(eggs._id);
+  });
+
+  it('counts as an edit (updatedOn moves)', async () => {
+    const { note } = (await addChecklist([{ text: 'Milk' }])).body;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    const res = await tick(note._id, note.items[0]._id, true);
+
+    expect(new Date(res.body.note.updatedOn).getTime()).toBeGreaterThan(
+      new Date(note.updatedOn).getTime()
+    );
+  });
+
+  it('keeps both ticks when two items are ticked at the same moment', async () => {
+    const { note } = (await addChecklist([{ text: 'Milk' }, { text: 'Eggs' }])).body;
+
+    await Promise.all(note.items.map((item) => tick(note._id, item._id, true)));
+
+    const list = await request(app).get('/get-all-notes').set('Cookie', cookie);
+    expect(list.body.notes[0].items.every((item) => item.done)).toBe(true);
+  });
+
+  it('needs done to be true or false', async () => {
+    const { note } = (await addChecklist([{ text: 'Milk' }])).body;
+    const res = await tick(note._id, note.items[0]._id, 'yes');
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('done must be true or false');
+  });
+
+  it('answers 404 for an unknown item or note, and for invalid ids', async () => {
+    const { note } = (await addChecklist([{ text: 'Milk' }])).body;
+    const missing = '0123456789abcdef01234567';
+
+    expect((await tick(note._id, missing, true)).body.message).toBe('Item not found');
+    expect((await tick(missing, note.items[0]._id, true)).body.message).toBe('Note not found');
+    expect((await tick(note._id, 'nope', true)).body.message).toBe('Item not found');
+  });
+
+  it("can't tick someone else's checklist", async () => {
+    const { note } = (await addChecklist([{ text: 'Milk' }])).body;
+    const other = await signUp('other@example.com', 'Other Person');
+
+    const res = await tick(note._id, note.items[0]._id, true, other.cookie);
+
+    expect(res.status).toBe(404);
+    expect(res.body.message).toBe('Note not found');
+  });
+});

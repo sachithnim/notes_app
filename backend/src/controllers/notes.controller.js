@@ -243,6 +243,27 @@ async function updateNoteArchived(req, res) {
   });
 }
 
+// Tick or untick one checklist item. One atomic update ($ is the matched
+// item), so two quick ticks on different items can't overwrite each other.
+// It changes the note's contents, so updatedOn moves ("Edited just now").
+async function updateNoteItem(req, res) {
+  const { done } = req.body || {};
+  if (typeof done !== 'boolean') return badRequest(res, 'done must be true or false');
+
+  const { noteId, itemId } = req.params;
+  const note = await Note.findOneAndUpdate(
+    { _id: noteId, userId: req.user.userId, 'items._id': itemId },
+    { $set: { 'items.$.done': done } },
+    { returnDocument: 'after' }
+  );
+  if (note) return res.json({ error: false, note, message: done ? 'Item done' : 'Item not done' });
+
+  const noteExists = await Note.exists({ _id: noteId, userId: req.user.userId });
+  return res
+    .status(404)
+    .json({ error: true, message: noteExists ? 'Item not found' : 'Note not found' });
+}
+
 async function searchNotes(req, res) {
   const { query } = req.query;
   if (!isNonEmptyString(query)) return badRequest(res, 'Search query is required');
@@ -268,6 +289,7 @@ async function searchNotes(req, res) {
 }
 
 module.exports = {
+  updateNoteItem,
   addNote,
   editNote,
   getAllNotes,
