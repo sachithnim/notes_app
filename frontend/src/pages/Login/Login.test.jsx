@@ -75,6 +75,17 @@ describe("Login", () => {
     expect(isLoggedIn()).toBe(true);
   });
 
+  it("ignores spaces around the email", async () => {
+    vi.mocked(axiosInstance.post).mockResolvedValue({ data: {} });
+    const user = renderLogin();
+    await fillIn(user, " jane@example.com ", "secret123");
+
+    expect(axiosInstance.post).toHaveBeenCalledWith("/login", {
+      email: "jane@example.com",
+      password: "secret123",
+    });
+  });
+
   it("shows the server's message when the login is refused", async () => {
     vi.mocked(axiosInstance.post).mockRejectedValue({
       response: { data: { message: "Invalid email or password" } },
