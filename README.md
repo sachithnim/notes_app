@@ -110,6 +110,9 @@ npm run dev               # http://localhost:8000
 | `TRUST_PROXY`         | no       | Set to `1` behind a hosting proxy             |
 | `COOKIE_SECURE`       | no       | HTTPS-only login cookie; default `true` when `NODE_ENV=production` |
 | `AUTH_RATE_LIMIT`     | no       | Login/sign-up attempts per IP per 15 min, default `20` (raise only for tests) |
+| `LOG_LEVEL`           | no       | `error`, `warn`, `info` (default), `debug` or `silent` |
+| `SHUTDOWN_TIMEOUT_MS` | no       | On stop or deploy, how long requests get to finish, default `8000` |
+| `KEEP_ALIVE_TIMEOUT_MS` | no     | Idle connection timeout, default `65000` (keep above the proxy's) |
 
 #### 2. Frontend
 
