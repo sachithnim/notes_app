@@ -283,6 +283,41 @@ const Home = () => {
     }
   };
 
+  // Sets one item's tick in the list (the open note view reads from it too).
+  const setItemDone = (noteId, itemId, done, fields = {}) =>
+    setAllNotes((notes) =>
+      notes.map((n) =>
+        n._id !== noteId
+          ? n
+          : {
+              ...n,
+              ...fields,
+              items: n.items.map((i) =>
+                i._id === itemId ? { ...i, done } : i,
+              ),
+            },
+      ),
+    );
+
+  // Ticks straight away, then tells the server. Only the edit time is taken
+  // from the reply, so a slow reply can't undo a later tick. On failure just
+  // this item goes back. No toast or reload: ticking is frequent, and the
+  // cards shouldn't jump around while the user works through a list.
+  const toggleItem = async (note, item) => {
+    const done = !item.done;
+    setItemDone(note._id, item._id, done);
+    try {
+      const { data } = await axiosInstance.put(
+        `/update-note-item/${note._id}/${item._id}`,
+        { done },
+      );
+      setItemDone(note._id, item._id, done, { updatedOn: data.note.updatedOn });
+    } catch (err) {
+      setItemDone(note._id, item._id, item.done);
+      showToastMessage(getErrorMessage(err), "delete");
+    }
+  };
+
   // Initial load. State is only set in the promise callbacks, and `ignore`
   // drops responses that arrive after the effect was cleaned up (unmount, or
   // React's development-mode double run).
@@ -373,6 +408,8 @@ const Home = () => {
                       updatedDate={note.updatedOn}
                       now={now}
                       content={note.content}
+                      type={note.type}
+                      items={note.items}
                       tags={note.tags}
                       isPinned={note.isPinned}
                       isArchived={note.isArchived}
@@ -383,6 +420,7 @@ const Home = () => {
                       onArchive={() => updateIsArchived(note)}
                       onTagClick={handleTagClick}
                       onOpen={() => setViewNoteId(note._id)}
+                      onToggleItem={(item) => toggleItem(note, item)}
                     />
                   ))}
                 </div>
@@ -452,6 +490,7 @@ const Home = () => {
         onClose={() => setViewNoteId(null)}
         onPin={() => updateIsPinned(viewedNote)}
         onArchive={() => updateIsArchived(viewedNote)}
+        onToggleItem={(item) => toggleItem(viewedNote, item)}
         onEdit={() => {
           setViewNoteId(null);
           handleEdit(viewedNote);

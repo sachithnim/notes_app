@@ -208,6 +208,77 @@ describe("Home: changing a note", () => {
   });
 });
 
+describe("Home: ticking checklist items", () => {
+  const list = () =>
+    note("1", {
+      type: "checklist",
+      content: "",
+      items: [
+        { _id: "a", text: "Milk", done: false },
+        { _id: "b", text: "Eggs", done: false },
+      ],
+    });
+
+  it("ticks an item on the card at once and saves it, without reloading", async () => {
+    fakeApi({ pages: [[list()]] });
+    let reply;
+    vi.mocked(axiosInstance.put).mockReturnValue(
+      new Promise((resolve) => (reply = resolve)),
+    );
+    const user = renderHome();
+    await screen.findByRole("article", { name: "Note 1" });
+
+    await user.click(screen.getByRole("checkbox", { name: "Milk" }));
+
+    // Ticked before the server answers, and the note didn't open.
+    expect(screen.getByRole("checkbox", { name: "Milk" })).toBeChecked();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(axiosInstance.put).toHaveBeenCalledWith("/update-note-item/1/a", {
+      done: true,
+    });
+
+    reply({ data: { note: { updatedOn: "2026-12-01T11:00:00.000Z" } } });
+    expect(await screen.findByText("1/2 done")).toBeInTheDocument();
+    expect(listRequests()).toHaveLength(1);
+  });
+
+  it("unticks the item again and says why when saving fails", async () => {
+    fakeApi({ pages: [[list()]] });
+    vi.mocked(axiosInstance.put).mockRejectedValue({
+      response: { data: { message: "Item not found" } },
+    });
+    const user = renderHome();
+    await screen.findByRole("article", { name: "Note 1" });
+
+    await user.click(screen.getByRole("checkbox", { name: "Eggs" }));
+
+    expect(await screen.findByText("Item not found")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Eggs" })).not.toBeChecked();
+  });
+
+  it("ticks items in the open note too", async () => {
+    fakeApi({ pages: [[list()]] });
+    vi.mocked(axiosInstance.put).mockResolvedValue({
+      data: { note: { updatedOn: "2026-12-01T11:00:00.000Z" } },
+    });
+    const user = renderHome();
+    await screen.findByRole("article", { name: "Note 1" });
+
+    await user.click(
+      within(card("Note 1")).getByRole("button", { name: "Note 1" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Note 1" });
+    await user.click(within(dialog).getByRole("checkbox", { name: "Eggs" }));
+
+    expect(axiosInstance.put).toHaveBeenCalledWith("/update-note-item/1/b", {
+      done: true,
+    });
+    expect(
+      within(dialog).getByRole("checkbox", { name: "Eggs" }),
+    ).toBeChecked();
+  });
+});
+
 describe("Home: search, Load more and the archive", () => {
   it("searches when Enter is pressed and says when nothing matches", async () => {
     fakeApi({
