@@ -10,6 +10,7 @@ const profileRoutes = require('./routes/profile.routes');
 const { notFound, errorHandler } = require('./middleware/error');
 const { createHttpLogger } = require('./middleware/http-logger');
 const { HEADER } = require('./utils/request-id');
+const { createOriginCheck } = require('./middleware/origin-check');
 const shutdownState = require('./utils/shutdown');
 
 const app = express();
@@ -29,6 +30,8 @@ app.use(cookieParser());
 // and only CLIENT_URL may do so.
 // exposedHeaders lets that frontend read the request ID from responses.
 app.use(cors({ origin: config.clientUrl, credentials: true, exposedHeaders: [HEADER] }));
+// After CORS, so preflight requests are answered first.
+app.use(createOriginCheck([config.clientUrl]));
 
 app.get('/', (req, res) => {
   res.json({ data: 'Notes API is running' });
