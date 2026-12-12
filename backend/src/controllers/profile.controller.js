@@ -2,6 +2,7 @@ const User = require('../models/user.model');
 const Note = require('../models/note.model');
 const { checkFullName, checkPasswordLength, isNonEmptyString } = require('../utils/validation');
 const { startSession, endSession } = require('../utils/session');
+const { EVENTS, securityEvent } = require('../utils/security-log');
 
 function badRequest(res, message) {
   return res.status(400).json({ error: true, message });
@@ -51,6 +52,10 @@ async function changePassword(req, res) {
 
   // 400, not 401: the frontend treats any 401 as "your session is over".
   if (!(await user.comparePassword(currentPassword))) {
+    securityEvent(req, EVENTS.passwordCheckFailed, 'Wrong current password', {
+      userId: user.id,
+      action: 'change-password',
+    });
     return badRequest(res, 'Current password is incorrect');
   }
 
@@ -60,6 +65,7 @@ async function changePassword(req, res) {
   user.tokenVersion = (user.tokenVersion ?? 0) + 1;
   await user.save();
   startSession(res, user);
+  securityEvent(req, EVENTS.passwordChanged, 'Password changed', { userId: user.id });
 
   return res.json({ error: false, message: 'Password changed' });
 }
@@ -74,14 +80,22 @@ async function deleteAccount(req, res) {
   if (!user) return undefined;
 
   if (!(await user.comparePassword(password))) {
+    securityEvent(req, EVENTS.passwordCheckFailed, 'Wrong password', {
+      userId: user.id,
+      action: 'delete-account',
+    });
     return badRequest(res, 'Password is incorrect');
   }
 
   // Notes first: if the second step fails, the user still exists and can try
   // again, instead of leaving notes that belong to nobody.
-  await Note.deleteMany({ userId: user._id });
+  const { deletedCount } = await Note.deleteMany({ userId: user._id });
   await user.deleteOne();
   endSession(res);
+  securityEvent(req, EVENTS.accountDeleted, 'Account deleted', {
+    userId: user.id,
+    notesDeleted: deletedCount,
+  });
 
   return res.json({ error: false, message: 'Account deleted' });
 }
@@ -94,6 +108,9 @@ async function logoutEverywhere(req, res) {
   user.tokenVersion = (user.tokenVersion ?? 0) + 1;
   await user.save();
   endSession(res);
+  securityEvent(req, EVENTS.loggedOutEverywhere, 'Logged out on all devices', {
+    userId: user.id,
+  });
 
   return res.json({ error: false, message: 'Logged out on all devices' });
 }

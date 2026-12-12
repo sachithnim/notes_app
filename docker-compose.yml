@@ -29,6 +29,11 @@ services:
       # here. Leave it on (remove this line) anywhere served over HTTPS.
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-20}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    # On "docker compose stop" or "down", Docker sends SIGTERM, waits this
+    # long, then kills. The API needs up to SHUTDOWN_TIMEOUT_MS (8 s) to let
+    # requests finish, so allow more than Docker's default 10 s.
+    stop_grace_period: 15s
     healthcheck:
       # busybox wget is included in the alpine image; no curl needed.
       test: ["CMD", "wget", "-qO-", "http://localhost:5050/health"]

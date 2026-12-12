@@ -32,3 +32,13 @@ describe('security headers', () => {
     expect(res.headers['x-content-type-options']).toBe('nosniff');
   });
 });
+
+describe('request IDs', () => {
+  it('sends an X-Request-Id with every response, errors included', async () => {
+    const ok = await request(app).get('/');
+    const notFound = await request(app).get('/no-such-route');
+
+    expect(ok.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+    expect(notFound.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});

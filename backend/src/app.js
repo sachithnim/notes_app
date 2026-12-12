@@ -8,12 +8,17 @@ const authRoutes = require('./routes/auth.routes');
 const notesRoutes = require('./routes/notes.routes');
 const profileRoutes = require('./routes/profile.routes');
 const { notFound, errorHandler } = require('./middleware/error');
+const { createHttpLogger } = require('./middleware/http-logger');
+const { HEADER } = require('./utils/request-id');
+const shutdownState = require('./utils/shutdown');
 
 const app = express();
 
 // Needed so req.ip (used by the rate limiter) is the client's IP behind a proxy.
 app.set('trust proxy', config.trustProxy);
 
+// First, so every request, even one rejected later, gets an ID and a log line.
+app.use(createHttpLogger());
 app.use(helmet());
 app.use(express.json({ limit: '100kb' }));
 // Fills req.cookies; the login token travels in an httpOnly cookie.
@@ -22,7 +27,8 @@ app.use(cookieParser());
 // proxy), so CORS isn't involved. This is for a frontend on another origin in
 // development: credentials: true lets the browser send the login cookie,
 // and only CLIENT_URL may do so.
-app.use(cors({ origin: config.clientUrl, credentials: true }));
+// exposedHeaders lets that frontend read the request ID from responses.
+app.use(cors({ origin: config.clientUrl, credentials: true, exposedHeaders: [HEADER] }));
 
 app.get('/', (req, res) => {
   res.json({ data: 'Notes API is running' });
@@ -30,12 +36,16 @@ app.get('/', (req, res) => {
 
 // Used by Docker and hosting platforms to check that the API can serve requests.
 // readyState 1 means Mongoose is connected to MongoDB.
+// While shutting down it reports 503 too, so traffic goes elsewhere.
 app.get('/health', (req, res) => {
   const dbUp = mongoose.connection.readyState === 1;
+  const healthy = dbUp && !shutdownState.isShuttingDown();
+  const body = { status: healthy ? 'ok' : 'error', db: dbUp ? 'up' : 'down' };
+  if (shutdownState.isShuttingDown()) body.shuttingDown = true;
   res
-    .status(dbUp ? 200 : 503)
+    .status(healthy ? 200 : 503)
     .set('Cache-Control', 'no-store')
-    .json({ status: dbUp ? 'ok' : 'error', db: dbUp ? 'up' : 'down' });
+    .json(body);
 });
 
 app.use(authRoutes);

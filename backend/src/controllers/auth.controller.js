@@ -6,6 +6,7 @@ const {
   checkFullName,
 } = require('../utils/validation');
 const { startSession, endSession } = require('../utils/session');
+const { EVENTS, securityEvent } = require('../utils/security-log');
 
 function badRequest(res, message) {
   return res.status(400).json({ error: true, message });
@@ -46,6 +47,7 @@ async function createAccount(req, res) {
   // The token goes only into the httpOnly cookie, never into the body, so
   // page JavaScript never sees it.
   startSession(res, user);
+  securityEvent(req, EVENTS.accountCreated, 'Account created', { userId: user.id });
   return res.status(201).json({ error: false, user, message: 'Account created successfully' });
 }
 
@@ -63,10 +65,14 @@ async function login(req, res) {
 
   // Same message for "no such user" and "wrong password" so attackers can't probe emails.
   if (!user || !(await user.comparePassword(password))) {
+    // No email in the log: it would put personal data, and typos of real
+    // passwords pasted into the email field, into the logs.
+    securityEvent(req, EVENTS.loginFailed, 'Login failed', { knownUser: Boolean(user) });
     return res.status(401).json({ error: true, message: 'Invalid email or password' });
   }
 
   startSession(res, user);
+  securityEvent(req, EVENTS.loginSucceeded, 'Logged in', { userId: user.id });
   return res.json({ error: false, user, message: 'Login successful' });
 }
 

@@ -55,6 +55,13 @@ collecting changes.
 - New backend behaviour needs tests in `backend/tests/`
 - New frontend behaviour needs tests next to the component (`Component.test.jsx`)
 
+## Logging in the backend
+
+- In a route handler, log with `req.log` (not `console.log`): it adds the request ID
+- Use `securityEvent()` from `src/utils/security-log.js` for anything about accounts or sessions
+- Never log emails, names, passwords, note contents or search terms; refer to users by ID
+- Tests are silent; set `LOG_LEVEL=info npm test` to see the logs while debugging
+
 ## Reporting security issues
 
 Please don't open a public issue for security problems; contact the maintainer directly.

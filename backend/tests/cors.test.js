@@ -21,4 +21,10 @@ describe('CORS', () => {
 
     expect(res.headers['access-control-allow-origin']).not.toBe('https://evil.example');
   });
+
+  it('lets CLIENT_URL read the request ID', async () => {
+    const res = await request(app).get('/').set('Origin', config.clientUrl);
+
+    expect(res.headers['access-control-expose-headers']).toBe('X-Request-Id');
+  });
 });
