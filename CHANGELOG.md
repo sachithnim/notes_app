@@ -5,6 +5,18 @@ All notable changes to this project. From v1.3.0 on, entries are written by
 [Conventional Commits](https://www.conventionalcommits.org) on `main`.
 The project follows [Semantic Versioning](https://semver.org).
 
+## [1.5.0](https://github.com/sachithnim/notes_app/compare/v1.4.0...v1.5.0) (2026-12-12)
+
+
+### Features
+
+* checklist notes ([4f23037](https://github.com/sachithnim/notes_app/commit/4f23037e9352628a3ad30c0ff229ebeb72462da1))
+
+
+### Bug Fixes
+
+* **security:** resolve the open CodeQL alerts ([3616dba](https://github.com/sachithnim/notes_app/commit/3616dba4dcefd5128e9ebb272ed729d5c240086f))
+
 ## [1.4.0](https://github.com/sachithnim/notes_app/compare/v1.3.0...v1.4.0) (2026-12-12)
 
 
