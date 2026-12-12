@@ -36,7 +36,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md) and the [GitHub Relea
 - Toast notifications, empty states, loading skeletons, responsive layout
 - A recovery screen instead of a blank page if something crashes, and a "new version available" prompt after a deploy
 - Each page's code loads only when it's opened
-- Security: helmet headers, rate-limited auth routes, per-user data isolation
+- Security: httpOnly cookie, rate-limited auth routes, per-user data isolation, cross-site request blocking, a Content-Security-Policy, CodeQL scanning and dependency audits in CI ([SECURITY.md](SECURITY.md))
 - Production-ready API: JSON logs with request IDs, security event logs, graceful shutdown
 
 ## Project structure
@@ -188,6 +188,20 @@ On `SIGTERM` (sent on every stop and deploy) the API stops taking new
 connections, lets requests finish (up to `SHUTDOWN_TIMEOUT_MS`), closes
 MongoDB and exits. `/health` answers 503 meanwhile, so traffic goes elsewhere.
 Crashes are logged as `fatal` and shut down the same way, with exit code 1.
+
+## Security
+
+| Layer | What protects it |
+| --- | --- |
+| Login | Passwords hashed with bcrypt; the JWT lives in an httpOnly, SameSite=Lax cookie that page scripts can't read; auth routes are rate-limited |
+| Sessions | Changing the password or "Log out on all devices" ends every other session (a version number in the token) |
+| Cross-site requests | Requests that change data are refused (403) when the browser says they came from another site |
+| Pages | nginx sends a Content-Security-Policy (only the site's own scripts run), plus nosniff, frame and referrer headers |
+| API | helmet headers, a 100 kB body limit, every note query limited to its owner |
+| Code | CodeQL scans every PR and runs weekly; `npm audit` fails CI on high or critical advisories; Dependabot opens update PRs |
+| Logs | No passwords, cookies, emails or search terms; security events name users by ID |
+
+Found a vulnerability? Please report it privately; see [SECURITY.md](SECURITY.md).
 
 ## API
 
