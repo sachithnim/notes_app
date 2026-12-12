@@ -142,16 +142,23 @@ async function addNote(req, res) {
 }
 
 async function editNote(req, res) {
-  const { title, content, tags, isPinned, color } = req.body || {};
+  const { title, content, tags, isPinned, color, type, items } = req.body || {};
   const updates = {};
 
   if (title !== undefined) {
     if (!isNonEmptyString(title)) return badRequest(res, 'Title cannot be empty');
     updates.title = title;
   }
-  if (content !== undefined) {
+  if (type !== undefined) updates.type = type; // checked by the schema's enum
+  // Converting to a checklist may send empty content; the model clears it anyway.
+  if (content !== undefined && type !== 'checklist') {
     if (!isNonEmptyString(content)) return badRequest(res, 'Content cannot be empty');
     updates.content = content;
+  }
+  if (items !== undefined) {
+    const cleanItems = normalizeItems(items);
+    if (!cleanItems) return badRequest(res, ITEMS_SHAPE_ERROR);
+    updates.items = cleanItems;
   }
   if (tags !== undefined) {
     const cleanTags = normalizeTags(tags);

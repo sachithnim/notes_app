@@ -79,3 +79,65 @@ describe('adding a checklist', () => {
     expect(res.body.note).toMatchObject({ type: 'text', content: 'Write it down', items: [] });
   });
 });
+
+describe('editing a checklist', () => {
+  const edit = (id, body) =>
+    request(app).put(`/edit-note/${id}`).set('Cookie', cookie).send(body);
+
+  it('replaces the items, keeping the ids of the ones that stay', async () => {
+    const { note } = (await addChecklist([{ text: 'Milk' }, { text: 'Eggs' }])).body;
+    const [milk] = note.items;
+
+    const res = await edit(note._id, {
+      items: [{ ...milk, done: true }, { text: 'Bread' }],
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.note.items).toEqual([
+      { _id: milk._id, text: 'Milk', done: true },
+      { _id: expect.any(String), text: 'Bread', done: false },
+    ]);
+  });
+
+  it('turns a text note into a checklist', async () => {
+    const text = await request(app)
+      .post('/add-note')
+      .set('Cookie', cookie)
+      .send({ title: 'List', content: 'Milk\nEggs' });
+
+    const res = await edit(text.body.note._id, {
+      type: 'checklist',
+      content: '',
+      items: [{ text: 'Milk' }, { text: 'Eggs' }],
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.note).toMatchObject({ type: 'checklist', content: '' });
+    expect(res.body.note.items).toHaveLength(2);
+  });
+
+  it('turns a checklist into a text note', async () => {
+    const { note } = (await addChecklist([{ text: 'Milk' }])).body;
+
+    const res = await edit(note._id, { type: 'text', content: 'Milk' });
+
+    expect(res.body.note).toMatchObject({ type: 'text', content: 'Milk', items: [] });
+  });
+
+  it('refuses to leave a checklist without items, or a text note without content', async () => {
+    const { note } = (await addChecklist([{ text: 'Milk' }])).body;
+
+    expect((await edit(note._id, { items: [] })).body.message).toBe(
+      'A checklist needs at least one item'
+    );
+    expect((await edit(note._id, { type: 'text' })).body.message).toBe('Content is required');
+  });
+
+  it('rejects items of the wrong shape', async () => {
+    const { note } = (await addChecklist([{ text: 'Milk' }])).body;
+    const res = await edit(note._id, { items: [{ text: 'Milk', _id: 'not-an-id' }] });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('items must be a list of { text, done } objects');
+  });
+});
