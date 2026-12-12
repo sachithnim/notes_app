@@ -81,6 +81,32 @@ describe("SignUp", () => {
     expect(isLoggedIn()).toBe(true);
   });
 
+  it("ignores spaces around the name and email", async () => {
+    vi.mocked(axiosInstance.post).mockResolvedValue({ data: {} });
+    const user = renderSignUp();
+    await fillIn(user, {
+      ...valid,
+      name: "  Jane Doe ",
+      email: "jane@example.com ",
+    });
+
+    expect(axiosInstance.post).toHaveBeenCalledWith("/create-account", {
+      fullName: "Jane Doe",
+      email: "jane@example.com",
+      password: "secret123",
+    });
+  });
+
+  it("does not accept a name of only spaces", async () => {
+    const user = renderSignUp();
+    await fillIn(user, { ...valid, name: "   " });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Please enter your name.",
+    );
+    expect(axiosInstance.post).not.toHaveBeenCalled();
+  });
+
   it("shows the server's message, such as a taken email", async () => {
     vi.mocked(axiosInstance.post).mockRejectedValue({
       response: { data: { message: "User already exists" } },
