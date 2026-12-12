@@ -36,7 +36,11 @@ jobs:
           key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('backend/package-lock.json') }}
       - run: npm ci
       - run: npm run lint
-      - run: npm test -- --ci
+      # Fails if coverage falls below the minimums in package.json.
+      - run: npm run test:coverage -- --ci
+      - name: Show coverage in the run summary
+        if: always() && hashFiles('backend/coverage/coverage-summary.json') != ''
+        run: node ../.github/scripts/coverage-summary.mjs Backend coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
 
   frontend:
     name: Frontend (lint + test + build)
@@ -54,7 +58,11 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
-      - run: npm test
+      # Fails if coverage falls below the minimums in vite.config.js.
+      - run: npm run test:coverage
+      - name: Show coverage in the run summary
+        if: always() && hashFiles('frontend/coverage/coverage-summary.json') != ''
+        run: node ../.github/scripts/coverage-summary.mjs Frontend coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
       - run: npm run build
 
   docker:

@@ -34,6 +34,8 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md) and the [GitHub Relea
 - Works on phones down to 360 px wide, with 44 px tap targets on touch screens
 - Light, dark or System theme, remembered between visits
 - Toast notifications, empty states, loading skeletons, responsive layout
+- A recovery screen instead of a blank page if something crashes, and a "new version available" prompt after a deploy
+- Each page's code loads only when it's opened
 - Security: helmet headers, rate-limited auth routes, per-user data isolation
 - Production-ready API: JSON logs with request IDs, security event logs, graceful shutdown
 
@@ -131,9 +133,11 @@ npm run dev                  # http://localhost:5173
 | ---------- | ---------------------- | --------------------------------- |
 | `backend`  | `npm run dev`          | API with auto-reload (nodemon)    |
 | `backend`  | `npm test`             | Run the API tests                 |
+| `backend`  | `npm run test:coverage` | Tests plus a coverage report (`coverage/lcov-report/index.html`) |
 | `backend`  | `npm run lint`         | ESLint                            |
 | `frontend` | `npm run dev`          | Vite dev server                   |
 | `frontend` | `npm test`             | Run the component tests (Vitest)  |
+| `frontend` | `npm run test:coverage` | Tests plus a coverage report      |
 | `frontend` | `npm run build`        | Production build to `dist/`       |
 | `frontend` | `npm run lint`         | ESLint                            |
 | `frontend` | `npm run format`       | Format with Prettier              |

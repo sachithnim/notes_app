@@ -10,7 +10,8 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:coverage": "npm test -- --coverage"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -42,6 +43,23 @@
     "testEnvironment": "node",
     "setupFiles": [
       "<rootDir>/tests/setup-env.js"
-    ]
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.js",
+      "!src/server.js"
+    ],
+    "coverageReporters": [
+      "text-summary",
+      "json-summary",
+      "lcov"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 90,
+        "branches": 75,
+        "functions": 95,
+        "lines": 90
+      }
+    }
   }
 }

@@ -28,6 +28,16 @@ export default defineConfig(({ mode }) => {
       setupFiles: ["./src/test/setup.js"],
       // Tests check behaviour, not styles, so skip processing CSS.
       css: false,
+      // npm run test:coverage. Only the app's own code counts, not tests,
+      // test helpers or the entry file that mounts React.
+      coverage: {
+        provider: "v8",
+        include: ["src/**/*.{js,jsx}"],
+        exclude: ["src/**/*.test.{js,jsx}", "src/test/**", "src/main.jsx"],
+        reporter: ["text-summary", "json-summary", "lcov"],
+        // A few points under today's numbers: new code needs tests to keep them.
+        thresholds: { statements: 85, branches: 85, functions: 80, lines: 85 },
+      },
     },
   };
 });
