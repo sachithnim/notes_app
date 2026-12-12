@@ -131,6 +131,26 @@ jobs:
         working-directory: .
         run: docker compose logs api web
 
+  audit:
+    name: Dependencies (npm audit, ${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      # Report every project, not just the first that fails.
+      fail-fast: false
+      matrix:
+        project: [root, backend, frontend, e2e]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      # Checks package-lock.json against GitHub's advisory database; no
+      # install needed. High and critical fail the build; moderate ones
+      # arrive as Dependabot PRs instead of blocking unrelated work.
+      - name: npm audit
+        working-directory: ${{ matrix.project == 'root' && '.' || matrix.project }}
+        run: npm audit --audit-level=high
+
   commits:
     name: Commit messages (Conventional Commits)
     # Only pull requests have a range of new commits to check.
