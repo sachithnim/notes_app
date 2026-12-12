@@ -86,6 +86,7 @@ jobs:
       ACCESS_TOKEN_SECRET: ci-only-not-a-real-secret
       # Every test signs up its own user, all from this one machine.
       AUTH_RATE_LIMIT: 1000
+      API_RATE_LIMIT: 100000
     defaults:
       run:
         working-directory: e2e

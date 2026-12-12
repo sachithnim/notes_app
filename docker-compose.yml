@@ -29,6 +29,7 @@ services:
       # here. Leave it on (remove this line) anywhere served over HTTPS.
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-20}
+      API_RATE_LIMIT: ${API_RATE_LIMIT:-1000}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     # On "docker compose stop" or "down", Docker sends SIGTERM, waits this
     # long, then kills. The API needs up to SHUTDOWN_TIMEOUT_MS (8 s) to let
