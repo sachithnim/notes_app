@@ -35,6 +35,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md) and the [GitHub Relea
 - Light, dark or System theme, remembered between visits
 - Toast notifications, empty states, loading skeletons, responsive layout
 - Security: helmet headers, rate-limited auth routes, per-user data isolation
+- Production-ready API: JSON logs with request IDs, security event logs, graceful shutdown
 
 ## Project structure
 
@@ -159,6 +160,30 @@ To test another running copy, such as the Vite dev server, set `E2E_BASE_URL`
 `AUTH_RATE_LIMIT`, because the tests sign up more users than the default
 limit allows. In CI the tests run on every pull request; when one fails, the
 report and a trace (step-by-step DOM snapshots) are attached to the run.
+
+## Logs and shutdown
+
+The API writes one JSON object per log line ([pino](https://getpino.io)), so a
+hosting log viewer can search and filter them. With `npm run dev` in a terminal
+they are printed in colour instead.
+
+- Every request gets an ID, sent back in the `X-Request-Id` header. A 500
+  response includes it as `requestId`, so a bug report can be matched to the
+  log line with the full error. Behind nginx, nginx's own ID is used.
+- Request logs have the method, path, status and time. They leave out query
+  strings (search terms), headers (the login cookie) and `/health` checks.
+- Security events have an `event` field (`auth.login`, `auth.login_failed`,
+  `auth.password_changed`, `account.deleted`, ...) and name users by ID only.
+
+```bash
+docker compose logs -f api                      # follow the logs
+docker compose logs api | grep auth.login_failed  # find failed logins
+```
+
+On `SIGTERM` (sent on every stop and deploy) the API stops taking new
+connections, lets requests finish (up to `SHUTDOWN_TIMEOUT_MS`), closes
+MongoDB and exits. `/health` answers 503 meanwhile, so traffic goes elsewhere.
+Crashes are logged as `fatal` and shut down the same way, with exit code 1.
 
 ## API
 
