@@ -264,3 +264,116 @@ paths:
                   user: { $ref: "#/components/schemas/User" }
                   message: { type: string }
         "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /me:
+    patch:
+      tags: [Profile]
+      summary: Change your name
+      operationId: updateProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName]
+              properties:
+                fullName: { type: string, maxLength: 100, examples: ["Jane Smith"] }
+      responses:
+        "200":
+          description: Name changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, user, message]
+                properties:
+                  error: { type: boolean, const: false }
+                  user: { $ref: "#/components/schemas/User" }
+                  message: { type: string, examples: ["Name updated"] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    delete:
+      tags: [Profile]
+      summary: Delete your account
+      description: Deletes the account and all its notes, then clears the cookie. Can't be undone.
+      operationId: deleteAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, description: The current password, to confirm. }
+      responses:
+        "200":
+          description: Account and notes deleted.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+              example: { error: false, message: "Account deleted" }
+        "400":
+          description: Missing or wrong password (400, not 401, so the app doesn't log you out).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: true, message: "Password is incorrect" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /me/password:
+    put:
+      tags: [Profile]
+      summary: Change your password
+      description: |
+        Ends every other session (other devices are logged out) and gives this
+        browser a new cookie, so it stays logged in.
+      operationId: changePassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword:
+                  type: string
+                  minLength: 6
+                  description: Different from the current one; 6 characters or more.
+      responses:
+        "200":
+          description: Password changed.
+          headers:
+            Set-Cookie:
+              description: A new `token` cookie for this browser.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+              example: { error: false, message: "Password changed" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /logout-all:
+    post:
+      tags: [Profile]
+      summary: Log out on all devices
+      description: Ends every session of this user, including this one.
+      operationId: logoutEverywhere
+      responses:
+        "200":
+          description: Every session ended.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+              example: { error: false, message: "Logged out on all devices" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
