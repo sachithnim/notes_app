@@ -10,8 +10,9 @@ import {
 import { formatDate } from "../../utils/helper";
 import { formatDateTime, isEdited, timeAgo } from "../../utils/time";
 import { getNoteColor } from "../../utils/colors";
+import ChecklistItems from "../ChecklistItems/ChecklistItems";
 
-// Read-only view of one note, opened by clicking a note card.
+// View of one note, opened by clicking a note card.
 const ViewNote = ({
   note,
   now,
@@ -21,6 +22,7 @@ const ViewNote = ({
   onPin,
   onArchive,
   onTagClick,
+  onToggleItem,
 }) => (
   <Modal
     isOpen={Boolean(note)}
@@ -75,9 +77,16 @@ const ViewNote = ({
           </button>
         </header>
 
-        <p className="text-sm text-slate-800 dark:text-slate-200 mt-5 whitespace-pre-wrap break-words">
-          {note.content}
-        </p>
+        {note.type === "checklist" ? (
+          // The whole list; ticking is the one change made here.
+          <div className="mt-5">
+            <ChecklistItems items={note.items} onToggle={onToggleItem} />
+          </div>
+        ) : (
+          <p className="text-sm text-slate-800 dark:text-slate-200 mt-5 whitespace-pre-wrap break-words">
+            {note.content}
+          </p>
+        )}
 
         {note.tags.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-5">
