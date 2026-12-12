@@ -275,7 +275,7 @@ async function searchNotes(req, res) {
     {
       userId: req.user.userId,
       ...archiveFilter(archived),
-      $or: [{ title: pattern }, { content: pattern }, { tags: pattern }],
+      $or: [{ title: pattern }, { content: pattern }, { tags: pattern }, { 'items.text': pattern }],
     },
     sort,
     pagination

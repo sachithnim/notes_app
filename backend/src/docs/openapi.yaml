@@ -677,7 +677,7 @@ paths:
     get:
       tags: [Notes]
       summary: Search notes
-      description: Matches the text in titles, contents and tags, ignoring case.
+      description: Matches the text in titles, contents, checklist items and tags, ignoring case.
       operationId: searchNotes
       parameters:
         - name: query

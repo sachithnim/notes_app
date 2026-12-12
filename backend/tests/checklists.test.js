@@ -210,3 +210,17 @@ describe('ticking an item', () => {
     expect(res.body.message).toBe('Note not found');
   });
 });
+
+describe('searching checklists', () => {
+  it('finds a checklist by the text of one of its items', async () => {
+    await addChecklist([{ text: 'Oat milk' }, { text: 'Eggs' }]);
+    await addChecklist([{ text: 'Paint' }], { title: 'Hardware' });
+
+    const res = await request(app)
+      .get('/search-notes')
+      .set('Cookie', cookie)
+      .query({ query: 'oat' });
+
+    expect(res.body.notes.map((note) => note.title)).toEqual(['Groceries']);
+  });
+});
