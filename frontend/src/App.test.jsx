@@ -51,6 +51,21 @@ describe("App routes", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the recovery screen when a page crashes", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    markLoggedIn();
+    // The dashboard expects an array of notes; a broken response crashes it.
+    vi.mocked(axiosInstance.get).mockResolvedValue({
+      data: { user: null, notes: "not-an-array", total: 1, hasMore: false },
+    });
+    renderAt("/dashboard");
+
+    expect(
+      await screen.findByRole("heading", { name: "Something went wrong" }),
+    ).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
   it("shows a 404 page for an unknown address", async () => {
     renderAt("/no-such-page");
     expect(
