@@ -42,3 +42,13 @@ describe('request IDs', () => {
     expect(notFound.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
   });
 });
+
+describe('caching', () => {
+  it('tells browsers and proxies not to store API responses', async () => {
+    const ok = await request(app).get('/');
+    const unauthorised = await request(app).get('/get-all-notes');
+
+    expect(ok.headers['cache-control']).toBe('no-store');
+    expect(unauthorised.headers['cache-control']).toBe('no-store');
+  });
+});

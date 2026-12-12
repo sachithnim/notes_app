@@ -27,4 +27,21 @@ describe('CORS', () => {
 
     expect(res.headers['access-control-expose-headers']).toBe('X-Request-Id');
   });
+
+  it('blocks a login attempt sent from another website', async () => {
+    const res = await request(app)
+      .post('/login')
+      .set('Origin', 'https://evil.example')
+      .send({ email: 'jane@example.com', password: 'secret123' });
+
+    expect(res.status).toBe(403);
+  });
+
+  it('lets CLIENT_URL send requests that change data', async () => {
+    const res = await request(app)
+      .post('/logout')
+      .set('Origin', config.clientUrl);
+
+    expect(res.status).toBe(200);
+  });
 });

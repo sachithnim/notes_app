@@ -1,0 +1,51 @@
+name: CodeQL
+
+# GitHub's code scanner: reads the source for security bugs (injection,
+# open redirects, leaked secrets...) and lists what it finds under
+# Security > Code scanning, and on the pull request that adds them.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Weekly as well, because CodeQL's queries improve over time.
+  schedule:
+    - cron: "23 4 * * 1" # Mondays 04:23 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # Needed to upload the results to the Security tab.
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # javascript-typescript: the backend, frontend and tests.
+        # actions: the workflow files themselves (e.g. untrusted input in run:).
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          # Also run the extended security queries, not only the defaults.
+          queries: security-extended
+          config: |
+            paths-ignore:
+              - "**/node_modules"
+              - "**/dist"
+              - "**/coverage"
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"

@@ -10,6 +10,8 @@ const profileRoutes = require('./routes/profile.routes');
 const { notFound, errorHandler } = require('./middleware/error');
 const { createHttpLogger } = require('./middleware/http-logger');
 const { HEADER } = require('./utils/request-id');
+const { createOriginCheck } = require('./middleware/origin-check');
+const { apiLimiter } = require('./middleware/rate-limit');
 const shutdownState = require('./utils/shutdown');
 
 const app = express();
@@ -29,6 +31,15 @@ app.use(cookieParser());
 // and only CLIENT_URL may do so.
 // exposedHeaders lets that frontend read the request ID from responses.
 app.use(cors({ origin: config.clientUrl, credentials: true, exposedHeaders: [HEADER] }));
+// After CORS, so preflight requests are answered first.
+app.use(createOriginCheck([config.clientUrl]));
+// API responses hold private data (notes, the user's name and email).
+// no-store: no browser cache or proxy keeps a copy, so pressing Back after
+// logging out on a shared computer doesn't show the notes again.
+app.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 app.get('/', (req, res) => {
   res.json({ data: 'Notes API is running' });
@@ -47,6 +58,9 @@ app.get('/health', (req, res) => {
     .set('Cache-Control', 'no-store')
     .json(body);
 });
+
+// After /health, so Docker's and the host's health checks are never limited.
+app.use(apiLimiter);
 
 app.use(authRoutes);
 app.use(notesRoutes);
