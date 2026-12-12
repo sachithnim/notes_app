@@ -32,6 +32,13 @@ app.use(cookieParser());
 app.use(cors({ origin: config.clientUrl, credentials: true, exposedHeaders: [HEADER] }));
 // After CORS, so preflight requests are answered first.
 app.use(createOriginCheck([config.clientUrl]));
+// API responses hold private data (notes, the user's name and email).
+// no-store: no browser cache or proxy keeps a copy, so pressing Back after
+// logging out on a shared computer doesn't show the notes again.
+app.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 app.get('/', (req, res) => {
   res.json({ data: 'Notes API is running' });
