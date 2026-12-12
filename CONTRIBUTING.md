@@ -65,6 +65,14 @@ bypass ("Merge without waiting for requirements to be met").
 - New frontend behaviour needs tests next to the component (`Component.test.jsx`)
 - CI fails if test coverage drops below the minimums (backend: `jest.coverageThreshold` in `package.json`; frontend: `test.coverage.thresholds` in `vite.config.js`). Run `npm run test:coverage` to check; each CI run shows the numbers on its summary page
 
+## API changes
+
+The API is described in [`backend/src/docs/openapi.yaml`](backend/src/docs/openapi.yaml)
+(served at `/docs`). When you add or change a route, update it in the same PR:
+
+- `tests/openapi.test.js` fails if a route is missing from the spec, or the spec lists one that doesn't exist
+- `tests/openapi-contract.test.js` fails if a real response doesn't match the documented schema; add a request there for a new route
+
 ## Logging in the backend
 
 - In a route handler, log with `req.log` (not `console.log`): it adds the request ID

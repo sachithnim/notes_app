@@ -38,6 +38,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md) and the [GitHub Relea
 - Each page's code loads only when it's opened
 - Security: httpOnly cookie, rate-limited auth routes, per-user data isolation, cross-site request blocking, a Content-Security-Policy, CodeQL scanning and dependency audits in CI ([SECURITY.md](SECURITY.md))
 - Production-ready API: JSON logs with request IDs, security event logs, graceful shutdown
+- Interactive API docs (OpenAPI 3.1 + Swagger UI), checked against the real API by contract tests
 
 ## Project structure
 
@@ -205,6 +206,14 @@ Crashes are logged as `fatal` and shut down the same way, with exit code 1.
 Found a vulnerability? Please report it privately; see [SECURITY.md](SECURITY.md).
 
 ## API
+
+**Interactive docs:** http://localhost:3000/api/docs with Docker, or
+http://localhost:8000/docs with `npm run dev`. Every route with its parameters,
+request bodies and answers, and a **Try it out** button that sends real
+requests (log in with `POST /login` first). The OpenAPI 3.1 spec itself is at
+`/openapi.json` (source: [`backend/src/docs/openapi.yaml`](backend/src/docs/openapi.yaml)),
+for client generators or Postman. Tests check that it lists every route and
+that real responses match it.
 
 Sign-up and login set an httpOnly `token` cookie; every other route except `/logout` and `/health` needs it. Send requests with credentials (`withCredentials` in Axios, `credentials: "include"` in fetch), or through the same origin as the app (`/api`).
 
