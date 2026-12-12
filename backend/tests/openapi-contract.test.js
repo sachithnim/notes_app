@@ -98,6 +98,37 @@ describe('responses match the OpenAPI spec', () => {
     );
   });
 
+  it('checklist routes', async () => {
+    const { cookie } = await signUp();
+    const auth = (req) => req.set('Cookie', cookie);
+
+    const added = await auth(request(app).post('/add-note')).send({
+      title: 'Groceries',
+      type: 'checklist',
+      items: [{ text: 'Milk' }, { text: 'Eggs', done: true }],
+    });
+    expectToMatch(added, 'post', '/add-note');
+    const { _id: id, items } = added.body.note;
+
+    expectToMatch(
+      await auth(request(app).put(`/update-note-item/${id}/${items[0]._id}`)).send({ done: true }),
+      'put',
+      '/update-note-item/{noteId}/{itemId}'
+    );
+    expectToMatch(
+      await auth(request(app).put(`/update-note-item/${id}/0123456789abcdef01234567`)).send({
+        done: true,
+      }),
+      'put',
+      '/update-note-item/{noteId}/{itemId}'
+    ); // 404
+    expectToMatch(
+      await auth(request(app).put(`/edit-note/${id}`)).send({ type: 'text', content: 'Milk' }),
+      'put',
+      '/edit-note/{noteId}'
+    );
+  });
+
   it('profile routes', async () => {
     const { cookie } = await signUp();
     const auth = (req) => req.set('Cookie', cookie);
