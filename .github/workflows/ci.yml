@@ -72,7 +72,8 @@ jobs:
     runs-on: ubuntu-latest
     # Only worth starting the whole app once the faster checks pass.
     needs: [backend, frontend]
-    timeout-minutes: 20
+    # About 3 minutes normally; 15 leaves room without waiting long on a hang.
+    timeout-minutes: 15
     env:
       ACCESS_TOKEN_SECRET: ci-only-not-a-real-secret
       # Every test signs up its own user, all from this one machine.
@@ -92,7 +93,21 @@ jobs:
           cache: npm
           cache-dependency-path: e2e/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # The browser download (~170 MB) is the same until Playwright's version
+      # changes, and that version is pinned in the lock file. On a cache hit
+      # the install step below finds the browser and downloads nothing.
+      - name: Cache the Playwright browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
+      # GitHub's Ubuntu runners already have Google Chrome, and with it the
+      # system libraries Chromium needs. Skipping --with-deps avoids apt and
+      # Ubuntu's mirrors, which once took 17 minutes. A missing library would
+      # fail the tests quickly instead of hanging here.
+      - name: Install the Chromium browser
+        run: npx playwright install chromium
+        timeout-minutes: 5
       - run: npx playwright test
       - name: Upload the report and traces
         if: failure()
