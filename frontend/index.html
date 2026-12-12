@@ -19,24 +19,9 @@
       media="(prefers-color-scheme: dark)"
     />
     <title>Notes</title>
-    <!-- Apply the saved theme before the page is drawn, so dark mode doesn't
-         flash white first. Mirrors src/utils/theme.js. -->
-    <script>
-      (() => {
-        let theme = "system";
-        try {
-          theme = localStorage.getItem("notes.theme") || "system";
-        } catch {
-          // storage blocked: follow the system
-        }
-        const dark =
-          theme === "dark" ||
-          (theme === "system" &&
-            matchMedia("(prefers-color-scheme: dark)").matches);
-        document.documentElement.classList.toggle("dark", dark);
-        document.documentElement.style.colorScheme = dark ? "dark" : "light";
-      })();
-    </script>
+    <!-- Applies the saved theme before the page is drawn (no white flash).
+         A classic, render-blocking script on purpose: it must run first. -->
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

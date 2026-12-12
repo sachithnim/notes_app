@@ -30,6 +30,10 @@ Thanks for helping improve Notes App! This project uses the **GitHub flow**.
    ```
 5. **Push and open a pull request.** Fill in the template and write `Closes #<issue>` so the issue closes on merge.
 6. **CI must pass** and review comments must be resolved before merging.
+   A ruleset on `main` ("Protect main", under Settings → Rules) enforces this:
+   every change goes through a pull request, the CI, audit and CodeQL checks
+   must pass, and `main` can't be force-pushed or deleted. Pushing straight
+   to `main` is refused.
 7. **Keep your branch up to date** with `git pull --rebase origin main` (or "Update branch" on GitHub).
 8. **Merge with "Create a merge commit"**, not "Squash and merge". That keeps
    every commit on `main`, so release-please sees each `feat` and `fix`.
@@ -48,6 +52,11 @@ Releases are automated with [release-please](https://github.com/googleapis/relea
 Nothing else to do by hand. To release later, leave the release PR open: it keeps
 collecting changes.
 
+
+The release pull request has no CI checks: GitHub doesn't start workflows
+for pull requests that a workflow opened with its built-in token. It only
+changes version numbers and the changelog, so merge it with the owner's
+bypass ("Merge without waiting for requirements to be met").
 ## Code style
 
 - Prettier formats the frontend: run `npm run format`
@@ -73,4 +82,4 @@ The API is described in [`backend/src/docs/openapi.yaml`](backend/src/docs/opena
 
 ## Reporting security issues
 
-Please don't open a public issue for security problems; contact the maintainer directly.
+Please don't open a public issue for security problems. See [SECURITY.md](SECURITY.md) for how to report one privately.

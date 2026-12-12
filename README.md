@@ -36,7 +36,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md) and the [GitHub Relea
 - Toast notifications, empty states, loading skeletons, responsive layout
 - A recovery screen instead of a blank page if something crashes, and a "new version available" prompt after a deploy
 - Each page's code loads only when it's opened
-- Security: helmet headers, rate-limited auth routes, per-user data isolation
+- Security: httpOnly cookie, rate-limited auth routes, per-user data isolation, cross-site request blocking, a Content-Security-Policy, CodeQL scanning and dependency audits in CI ([SECURITY.md](SECURITY.md))
 - Production-ready API: JSON logs with request IDs, security event logs, graceful shutdown
 - Interactive API docs (OpenAPI 3.1 + Swagger UI), checked against the real API by contract tests
 
@@ -114,6 +114,7 @@ npm run dev               # http://localhost:8000
 | `TRUST_PROXY`         | no       | Set to `1` behind a hosting proxy             |
 | `COOKIE_SECURE`       | no       | HTTPS-only login cookie; default `true` when `NODE_ENV=production` |
 | `AUTH_RATE_LIMIT`     | no       | Login/sign-up attempts per IP per 15 min, default `20` (raise only for tests) |
+| `API_RATE_LIMIT`      | no       | All requests per IP per 15 min, default `1000` (raise only for tests) |
 | `LOG_LEVEL`           | no       | `error`, `warn`, `info` (default), `debug` or `silent` |
 | `SHUTDOWN_TIMEOUT_MS` | no       | On stop or deploy, how long requests get to finish, default `8000` |
 | `KEEP_ALIVE_TIMEOUT_MS` | no     | Idle connection timeout, default `65000` (keep above the proxy's) |
@@ -153,7 +154,7 @@ sorting, Load more, keyboard shortcuts, the theme and the profile page, plus a
 360 px touch-screen phone. Every test signs up its own user.
 
 ```bash
-AUTH_RATE_LIMIT=1000 docker compose up --build --detach --wait   # start the app
+AUTH_RATE_LIMIT=1000 API_RATE_LIMIT=100000 docker compose up --build --detach --wait   # start the app
 cd e2e
 npm install
 npx playwright install chromium   # once: downloads the browser
@@ -161,8 +162,8 @@ npm test                          # against http://localhost:3000
 ```
 
 To test another running copy, such as the Vite dev server, set `E2E_BASE_URL`
-(for example `E2E_BASE_URL=http://localhost:5173 npm test`). The API needs a raised
-`AUTH_RATE_LIMIT`, because the tests sign up more users than the default
+(for example `E2E_BASE_URL=http://localhost:5173 npm test`). The API needs raised
+`AUTH_RATE_LIMIT` and `API_RATE_LIMIT` values, because the tests sign up more users than the default
 limit allows. In CI the tests run on every pull request; when one fails, the
 report and a trace (step-by-step DOM snapshots) are attached to the run.
 
@@ -189,6 +190,20 @@ On `SIGTERM` (sent on every stop and deploy) the API stops taking new
 connections, lets requests finish (up to `SHUTDOWN_TIMEOUT_MS`), closes
 MongoDB and exits. `/health` answers 503 meanwhile, so traffic goes elsewhere.
 Crashes are logged as `fatal` and shut down the same way, with exit code 1.
+
+## Security
+
+| Layer | What protects it |
+| --- | --- |
+| Login | Passwords hashed with bcrypt; the JWT lives in an httpOnly, SameSite=Lax cookie that page scripts can't read; auth routes are rate-limited |
+| Sessions | Changing the password or "Log out on all devices" ends every other session (a version number in the token) |
+| Cross-site requests | Requests that change data are refused (403) when the browser says they came from another site |
+| Pages | nginx sends a Content-Security-Policy (only the site's own scripts run), plus nosniff, frame and referrer headers |
+| API | helmet headers, `Cache-Control: no-store`, a rate limit on every route, a 100 kB body limit, every note query limited to its owner |
+| Code | CodeQL scans every PR and runs weekly; `npm audit` fails CI on high or critical advisories; Dependabot opens update PRs |
+| Logs | No passwords, cookies, emails or search terms; security events name users by ID |
+
+Found a vulnerability? Please report it privately; see [SECURITY.md](SECURITY.md).
 
 ## API
 

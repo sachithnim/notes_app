@@ -26,6 +26,10 @@ module.exports = {
   // Login/sign-up/password attempts allowed per IP every 15 minutes.
   // End-to-end tests sign up many users from one IP and raise it.
   authRateLimit: Number(process.env.AUTH_RATE_LIMIT) || 20,
+  // All requests allowed per IP every 15 minutes, on every route except
+  // /health. Generous for one person (search-as-you-type included); it is
+  // there to stop a script flooding the API.
+  apiRateLimit: Number(process.env.API_RATE_LIMIT) || 1000,
   // Secure cookies are only sent over HTTPS. On by default in production;
   // set COOKIE_SECURE=false to run the production build over plain http
   // (e.g. docker compose on localhost).
