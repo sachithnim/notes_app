@@ -2,7 +2,7 @@ import { useState } from "react";
 import Navbar from "../../components/Navbar/Navbar";
 import { Link, useNavigate } from "react-router-dom";
 import PasswordInput from "../../components/Input/PasswordInput";
-import { validateEmail } from "../../utils/helper";
+import { MAX_EMAIL_LENGTH, validateEmail } from "../../utils/helper";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 import { markLoggedIn } from "../../utils/auth";
 
@@ -57,6 +57,7 @@ const Login = () => {
               placeholder="Email"
               aria-label="Email"
               autoComplete="email"
+              maxLength={MAX_EMAIL_LENGTH}
               className="input-box"
               value={email}
               onChange={(e) => setEmail(e.target.value)}

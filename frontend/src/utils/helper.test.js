@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { addTag, formatDate, getInitials, validateEmail } from "./helper";
+import {
+  MAX_EMAIL_LENGTH,
+  addTag,
+  formatDate,
+  getInitials,
+  validateEmail,
+} from "./helper";
 
 describe("validateEmail", () => {
+  it("accepts up to 254 characters, like the API", () => {
+    const longest = `${"a".repeat(MAX_EMAIL_LENGTH - 12)}@example.com`;
+    expect(validateEmail(longest)).toBe(true);
+    expect(validateEmail(`a${longest}`)).toBe(false);
+  });
+
   it.each(["a@b.co", "first.last@example.com"])("accepts %s", (email) => {
     expect(validateEmail(email)).toBe(true);
   });
