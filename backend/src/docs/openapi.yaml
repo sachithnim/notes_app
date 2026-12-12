@@ -99,6 +99,14 @@ components:
           format: date-time
           description: Changes on edits only, not when pinning or archiving.
 
+    Health:
+      type: object
+      required: [status, db]
+      properties:
+        status: { type: string, enum: [ok, error] }
+        db: { type: string, enum: [up, down] }
+        shuttingDown: { type: boolean, const: true }
+
     Message:
       type: object
       required: [error, message]
@@ -597,3 +605,44 @@ paths:
         "200": { $ref: "#/components/responses/NotePage" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /health:
+    get:
+      tags: [System]
+      summary: Health check
+      description: |
+        For Docker and the host. 200 when the API can serve requests; 503 when
+        MongoDB is down or the API is shutting down. Never cached, never
+        rate-limited, needs no login.
+      operationId: health
+      security: []
+      responses:
+        "200":
+          description: Healthy.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+              example: { status: ok, db: up }
+        "503":
+          description: Not ready.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+              example: { status: error, db: up, shuttingDown: true }
+
+  /:
+    get:
+      tags: [System]
+      summary: Is the API running?
+      operationId: root
+      security: []
+      responses:
+        "200":
+          description: Yes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: string, examples: ["Notes API is running"] }
