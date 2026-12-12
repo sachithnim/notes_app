@@ -138,4 +138,129 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
           example: { error: true, message: "Too many attempts, please try again later" }
 
-paths: {}
+paths:
+  /create-account:
+    post:
+      tags: [Account]
+      summary: Sign up
+      description: Creates the account and logs it in (sets the `token` cookie).
+      operationId: createAccount
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, email, password]
+              properties:
+                fullName: { type: string, maxLength: 100, examples: ["Jane Doe"] }
+                email: { type: string, format: email, examples: ["jane@example.com"] }
+                password:
+                  type: string
+                  minLength: 6
+                  description: 6 characters or more, at most 72 bytes.
+                  examples: ["secret123"]
+      responses:
+        "201":
+          description: Account created and logged in.
+          headers:
+            Set-Cookie:
+              description: The httpOnly `token` login cookie.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, user, message]
+                properties:
+                  error: { type: boolean, const: false }
+                  user: { $ref: "#/components/schemas/User" }
+                  message: { type: string, examples: ["Account created successfully"] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: An account with this email already exists.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: true, message: "User already exists" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /login:
+    post:
+      tags: [Account]
+      summary: Log in
+      description: Sets the `token` cookie. Wrong email and wrong password give the same answer.
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, examples: ["jane@example.com"] }
+                password: { type: string, examples: ["secret123"] }
+      responses:
+        "200":
+          description: Logged in.
+          headers:
+            Set-Cookie:
+              description: The httpOnly `token` login cookie.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, user, message]
+                properties:
+                  error: { type: boolean, const: false }
+                  user: { $ref: "#/components/schemas/User" }
+                  message: { type: string, examples: ["Login successful"] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401":
+          description: Wrong email or password.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: true, message: "Invalid email or password" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /logout:
+    post:
+      tags: [Account]
+      summary: Log out this browser
+      description: Clears the cookie. Works without a valid login, so it always succeeds.
+      operationId: logout
+      security: []
+      responses:
+        "200":
+          description: Logged out.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+              example: { error: false, message: "Logged out" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /get-user:
+    get:
+      tags: [Account]
+      summary: The logged-in user
+      operationId: getUser
+      responses:
+        "200":
+          description: The user.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, user]
+                properties:
+                  error: { type: boolean, const: false }
+                  user: { $ref: "#/components/schemas/User" }
+                  message: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
