@@ -1,6 +1,10 @@
+// The longest address mail servers accept; the API rejects longer ones too.
+// Checked first, because the regex gets slow on very long input.
+export const MAX_EMAIL_LENGTH = 254;
+
 export const validateEmail = (email) => {
   const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return regex.test(email);
+  return email.length <= MAX_EMAIL_LENGTH && regex.test(email);
 };
 
 // "Sachith  Wasala" -> "SW". Splitting on any run of whitespace (and dropping

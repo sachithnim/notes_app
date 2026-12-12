@@ -42,10 +42,16 @@ jobs:
           # Also run the extended security queries, not only the defaults.
           queries: security-extended
           config: |
+            # Test code never runs in production; its "alerts" (fake
+            # servers, made-up timers) are noise that hides real ones.
             paths-ignore:
               - "**/node_modules"
               - "**/dist"
               - "**/coverage"
+              - "backend/tests"
+              - "e2e"
+              - "**/*.test.js"
+              - "**/*.test.jsx"
       - uses: github/codeql-action/analyze@v4
         with:
           category: "/language:${{ matrix.language }}"

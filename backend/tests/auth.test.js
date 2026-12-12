@@ -26,6 +26,12 @@ describe('POST /create-account', () => {
     expect(res.status).toBe(400);
   });
 
+  it('rejects an email longer than 254 characters', async () => {
+    const res = await signUp({ ...newUser, email: `${'a'.repeat(243)}@example.com` });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Please enter a valid email address');
+  });
+
   it('rejects a short password', async () => {
     const res = await signUp({ ...newUser, password: '123' });
     expect(res.status).toBe(400);

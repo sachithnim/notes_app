@@ -42,6 +42,21 @@ describe('isValidEmail and isNonEmptyString', () => {
     expect(isValidEmail(42)).toBe(false);
   });
 
+  it('accepts emails up to 254 characters and rejects longer ones', () => {
+    const at254 = `${'a'.repeat(242)}@example.com`;
+    expect(at254).toHaveLength(254);
+    expect(isValidEmail(at254)).toBe(true);
+    expect(isValidEmail(`a${at254}`)).toBe(false);
+  });
+
+  it('answers at once for a huge crafted email (no slow regex)', () => {
+    // Without the length check this takes several seconds.
+    const crafted = `a@${'.'.repeat(100_000)}@`;
+    const start = performance.now();
+    expect(isValidEmail(crafted)).toBe(false);
+    expect(performance.now() - start).toBeLessThan(50);
+  });
+
   it('treats blank text as empty', () => {
     expect(isNonEmptyString(' x ')).toBe(true);
     expect(isNonEmptyString('  ')).toBe(false);
