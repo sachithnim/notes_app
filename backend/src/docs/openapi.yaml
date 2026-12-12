@@ -106,7 +106,26 @@ components:
         error: { type: boolean, const: false }
         message: { type: string }
 
+  parameters:
+    NoteId:
+      name: noteId
+      in: path
+      required: true
+      description: The note's _id. An invalid id gives 404, like a missing note.
+      schema: { $ref: "#/components/schemas/ObjectId" }
+
   responses:
+    NoteSaved:
+      description: The note as saved.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error, note, message]
+            properties:
+              error: { type: boolean, const: false }
+              note: { $ref: "#/components/schemas/Note" }
+              message: { type: string }
     BadRequest:
       description: The request is missing something or has an invalid value.
       content:
@@ -377,3 +396,129 @@ paths:
               example: { error: false, message: "Logged out on all devices" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+
+  /add-note:
+    post:
+      tags: [Notes]
+      summary: Add a note
+      operationId: addNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, content]
+              properties:
+                title: { type: string, maxLength: 200, examples: ["Groceries"] }
+                content: { type: string, maxLength: 20000, examples: ["Milk, eggs, bread"] }
+                tags:
+                  type: array
+                  maxItems: 20
+                  items: { type: string, maxLength: 30 }
+                  description: Trimmed; empty tags and duplicates are dropped.
+                color: { $ref: "#/components/schemas/NoteColor" }
+      responses:
+        "201":
+          $ref: "#/components/responses/NoteSaved"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /edit-note/{noteId}:
+    put:
+      tags: [Notes]
+      summary: Edit a note
+      description: Send only what changes; at least one field.
+      operationId: editNote
+      parameters:
+        - $ref: "#/components/parameters/NoteId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                title: { type: string, maxLength: 200 }
+                content: { type: string, maxLength: 20000 }
+                tags:
+                  type: array
+                  maxItems: 20
+                  items: { type: string, maxLength: 30 }
+                isPinned: { type: boolean }
+                color: { $ref: "#/components/schemas/NoteColor" }
+      responses:
+        "200": { $ref: "#/components/responses/NoteSaved" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /delete-note/{noteId}:
+    delete:
+      tags: [Notes]
+      summary: Delete a note
+      description: Permanent.
+      operationId: deleteNote
+      parameters:
+        - $ref: "#/components/parameters/NoteId"
+      responses:
+        "200":
+          description: Deleted.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+              example: { error: false, message: "Note deleted successfully" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /update-note-pinned/{noteId}:
+    put:
+      tags: [Notes]
+      summary: Pin or unpin a note
+      description: Pinned notes come first in every list. Doesn't change updatedOn.
+      operationId: updateNotePinned
+      parameters:
+        - $ref: "#/components/parameters/NoteId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isPinned]
+              properties:
+                isPinned: { type: boolean }
+      responses:
+        "200": { $ref: "#/components/responses/NoteSaved" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /update-note-archived/{noteId}:
+    put:
+      tags: [Notes]
+      summary: Archive or restore a note
+      description: Archived notes are left out of the main list. Archiving also unpins.
+      operationId: updateNoteArchived
+      parameters:
+        - $ref: "#/components/parameters/NoteId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isArchived]
+              properties:
+                isArchived: { type: boolean }
+      responses:
+        "200": { $ref: "#/components/responses/NoteSaved" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
