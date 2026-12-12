@@ -141,14 +141,15 @@ async function editNote(req, res) {
 
   if (Object.keys(updates).length === 0) return badRequest(res, 'No changes provided');
 
+  // Filtering by userId means users can never edit someone else's note.
+  const note = await Note.findOne({ _id: req.params.noteId, userId: req.user.userId });
+  if (!note) return notFound(res);
+
+  // Load, change, save (not one update query), so the model checks the
+  // note as a whole: e.g. a checklist must keep at least one item.
+  note.set(updates);
   try {
-    // Filtering by userId means users can never edit someone else's note.
-    const note = await Note.findOneAndUpdate(
-      { _id: req.params.noteId, userId: req.user.userId },
-      updates,
-      { returnDocument: 'after', runValidators: true }
-    );
-    if (!note) return notFound(res);
+    await note.save();
     return res.json({ error: false, note, message: 'Note updated successfully' });
   } catch (err) {
     if (handleValidationError(err, res)) return;
