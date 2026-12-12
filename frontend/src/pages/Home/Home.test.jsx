@@ -207,3 +207,80 @@ describe("Home: changing a note", () => {
     expect(await screen.findByText("Note not found")).toBeInTheDocument();
   });
 });
+
+describe("Home: search, Load more and the archive", () => {
+  it("searches when Enter is pressed and says when nothing matches", async () => {
+    fakeApi({
+      overrides: {
+        "/search-notes": () =>
+          Promise.resolve({ data: { notes: [], total: 0, hasMore: false } }),
+      },
+    });
+    const user = renderHome();
+    await screen.findByRole("article", { name: "Note 1" });
+
+    await user.type(screen.getByLabelText("Search notes"), "groceries{Enter}");
+
+    expect(axiosInstance.get).toHaveBeenCalledWith("/search-notes", {
+      params: {
+        sort: "newest",
+        archived: false,
+        page: 1,
+        limit: 20,
+        query: "groceries",
+      },
+    });
+    expect(
+      await screen.findByText('No notes match "groceries".'),
+    ).toBeInTheDocument();
+  });
+
+  it("loads the next page below the notes already shown", async () => {
+    const firstPage = Array.from({ length: 20 }, (_, i) => note(`a${i}`));
+    fakeApi({ pages: [firstPage, [note("b1"), note("b2")]] });
+    const user = renderHome();
+    await screen.findByText("20 of 22 notes");
+
+    await user.click(
+      screen.getByRole("button", { name: "Load more (2 more)" }),
+    );
+
+    expect(await screen.findByText("22 notes")).toBeInTheDocument();
+    expect(cards()).toHaveLength(22);
+    expect(
+      screen.queryByRole("button", { name: /Load more/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("switches to the archive, where new notes can't be added", async () => {
+    fakeApi({
+      overrides: {
+        "/get-all-notes": (config) =>
+          Promise.resolve({
+            data: config.params.archived
+              ? {
+                  notes: [note("9", { isArchived: true })],
+                  total: 1,
+                  hasMore: false,
+                }
+              : { notes: [note("1")], total: 1, hasMore: false },
+          }),
+      },
+    });
+    const user = renderHome();
+    await screen.findByRole("article", { name: "Note 1" });
+
+    await user.click(screen.getByRole("button", { name: "Archive" }));
+
+    expect(
+      await screen.findByRole("article", { name: "Note 9" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Archive" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Add note" }),
+    ).not.toBeInTheDocument();
+  });
+});
