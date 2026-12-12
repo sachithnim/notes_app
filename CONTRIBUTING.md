@@ -65,4 +65,4 @@ collecting changes.
 
 ## Reporting security issues
 
-Please don't open a public issue for security problems; contact the maintainer directly.
+Please don't open a public issue for security problems. See [SECURITY.md](SECURITY.md) for how to report one privately.
