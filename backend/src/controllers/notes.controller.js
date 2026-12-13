@@ -246,6 +246,18 @@ async function restoreNote(req, res) {
   return res.json({ error: false, note, message: 'Note restored from Trash' });
 }
 
+// Removes a note for good. Only notes already in Trash, so a single wrong
+// request can't skip the Trash.
+async function deleteNoteForever(req, res) {
+  const note = await Note.findOneAndDelete({
+    _id: req.params.noteId,
+    userId: req.user.userId,
+    ...IN_TRASH,
+  });
+  if (!note) return notFound(res);
+  return res.json({ error: false, message: 'Note deleted forever' });
+}
+
 async function updateNotePinned(req, res) {
   const { isPinned } = req.body || {};
   if (typeof isPinned !== 'boolean') return badRequest(res, 'isPinned must be true or false');
@@ -333,6 +345,7 @@ module.exports = {
   getAllNotes,
   deleteNote,
   restoreNote,
+  deleteNoteForever,
   updateNotePinned,
   updateNoteArchived,
   searchNotes,

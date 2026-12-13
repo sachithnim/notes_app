@@ -182,3 +182,35 @@ describe('PUT /restore-note/:noteId', () => {
     expect((await Note.findById(note._id)).deletedAt).not.toBeNull();
   });
 });
+
+describe('DELETE /delete-note-forever/:noteId', () => {
+  const deleteForever = (id) =>
+    request(app).delete(`/delete-note-forever/${id}`).set('Cookie', cookie);
+
+  it('removes a note in Trash for good', async () => {
+    const note = await addNote('Gone for good');
+    await putInTrash(note);
+
+    const res = await deleteForever(note._id);
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Note deleted forever');
+    expect(await Note.findById(note._id)).toBeNull();
+  });
+
+  it('keeps a note that is not in Trash (404)', async () => {
+    const note = await addNote('Not deleted');
+
+    expect((await deleteForever(note._id)).status).toBe(404);
+    expect(await Note.findById(note._id)).not.toBeNull();
+  });
+
+  it("can't delete someone else's note", async () => {
+    const note = await addNote('Mine');
+    await putInTrash(note);
+    ({ cookie } = await signUp('other@example.com'));
+
+    expect((await deleteForever(note._id)).status).toBe(404);
+    expect(await Note.findById(note._id)).not.toBeNull();
+  });
+});

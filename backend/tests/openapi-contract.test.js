@@ -155,6 +155,18 @@ describe('responses match the OpenAPI spec', () => {
       'put',
       '/restore-note/{noteId}'
     ); // 404
+
+    await auth(request(app).delete(`/delete-note/${id}`));
+    expectToMatch(
+      await auth(request(app).delete(`/delete-note-forever/${id}`)),
+      'delete',
+      '/delete-note-forever/{noteId}'
+    );
+    expectToMatch(
+      await auth(request(app).delete(`/delete-note-forever/${id}`)),
+      'delete',
+      '/delete-note-forever/{noteId}'
+    ); // 404
   });
 
   it('profile routes', async () => {

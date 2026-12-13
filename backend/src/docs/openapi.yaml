@@ -602,6 +602,25 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /delete-note-forever/{noteId}:
+    delete:
+      tags: [Notes]
+      summary: Delete a note from Trash for good
+      description: Permanent. Only for a note that is in Trash (404 otherwise).
+      operationId: deleteNoteForever
+      parameters:
+        - $ref: "#/components/parameters/NoteId"
+      responses:
+        "200":
+          description: Deleted for good.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+              example: { error: false, message: "Note deleted forever" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /update-note-pinned/{noteId}:
     put:
       tags: [Notes]
