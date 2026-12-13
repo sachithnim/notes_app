@@ -1,4 +1,5 @@
 const path = require('path');
+const { readAiConfig } = require('./ai');
 
 require('dotenv').config({
   path: path.join(__dirname, '..', '..', '.env'),
@@ -46,6 +47,7 @@ module.exports = {
   // Keep idle connections open longer than the proxy in front of us (often
   // 60 s), so the proxy never reuses one Node has just closed (a random 502).
   keepAliveTimeoutMs: Number(process.env.KEEP_ALIVE_TIMEOUT_MS) || 65000,
+  ai: readAiConfig(),
   cookieSecure: process.env.COOKIE_SECURE
     ? process.env.COOKIE_SECURE === 'true'
     : process.env.NODE_ENV === 'production',
