@@ -1,3 +1,8 @@
+// A stand-in for the SDK: the real client looks for credentials in the
+// background (environment, then profiles on disk), which a unit test must not.
+jest.mock('@anthropic-ai/sdk', () => jest.fn());
+
+const Anthropic = require('@anthropic-ai/sdk');
 const config = require('../src/config');
 const { getAi } = require('../src/ai');
 const { fakeEmbedder, fakeAnswerer } = require('../src/ai/fake');
@@ -32,6 +37,7 @@ describe('getAi', () => {
     expect(typeof ai.embedder.embed).toBe('function');
     expect(typeof ai.answerer.answer).toBe('function');
     expect(getAi()).toBe(ai);
+    expect(Anthropic).toHaveBeenCalledTimes(1);
   });
 
   it('gives null when AI is off', () => {
