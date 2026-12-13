@@ -111,8 +111,6 @@ const Home = () => {
   const isTrashView = view === "trash";
   // Only the newest list request may update the screen (see utils/latest.js).
   const [startRequest] = useState(createLatestGuard);
-  // The note waiting for delete confirmation (null = dialog closed).
-  const [noteToDelete, setNoteToDelete] = useState(null);
   // A permanent action waiting for "Are you sure?": { title, message,
   // confirmLabel, onConfirm }, or null when no such dialog is open.
   const [pendingConfirm, setPendingConfirm] = useState(null);
@@ -126,8 +124,9 @@ const Home = () => {
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-  const showToastMessage = useCallback((message, type = "add") => {
-    setShowToast({ isShown: true, message, type });
+  // `action` is an optional toast button, e.g. { label: "Undo", onClick }.
+  const showToastMessage = useCallback((message, type = "add", action) => {
+    setShowToast({ isShown: true, message, type, action });
   }, []);
 
   const handleCloseToast = useCallback(() => {
@@ -205,6 +204,12 @@ const Home = () => {
       ...options,
     });
 
+  // Always the latest refreshNotes, for callbacks that run later (Undo).
+  const refreshRef = useRef(refreshNotes);
+  useEffect(() => {
+    refreshRef.current = refreshNotes;
+  });
+
   // The next page of the same list, added below the notes already shown.
   // It shares the latest-request guard, so switching view or searching
   // while it loads drops the late page instead of mixing two lists.
@@ -275,7 +280,6 @@ const Home = () => {
   const isDialogOpen =
     openAddEditModal.isShown ||
     viewedNote !== null ||
-    noteToDelete !== null ||
     pendingConfirm !== null ||
     showShortcuts;
   useKeyboardShortcuts(
@@ -298,20 +302,27 @@ const Home = () => {
     refreshNotes();
   };
 
-  const deleteNote = async (note) => {
+  const restoreNote = async (note) => {
     try {
-      await axiosInstance.delete(`/delete-note/${note._id}`);
-      showToastMessage("Note deleted successfully", "delete");
-      refreshNotes();
+      await axiosInstance.put(`/restore-note/${note._id}`);
+      showToastMessage("Note restored");
+      // Through the ref: Undo may run after the user has switched lists or
+      // searched, and should reload what is on screen then.
+      refreshRef.current();
     } catch (err) {
       showToastMessage(getErrorMessage(err), "delete");
     }
   };
 
-  const restoreNote = async (note) => {
+  // Deleting moves the note to Trash at once, no "Are you sure?": it can be
+  // undone from the toast, or restored from Trash for 30 days.
+  const moveToTrash = async (note) => {
     try {
-      await axiosInstance.put(`/restore-note/${note._id}`);
-      showToastMessage("Note restored");
+      await axiosInstance.delete(`/delete-note/${note._id}`);
+      showToastMessage("Note moved to Trash", "delete", {
+        label: "Undo",
+        onClick: () => restoreNote(note),
+      });
       refreshNotes();
     } catch (err) {
       showToastMessage(getErrorMessage(err), "delete");
@@ -510,7 +521,7 @@ const Home = () => {
                       deletedAt={note.deletedAt}
                       color={note.color}
                       onEdit={() => handleEdit(note)}
-                      onDelete={() => setNoteToDelete(note)}
+                      onDelete={() => moveToTrash(note)}
                       onPinNote={() => updateIsPinned(note)}
                       onArchive={() => updateIsArchived(note)}
                       onTagClick={handleTagClick}
@@ -594,7 +605,7 @@ const Home = () => {
         }}
         onDelete={() => {
           setViewNoteId(null);
-          setNoteToDelete(viewedNote);
+          moveToTrash(viewedNote);
         }}
         onTagClick={(tag) => {
           setViewNoteId(null);
@@ -605,17 +616,6 @@ const Home = () => {
       <ShortcutsDialog
         isOpen={showShortcuts}
         onClose={() => setShowShortcuts(false)}
-      />
-
-      <ConfirmDialog
-        isOpen={noteToDelete !== null}
-        title="Delete this note?"
-        message={`"${noteToDelete?.title}" will be permanently deleted. This can't be undone.`}
-        onCancel={() => setNoteToDelete(null)}
-        onConfirm={() => {
-          deleteNote(noteToDelete);
-          setNoteToDelete(null);
-        }}
       />
 
       <ConfirmDialog
@@ -634,6 +634,7 @@ const Home = () => {
         isShown={showToast.isShown}
         message={showToast.message}
         type={showToast.type}
+        action={showToast.action}
         onClose={handleCloseToast}
       />
     </>

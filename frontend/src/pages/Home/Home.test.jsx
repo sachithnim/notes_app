@@ -158,38 +158,44 @@ describe("Home: changing a note", () => {
     expect(await screen.findByText("Note archived")).toBeInTheDocument();
   });
 
-  it("deletes a note only after it is confirmed", async () => {
+  it("moves a note to Trash at once, and Undo brings it back", async () => {
     fakeApi();
     vi.mocked(axiosInstance.delete).mockResolvedValue({ data: {} });
+    vi.mocked(axiosInstance.put).mockResolvedValue({ data: {} });
     const user = renderHome();
     await screen.findByRole("article", { name: "Note 1" });
 
     await user.click(
       within(card("Note 1")).getByRole("button", { name: "Delete note" }),
     );
-    const dialog = screen.getByRole("dialog", { name: "Delete this note?" });
-    expect(axiosInstance.delete).not.toHaveBeenCalled();
 
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-
+    // No "Are you sure?": it can be undone.
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(axiosInstance.delete).toHaveBeenCalledWith("/delete-note/1");
-    expect(
-      await screen.findByText("Note deleted successfully"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Note moved to Trash")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+
+    expect(axiosInstance.put).toHaveBeenCalledWith("/restore-note/1");
+    expect(await screen.findByText("Note restored")).toBeInTheDocument();
   });
 
-  it("keeps the note when the delete is cancelled", async () => {
+  it("Undo reloads the list that is on screen by then", async () => {
     fakeApi();
+    vi.mocked(axiosInstance.delete).mockResolvedValue({ data: {} });
+    vi.mocked(axiosInstance.put).mockResolvedValue({ data: {} });
     const user = renderHome();
     await screen.findByRole("article", { name: "Note 1" });
 
     await user.click(
       within(card("Note 1")).getByRole("button", { name: "Delete note" }),
     );
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await screen.findByText("Note moved to Trash");
+    await user.click(screen.getByRole("button", { name: "Archive" }));
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await screen.findByText("Note restored");
 
-    expect(axiosInstance.delete).not.toHaveBeenCalled();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(listRequests().at(-1)[1].params).toMatchObject({ archived: true });
   });
 
   it("shows the server's message when a change fails", async () => {
