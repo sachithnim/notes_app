@@ -28,6 +28,8 @@ const renderView = (note = NOTE) => {
     onArchive: vi.fn(),
     onTagClick: vi.fn(),
     onToggleItem: vi.fn(),
+    onRestore: vi.fn(),
+    onDeleteForever: vi.fn(),
   };
   render(
     <ViewNote
@@ -123,5 +125,29 @@ describe("ViewNote", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: "Item 7" }));
 
     expect(onToggleItem).toHaveBeenCalledWith(items[7]);
+  });
+
+  it("offers only Restore and Delete forever for a note in Trash", async () => {
+    const { onRestore, onDeleteForever } = renderView({
+      ...NOTE,
+      type: "checklist",
+      content: "",
+      items: [{ _id: "i1", text: "Milk", done: false }],
+      deletedAt: "2026-12-08T11:30:00Z",
+    });
+
+    expect(screen.getByText(/In Trash: 29 days left/)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Milk" })).toBeDisabled();
+    for (const name of ["Pin", "Archive", "Edit", "Delete"]) {
+      expect(screen.queryByRole("button", { name, exact: true })).toBeNull();
+    }
+
+    await userEvent.click(screen.getByRole("button", { name: "Restore" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Delete forever" }),
+    );
+
+    expect(onRestore).toHaveBeenCalledTimes(1);
+    expect(onDeleteForever).toHaveBeenCalledTimes(1);
   });
 });
