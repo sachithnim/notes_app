@@ -149,3 +149,36 @@ describe('GET /get-all-notes?trashed=true', () => {
     expect(res.body.message).toBe('trashed must be true or false');
   });
 });
+
+describe('PUT /restore-note/:noteId', () => {
+  const restore = (id) => request(app).put(`/restore-note/${id}`).set('Cookie', cookie);
+
+  it('brings the note back exactly as it was', async () => {
+    const note = await addNote('Archived and pinned');
+    await Note.updateOne({ _id: note._id }, { isArchived: true, isPinned: true });
+    const before = await Note.findById(note._id).lean();
+    await request(app).delete(`/delete-note/${note._id}`).set('Cookie', cookie);
+
+    const res = await restore(note._id);
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Note restored from Trash');
+    expect(res.body.note.deletedAt).toBeNull();
+    expect(await Note.findById(note._id).lean()).toEqual(before);
+  });
+
+  it('answers 404 for a note that is not in Trash', async () => {
+    const note = await addNote('Not deleted');
+
+    expect((await restore(note._id)).status).toBe(404);
+  });
+
+  it("can't restore someone else's note", async () => {
+    const note = await addNote('Mine');
+    await putInTrash(note);
+    ({ cookie } = await signUp('other@example.com'));
+
+    expect((await restore(note._id)).status).toBe(404);
+    expect((await Note.findById(note._id)).deletedAt).not.toBeNull();
+  });
+});

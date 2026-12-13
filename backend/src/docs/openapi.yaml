@@ -586,6 +586,22 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /restore-note/{noteId}:
+    put:
+      tags: [Notes]
+      summary: Restore a note from Trash
+      description: >-
+        Back to where it was (main list or archive), pinned or not, as before.
+        Doesn't change updatedOn. 404 for a note that isn't in Trash.
+      operationId: restoreNote
+      parameters:
+        - $ref: "#/components/parameters/NoteId"
+      responses:
+        "200": { $ref: "#/components/responses/NoteSaved" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /update-note-pinned/{noteId}:
     put:
       tags: [Notes]

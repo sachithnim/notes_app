@@ -235,6 +235,17 @@ async function deleteNote(req, res) {
   return res.json({ error: false, note, message: 'Note moved to Trash' });
 }
 
+// Takes a note out of Trash, back to where it was (main list or archive).
+async function restoreNote(req, res) {
+  const note = await Note.findOneAndUpdate(
+    { _id: req.params.noteId, userId: req.user.userId, ...IN_TRASH },
+    { deletedAt: null },
+    { returnDocument: 'after', timestamps: false }
+  );
+  if (!note) return notFound(res);
+  return res.json({ error: false, note, message: 'Note restored from Trash' });
+}
+
 async function updateNotePinned(req, res) {
   const { isPinned } = req.body || {};
   if (typeof isPinned !== 'boolean') return badRequest(res, 'isPinned must be true or false');
@@ -321,6 +332,7 @@ module.exports = {
   editNote,
   getAllNotes,
   deleteNote,
+  restoreNote,
   updateNotePinned,
   updateNoteArchived,
   searchNotes,
