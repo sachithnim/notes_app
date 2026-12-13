@@ -10,7 +10,10 @@ async function startServer(onFinish = () => {}) {
   const app = express();
   app.get('/slow/:ms', (req, res) => {
     res.on('finish', () => onFinish(res.statusCode));
-    setTimeout(() => res.json({ done: true }), Number(req.params.ms));
+    const timer = setTimeout(() => res.json({ done: true }), Number(req.params.ms));
+    // A request cut off by shutdown must not leave its timer running: Jest
+    // would wait for it and force-exit the worker.
+    res.on('close', () => clearTimeout(timer));
   });
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
