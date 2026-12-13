@@ -214,3 +214,30 @@ describe('DELETE /delete-note-forever/:noteId', () => {
     expect(await Note.findById(note._id)).not.toBeNull();
   });
 });
+
+describe('DELETE /empty-trash', () => {
+  it("removes every note in the user's Trash and nothing else", async () => {
+    await putInTrash(await addNote('Old one'));
+    await putInTrash(await addNote('Old two'));
+    await addNote('Kept');
+    const jane = cookie;
+    ({ cookie } = await signUp('other@example.com'));
+    await putInTrash(await addNote('Not Jane\'s'));
+    cookie = jane;
+
+    const res = await request(app).delete('/empty-trash').set('Cookie', cookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ error: false, deletedCount: 2, message: 'Trash emptied' });
+    expect((await Note.find().lean()).map((note) => note.title).sort()).toEqual([
+      'Kept',
+      "Not Jane's",
+    ]);
+  });
+
+  it('is fine with an empty Trash', async () => {
+    const res = await request(app).delete('/empty-trash').set('Cookie', cookie);
+
+    expect(res.body.deletedCount).toBe(0);
+  });
+});

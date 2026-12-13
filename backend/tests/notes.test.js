@@ -42,6 +42,9 @@ describe('notes API', () => {
       request(app).put(`/update-note-pinned/${id}`),
       request(app).put(`/update-note-archived/${id}`),
       request(app).get('/search-notes?query=x'),
+      request(app).put(`/restore-note/${id}`),
+      request(app).delete(`/delete-note-forever/${id}`),
+      request(app).delete('/empty-trash'),
     ];
     for (const res of await Promise.all(calls)) {
       expect(res.status).toBe(401);

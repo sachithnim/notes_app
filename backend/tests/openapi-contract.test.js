@@ -167,6 +167,7 @@ describe('responses match the OpenAPI spec', () => {
       'delete',
       '/delete-note-forever/{noteId}'
     ); // 404
+    expectToMatch(await auth(request(app).delete('/empty-trash')), 'delete', '/empty-trash');
   });
 
   it('profile routes', async () => {

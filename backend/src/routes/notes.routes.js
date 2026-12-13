@@ -12,6 +12,7 @@ router.get('/get-all-notes', authenticateToken, notes.getAllNotes);
 router.delete('/delete-note/:noteId', withNoteId, notes.deleteNote);
 router.put('/restore-note/:noteId', withNoteId, notes.restoreNote);
 router.delete('/delete-note-forever/:noteId', withNoteId, notes.deleteNoteForever);
+router.delete('/empty-trash', authenticateToken, notes.emptyTrash);
 router.put('/update-note-pinned/:noteId', withNoteId, notes.updateNotePinned);
 router.put('/update-note-archived/:noteId', withNoteId, notes.updateNoteArchived);
 router.put(

@@ -258,6 +258,12 @@ async function deleteNoteForever(req, res) {
   return res.json({ error: false, message: 'Note deleted forever' });
 }
 
+// Removes every note in the user's Trash for good.
+async function emptyTrash(req, res) {
+  const { deletedCount } = await Note.deleteMany({ userId: req.user.userId, ...IN_TRASH });
+  return res.json({ error: false, deletedCount, message: 'Trash emptied' });
+}
+
 async function updateNotePinned(req, res) {
   const { isPinned } = req.body || {};
   if (typeof isPinned !== 'boolean') return badRequest(res, 'isPinned must be true or false');
@@ -346,6 +352,7 @@ module.exports = {
   deleteNote,
   restoreNote,
   deleteNoteForever,
+  emptyTrash,
   updateNotePinned,
   updateNoteArchived,
   searchNotes,

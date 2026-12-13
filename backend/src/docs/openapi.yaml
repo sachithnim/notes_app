@@ -621,6 +621,28 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /empty-trash:
+    delete:
+      tags: [Notes]
+      summary: Empty Trash
+      description: Deletes every note in the user's Trash for good. Permanent.
+      operationId: emptyTrash
+      responses:
+        "200":
+          description: Trash is empty.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, deletedCount, message]
+                properties:
+                  error: { type: boolean, const: false }
+                  deletedCount: { type: integer, minimum: 0 }
+                  message: { type: string }
+              example: { error: false, deletedCount: 3, message: "Trash emptied" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /update-note-pinned/{noteId}:
     put:
       tags: [Notes]
