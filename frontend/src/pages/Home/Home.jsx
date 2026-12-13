@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   MdAdd,
+  MdDeleteOutline,
   MdOutlineArchive,
   MdOutlineNoteAdd,
   MdSearchOff,
@@ -35,16 +36,48 @@ const CLOSED_MODAL = { isShown: false, type: "add", data: null };
 // Wait this long after the last key press before searching.
 const SEARCH_DELAY_MS = 300;
 
+// The three lists: what the page is called and what it says when empty.
+const VIEWS = {
+  notes: {
+    title: "My notes",
+    emptyIcon: MdOutlineNoteAdd,
+    empty:
+      "Start creating your first note! Click the 'Add' button to jot down your thoughts, ideas and reminders.",
+    noMatch: (query) => `No notes match "${query}".`,
+  },
+  archive: {
+    title: "Archive",
+    emptyIcon: MdOutlineArchive,
+    empty:
+      "No archived notes. Archive a note to hide it from your main list without deleting it.",
+    noMatch: (query) => `No archived notes match "${query}".`,
+  },
+  trash: {
+    title: "Trash",
+    emptyIcon: MdDeleteOutline,
+    empty:
+      "Trash is empty. Deleted notes stay here for 30 days, then they're removed for good.",
+    noMatch: (query) => `No notes in Trash match "${query}".`,
+  },
+};
+
 // One request for both cases: search results when there is a query,
-// otherwise all notes. Returns one page: { notes, total, hasMore }.
+// otherwise all notes. `view` is "notes", "archive" or "trash".
+// Returns one page: { notes, total, hasMore }.
 const fetchNotes = async ({
   query,
   sort,
-  archived = false,
+  view = "notes",
   page = 1,
   limit = PAGE_SIZE,
 }) => {
-  const params = { sort, archived, page, limit };
+  const params = {
+    sort,
+    archived: view === "archive",
+    ...(view === "trash" && { trashed: true }),
+    page,
+    limit,
+  };
   const { data } = query
     ? await axiosInstance.get("/search-notes", { params: { ...params, query } })
     : await axiosInstance.get("/get-all-notes", { params });
@@ -73,13 +106,16 @@ const Home = () => {
   const [searchQuery, setSearchQuery] = useState("");
   // How notes are ordered; remembered in localStorage between visits.
   const [sort, setSort] = useState(loadSort);
-  // Which list is shown: the active notes or the archive.
+  // Which list is shown: "notes", "archive" or "trash".
   const [view, setView] = useState("notes");
-  const isArchiveView = view === "archive";
+  const isTrashView = view === "trash";
   // Only the newest list request may update the screen (see utils/latest.js).
   const [startRequest] = useState(createLatestGuard);
   // The note waiting for delete confirmation (null = dialog closed).
   const [noteToDelete, setNoteToDelete] = useState(null);
+  // A permanent action waiting for "Are you sure?": { title, message,
+  // confirmLabel, onConfirm }, or null when no such dialog is open.
+  const [pendingConfirm, setPendingConfirm] = useState(null);
   // The note open in the read-only view. Storing the id (not a copy) means the
   // view always shows the latest version from allNotes, e.g. after pinning.
   const [viewNoteId, setViewNoteId] = useState(null);
@@ -104,7 +140,7 @@ const Home = () => {
   const loadNotes = async ({
     query = "",
     sortBy = sort,
-    archived = isArchiveView,
+    listView = view,
     limit = PAGE_SIZE,
   } = {}) => {
     const isLatest = startRequest();
@@ -112,7 +148,7 @@ const Home = () => {
       const { notes, total, hasMore } = await fetchNotes({
         query,
         sort: sortBy,
-        archived,
+        view: listView,
         limit,
       });
       if (!isLatest()) return; // a newer request has started since
@@ -179,7 +215,7 @@ const Home = () => {
       const { notes, total, hasMore } = await fetchNotes({
         query: searchQuery,
         sort,
-        archived: isArchiveView,
+        view,
         page: listInfo.pagesLoaded + 1,
       });
       if (!isLatest()) return;
@@ -213,7 +249,7 @@ const Home = () => {
     setView(value);
     setSearchInput("");
     setViewNoteId(null);
-    loadNotes({ archived: value === "archive" });
+    loadNotes({ listView: value });
   };
 
   const updateIsArchived = async (note) => {
@@ -230,7 +266,7 @@ const Home = () => {
   };
 
   const openNewNote = () => {
-    if (!isArchiveView) {
+    if (view === "notes") {
       setOpenAddEditModal({ isShown: true, type: "add", data: null });
     }
   };
@@ -240,6 +276,7 @@ const Home = () => {
     openAddEditModal.isShown ||
     viewedNote !== null ||
     noteToDelete !== null ||
+    pendingConfirm !== null ||
     showShortcuts;
   useKeyboardShortcuts(
     {
@@ -270,6 +307,34 @@ const Home = () => {
       showToastMessage(getErrorMessage(err), "delete");
     }
   };
+
+  const restoreNote = async (note) => {
+    try {
+      await axiosInstance.put(`/restore-note/${note._id}`);
+      showToastMessage("Note restored");
+      refreshNotes();
+    } catch (err) {
+      showToastMessage(getErrorMessage(err), "delete");
+    }
+  };
+
+  const deleteNoteForever = async (note) => {
+    try {
+      await axiosInstance.delete(`/delete-note-forever/${note._id}`);
+      showToastMessage("Note deleted forever", "delete");
+      refreshNotes();
+    } catch (err) {
+      showToastMessage(getErrorMessage(err), "delete");
+    }
+  };
+
+  const confirmDeleteForever = (note) =>
+    setPendingConfirm({
+      title: "Delete forever?",
+      message: `"${note.title}" will be deleted for good. This can't be undone.`,
+      confirmLabel: "Delete forever",
+      onConfirm: () => deleteNoteForever(note),
+    });
 
   const updateIsPinned = async (note) => {
     try {
@@ -363,9 +428,7 @@ const Home = () => {
       <title>
         {searchQuery
           ? `"${searchQuery}" · Notes`
-          : isArchiveView
-            ? "Archive · Notes"
-            : "My notes · Notes"}
+          : `${VIEWS[view].title} · Notes`}
       </title>
       <Navbar
         userInfo={userInfo}
@@ -394,7 +457,10 @@ const Home = () => {
                   {searchQuery && ` matching "${searchQuery}"`}
                 </p>
               </div>
-              <SortSelect value={sort} onChange={handleSortChange} />
+              {/* Trash is always newest-deleted first. */}
+              {!isTrashView && (
+                <SortSelect value={sort} onChange={handleSortChange} />
+              )}
             </div>
 
             {allNotes.length > 0 ? (
@@ -413,6 +479,7 @@ const Home = () => {
                       tags={note.tags}
                       isPinned={note.isPinned}
                       isArchived={note.isArchived}
+                      deletedAt={note.deletedAt}
                       color={note.color}
                       onEdit={() => handleEdit(note)}
                       onDelete={() => setNoteToDelete(note)}
@@ -421,6 +488,8 @@ const Home = () => {
                       onTagClick={handleTagClick}
                       onOpen={() => setViewNoteId(note._id)}
                       onToggleItem={(item) => toggleItem(note, item)}
+                      onRestore={() => restoreNote(note)}
+                      onDeleteForever={() => confirmDeleteForever(note)}
                     />
                   ))}
                 </div>
@@ -434,19 +503,11 @@ const Home = () => {
               </>
             ) : (
               <EmptyCard
-                icon={
-                  searchQuery
-                    ? MdSearchOff
-                    : isArchiveView
-                      ? MdOutlineArchive
-                      : MdOutlineNoteAdd
-                }
+                icon={searchQuery ? MdSearchOff : VIEWS[view].emptyIcon}
                 message={
                   searchQuery
-                    ? `No ${isArchiveView ? "archived " : ""}notes match "${searchQuery}".`
-                    : isArchiveView
-                      ? "No archived notes. Archive a note to hide it from your main list without deleting it."
-                      : "Start creating your first note! Click the 'Add' button to jot down your thoughts, ideas and reminders."
+                    ? VIEWS[view].noMatch(searchQuery)
+                    : VIEWS[view].empty
                 }
               />
             )}
@@ -455,7 +516,7 @@ const Home = () => {
       </main>
 
       {/* New notes go to the main list, so adding is offered there only. */}
-      {!isArchiveView && (
+      {view === "notes" && (
         <button
           className="w-16 h-16 flex items-center justify-center rounded-2xl bg-primary hover:bg-blue-600 fixed right-10 bottom-10 shadow-lg"
           onClick={openNewNote}
@@ -491,6 +552,14 @@ const Home = () => {
         onPin={() => updateIsPinned(viewedNote)}
         onArchive={() => updateIsArchived(viewedNote)}
         onToggleItem={(item) => toggleItem(viewedNote, item)}
+        onRestore={() => {
+          setViewNoteId(null);
+          restoreNote(viewedNote);
+        }}
+        onDeleteForever={() => {
+          setViewNoteId(null);
+          confirmDeleteForever(viewedNote);
+        }}
         onEdit={() => {
           setViewNoteId(null);
           handleEdit(viewedNote);
@@ -518,6 +587,18 @@ const Home = () => {
         onConfirm={() => {
           deleteNote(noteToDelete);
           setNoteToDelete(null);
+        }}
+      />
+
+      <ConfirmDialog
+        isOpen={pendingConfirm !== null}
+        title={pendingConfirm?.title}
+        message={pendingConfirm?.message}
+        confirmLabel={pendingConfirm?.confirmLabel}
+        onCancel={() => setPendingConfirm(null)}
+        onConfirm={() => {
+          pendingConfirm.onConfirm();
+          setPendingConfirm(null);
         }}
       />
 

@@ -1,9 +1,10 @@
 const VIEWS = [
   { value: "notes", label: "Notes" },
   { value: "archive", label: "Archive" },
+  { value: "trash", label: "Trash" },
 ];
 
-// Two toggle buttons; aria-pressed tells screen readers which one is active.
+// Toggle buttons, one per list; aria-pressed tells screen readers which one is active.
 const ViewSwitch = ({ value, onChange }) => (
   <div
     role="group"

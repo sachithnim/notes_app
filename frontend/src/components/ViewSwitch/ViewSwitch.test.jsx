@@ -20,5 +20,7 @@ describe("ViewSwitch", () => {
 
     await user.click(screen.getByRole("button", { name: "Archive" }));
     expect(onChange).toHaveBeenCalledWith("archive");
+    await user.click(screen.getByRole("button", { name: "Trash" }));
+    expect(onChange).toHaveBeenCalledWith("trash");
   });
 });

@@ -355,3 +355,89 @@ describe("Home: search, Load more and the archive", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("Home: Trash", () => {
+  const trashed = note("9", {
+    title: "Old list",
+    deletedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+  });
+  // The main list has Note 1; Trash has `inTrash`.
+  const withTrash = (inTrash = [trashed]) =>
+    fakeApi({
+      overrides: {
+        "/get-all-notes": (config) =>
+          Promise.resolve({
+            data: config.params.trashed
+              ? { notes: inTrash, total: inTrash.length, hasMore: false }
+              : { notes: [note("1")], total: 1, hasMore: false },
+          }),
+      },
+    });
+  const openTrash = async () => {
+    const user = renderHome();
+    await screen.findByRole("article", { name: "Note 1" });
+    await user.click(screen.getByRole("button", { name: "Trash" }));
+    return user;
+  };
+
+  it("lists the notes in Trash, without Add or sorting", async () => {
+    withTrash();
+    await openTrash();
+
+    const card = await screen.findByRole("article", { name: "Old list" });
+    expect(card).toHaveTextContent("Deleted 2 days ago");
+    expect(axiosInstance.get).toHaveBeenLastCalledWith("/get-all-notes", {
+      params: expect.objectContaining({ trashed: true, archived: false }),
+    });
+    expect(screen.queryByRole("button", { name: "Add note" })).toBeNull();
+    expect(screen.queryByLabelText(/sort/i)).toBeNull();
+    expect(document.title).toBe("Trash · Notes");
+  });
+
+  it("says when Trash is empty", async () => {
+    withTrash([]);
+    await openTrash();
+
+    expect(await screen.findByText(/Trash is empty/)).toBeInTheDocument();
+  });
+
+  it("restores a note and reloads the list", async () => {
+    withTrash();
+    vi.mocked(axiosInstance.put).mockResolvedValue({ data: {} });
+    const user = await openTrash();
+    const card = await screen.findByRole("article", { name: "Old list" });
+
+    await user.click(
+      within(card).getByRole("button", { name: "Restore note" }),
+    );
+
+    expect(axiosInstance.put).toHaveBeenCalledWith("/restore-note/9");
+    expect(await screen.findByText("Note restored")).toBeInTheDocument();
+  });
+
+  it("deletes a note forever only after it is confirmed", async () => {
+    withTrash();
+    vi.mocked(axiosInstance.delete).mockResolvedValue({ data: {} });
+    const user = await openTrash();
+    const card = await screen.findByRole("article", { name: "Old list" });
+
+    await user.click(
+      within(card).getByRole("button", { name: "Delete forever" }),
+    );
+    let dialog = screen.getByRole("dialog", { name: "Delete forever?" });
+    expect(dialog).toHaveTextContent("This can't be undone.");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(axiosInstance.delete).not.toHaveBeenCalled();
+
+    await user.click(
+      within(card).getByRole("button", { name: "Delete forever" }),
+    );
+    dialog = screen.getByRole("dialog", { name: "Delete forever?" });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Delete forever" }),
+    );
+
+    expect(axiosInstance.delete).toHaveBeenCalledWith("/delete-note-forever/9");
+    expect(await screen.findByText("Note deleted forever")).toBeInTheDocument();
+  });
+});
