@@ -3,6 +3,7 @@ import { checklistProgress, sortForDisplay } from "../../utils/checklist";
 // A checklist to read and tick: unticked items first, ticked ones after.
 // `limit` shows only the first few (on a card) with "+N more".
 // Clicks don't reach the card underneath, so ticking doesn't open the note.
+// Without onToggle the list is read-only (e.g. a note in Trash).
 const ChecklistItems = ({ items, onToggle, limit, size = "sm" }) => {
   const sorted = sortForDisplay(items);
   const shown = limit ? sorted.slice(0, limit) : sorted;
@@ -15,10 +16,13 @@ const ChecklistItems = ({ items, onToggle, limit, size = "sm" }) => {
       <ul className="flex flex-col gap-1">
         {shown.map((item) => (
           <li key={item._id}>
-            <label className={`flex items-start gap-2 cursor-pointer ${text}`}>
+            <label
+              className={`flex items-start gap-2 ${onToggle ? "cursor-pointer" : ""} ${text}`}
+            >
               <input
                 type="checkbox"
                 checked={item.done}
+                disabled={!onToggle}
                 onChange={() => onToggle(item)}
                 className="mt-0.5 w-4 h-4 accent-primary shrink-0"
               />

@@ -50,4 +50,11 @@ describe("ChecklistItems", () => {
 
     expect(onCardClick).not.toHaveBeenCalled();
   });
+
+  it("is read-only without onToggle", () => {
+    render(<ChecklistItems items={items} />);
+
+    for (const box of screen.getAllByRole("checkbox"))
+      expect(box).toBeDisabled();
+  });
 });
