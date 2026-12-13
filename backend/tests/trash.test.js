@@ -241,3 +241,15 @@ describe('DELETE /empty-trash', () => {
     expect(res.body.deletedCount).toBe(0);
   });
 });
+
+describe('removal after 30 days', () => {
+  it('is set up in MongoDB as a TTL index on deletedAt', async () => {
+    await Note.init(); // waits until Mongoose has built the indexes
+
+    const indexes = await Note.listIndexes();
+
+    expect(indexes).toContainEqual(
+      expect.objectContaining({ key: { deletedAt: 1 }, expireAfterSeconds: 30 * 24 * 60 * 60 })
+    );
+  });
+});
