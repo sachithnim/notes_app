@@ -474,3 +474,66 @@ describe("Home: Trash", () => {
     expect(screen.queryByRole("button", { name: "Empty Trash" })).toBeNull();
   });
 });
+
+describe("Home: Ask my notes", () => {
+  const withAi = (enabled) =>
+    fakeApi({
+      overrides: {
+        "/ai/status": () => Promise.resolve({ data: { enabled } }),
+      },
+    });
+
+  it("offers Ask my notes when the server has AI", async () => {
+    withAi(true);
+    renderHome();
+
+    expect(
+      await screen.findByRole("button", { name: "Ask my notes" }),
+    ).toBeInTheDocument();
+  });
+
+  it("hides it when AI is off, or the status can't be read", async () => {
+    withAi(false);
+    renderHome();
+    await screen.findByRole("article", { name: "Note 1" });
+
+    expect(screen.queryByRole("button", { name: "Ask my notes" })).toBeNull();
+  });
+
+  it("opens a note the answer used, even one not in the list", async () => {
+    withAi(true);
+    const archived = note("77", { title: "Old trip", isArchived: true });
+    vi.mocked(axiosInstance.post).mockResolvedValue({
+      data: { answer: "Your budget was 500 euros.", notes: [archived] },
+    });
+    const user = renderHome();
+    await user.click(
+      await screen.findByRole("button", { name: "Ask my notes" }),
+    );
+
+    const ask = screen.getByRole("dialog", { name: "Ask my notes" });
+    await user.type(within(ask).getByLabelText("Question"), "Budget?{Enter}");
+    await user.click(
+      await within(ask).findByRole("button", { name: "Old trip" }),
+    );
+
+    expect(screen.queryByRole("dialog", { name: "Ask my notes" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Old trip" })).toHaveTextContent(
+      "Content of note 77",
+    );
+  });
+
+  it("starts with an empty question each time it opens", async () => {
+    withAi(true);
+    const user = renderHome();
+    await user.click(
+      await screen.findByRole("button", { name: "Ask my notes" }),
+    );
+    await user.type(screen.getByLabelText("Question"), "Half a question");
+    await user.click(screen.getByRole("button", { name: "Close" }));
+
+    await user.click(screen.getByRole("button", { name: "Ask my notes" }));
+
+    expect(screen.getByLabelText("Question")).toHaveValue("");
+  });
+});
