@@ -51,6 +51,10 @@ function archiveFilter(archived) {
   return { isArchived: archived ? true : { $ne: true } };
 }
 
+// Notes in Trash are left out of everything except the Trash itself.
+// null also matches notes saved before Trash existed (no deletedAt at all).
+const NOT_IN_TRASH = { deletedAt: null };
+
 // Reads ?sort, ?archived, ?page and ?limit, shared by the list and search routes.
 // Returns { error } with a message for the first invalid value.
 function parseListQuery(query) {
@@ -195,7 +199,7 @@ async function getAllNotes(req, res) {
   if (error) return badRequest(res, error);
 
   const result = await findPage(
-    { userId: req.user.userId, ...archiveFilter(archived) },
+    { userId: req.user.userId, ...NOT_IN_TRASH, ...archiveFilter(archived) },
     sort,
     pagination
   );
@@ -274,6 +278,7 @@ async function searchNotes(req, res) {
   const result = await findPage(
     {
       userId: req.user.userId,
+      ...NOT_IN_TRASH,
       ...archiveFilter(archived),
       $or: [{ title: pattern }, { content: pattern }, { tags: pattern }, { 'items.text': pattern }],
     },
