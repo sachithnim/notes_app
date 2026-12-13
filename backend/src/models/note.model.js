@@ -53,6 +53,12 @@ const noteSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     // When the note was moved to Trash; null while it isn't in Trash.
     deletedAt: { type: Date, default: null },
+    // The note's meaning as numbers, for "Ask my notes" and related notes
+    // (see src/ai/embeddings.js), and a fingerprint of the text and model it
+    // was made from, so a changed note gets a new one. select: false keeps
+    // both out of every query unless asked for: the app never needs them.
+    embedding: { type: [Number], default: undefined, select: false },
+    embeddingKey: { type: String, select: false },
   },
   { timestamps: { createdAt: 'createdOn', updatedAt: 'updatedOn' } }
 );
