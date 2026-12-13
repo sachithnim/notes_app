@@ -30,6 +30,10 @@ tags:
     description: The logged-in user's name, password and account
   - name: Notes
     description: Create, change and list notes
+  - name: AI
+    description: >-
+      "Ask my notes" and related notes. Only when the server has AI set up
+      (AI_PROVIDER); otherwise these routes answer 503.
   - name: System
     description: Health checks
 
@@ -239,6 +243,14 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
           example: { error: true, message: "This request came from another website and was blocked" }
+    AiUnavailable:
+      description: >-
+        The server has no AI set up, or the AI provider (Voyage AI or Claude)
+        can't be reached right now.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: true, message: "The AI features are not set up on this server" }
     NotFound:
       description: No such note, or it belongs to someone else.
       content:
@@ -785,6 +797,114 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Health" }
               example: { status: error, db: up, shuttingDown: true }
+
+  /ai/status:
+    get:
+      tags: [AI]
+      summary: Is AI set up on this server?
+      description: The app shows "Ask my notes" and related notes only when enabled is true.
+      operationId: aiStatus
+      responses:
+        "200":
+          description: Whether the AI features are available.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, enabled]
+                properties:
+                  error: { type: boolean, const: false }
+                  enabled: { type: boolean }
+              example: { error: false, enabled: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /related-notes/{noteId}:
+    get:
+      tags: [AI]
+      summary: Notes related to this one
+      description: >-
+        Up to 3 of the user's notes whose meaning is closest to this note's,
+        best first, judged by embeddings (Voyage AI). Notes that aren't
+        similar enough are left out, so the list can be empty. Notes in Trash
+        are never related, and asking for one answers 404.
+      operationId: relatedNotes
+      parameters:
+        - $ref: "#/components/parameters/NoteId"
+      responses:
+        "200":
+          description: The related notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, notes]
+                properties:
+                  error: { type: boolean, const: false }
+                  notes:
+                    type: array
+                    maxItems: 3
+                    items: { $ref: "#/components/schemas/Note" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/AiUnavailable" }
+
+  /ask-notes:
+    post:
+      tags: [AI]
+      summary: Ask a question about your notes
+      description: >-
+        Finds up to 8 of the user's notes closest to the question (embeddings,
+        Voyage AI), and Claude answers from those notes only. `notes` are the
+        notes the answer cites, in the order cited. When no note is related,
+        the answer says so and Claude isn't called. Notes in Trash are never
+        used. Rate-limited per user (AI_RATE_LIMIT questions an hour).
+      operationId: askNotes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 500 }
+            example: { question: "What did I decide about the trip budget?" }
+      responses:
+        "200":
+          description: The answer, and the notes it cites.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, answer, notes]
+                properties:
+                  error: { type: boolean, const: false }
+                  answer: { type: string }
+                  notes:
+                    type: array
+                    items: { $ref: "#/components/schemas/Note" }
+              example:
+                error: false
+                answer: "You set the trip budget at 500 euros."
+                notes: []
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429":
+          description: This user has asked AI_RATE_LIMIT questions in the last hour.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                error: true
+                message: "You've asked a lot of questions this hour. Please try again later."
+        "422":
+          description: Claude declined to answer the question.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: true, message: "Sorry, I can't answer that question." }
+        "503": { $ref: "#/components/responses/AiUnavailable" }
 
   /:
     get:

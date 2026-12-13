@@ -170,6 +170,43 @@ describe('responses match the OpenAPI spec', () => {
     expectToMatch(await auth(request(app).delete('/empty-trash')), 'delete', '/empty-trash');
   });
 
+  it('AI routes', async () => {
+    const { cookie } = await signUp();
+    const auth = (req) => req.set('Cookie', cookie);
+
+    expectToMatch(await auth(request(app).get('/ai/status')), 'get', '/ai/status');
+    const add = (title, content) =>
+      auth(request(app).post('/add-note')).send({ title, content }).then((r) => r.body.note);
+    const fence = await add('Paint the fence', 'White paint for the garden fence');
+    await add('Fence paint', 'Buy paint for the fence');
+
+    expectToMatch(
+      await auth(request(app).get(`/related-notes/${fence._id}`)),
+      'get',
+      '/related-notes/{noteId}'
+    );
+    expectToMatch(
+      await auth(request(app).get('/related-notes/0123456789abcdef01234567')),
+      'get',
+      '/related-notes/{noteId}'
+    ); // 404
+    expectToMatch(
+      await auth(request(app).post('/ask-notes')).send({ question: 'Which fence paint?' }),
+      'post',
+      '/ask-notes'
+    );
+    expectToMatch(
+      await auth(request(app).post('/ask-notes')).send({ question: 'chocolate cake?' }),
+      'post',
+      '/ask-notes'
+    ); // nothing found
+    expectToMatch(
+      await auth(request(app).post('/ask-notes')).send({ question: ' ' }),
+      'post',
+      '/ask-notes'
+    ); // 400
+  });
+
   it('profile routes', async () => {
     const { cookie } = await signUp();
     const auth = (req) => req.set('Cookie', cookie);

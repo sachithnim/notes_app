@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   MdAdd,
+  MdAutoAwesome,
   MdDeleteOutline,
   MdOutlineArchive,
   MdOutlineNoteAdd,
@@ -17,6 +18,7 @@ import ViewNote from "../../components/ViewNote/ViewNote";
 import SortSelect from "../../components/SortSelect/SortSelect";
 import ViewSwitch from "../../components/ViewSwitch/ViewSwitch";
 import ShortcutsDialog from "../../components/ShortcutsDialog/ShortcutsDialog";
+import AskNotesDialog from "../../components/AskNotesDialog/AskNotesDialog";
 import useKeyboardShortcuts from "../../hooks/useKeyboardShortcuts";
 import { loadSort, saveSort } from "../../utils/sort";
 import AddEditNotes from "./AddEditNotes";
@@ -117,7 +119,16 @@ const Home = () => {
   // The note open in the read-only view. Storing the id (not a copy) means the
   // view always shows the latest version from allNotes, e.g. after pinning.
   const [viewNoteId, setViewNoteId] = useState(null);
-  const viewedNote = allNotes.find((note) => note._id === viewNoteId) ?? null;
+  // A note opened from the AI (an answer's source, a related note) may not
+  // be in the list on screen (another page, or archived), so its copy from
+  // the API is kept here and used when the list doesn't have it.
+  const [openedNote, setOpenedNote] = useState(null);
+  const viewedNote =
+    allNotes.find((note) => note._id === viewNoteId) ??
+    (openedNote?._id === viewNoteId ? openedNote : null);
+  // Whether the server has AI set up (GET /ai/status); hides its buttons if not.
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [isAskOpen, setIsAskOpen] = useState(false);
   // Re-renders the cards every minute so "Edited 5 minutes ago" stays correct.
   const now = useNow();
   const searchInputRef = useRef(null);
@@ -281,6 +292,7 @@ const Home = () => {
     openAddEditModal.isShown ||
     viewedNote !== null ||
     pendingConfirm !== null ||
+    isAskOpen ||
     showShortcuts;
   useKeyboardShortcuts(
     {
@@ -291,6 +303,12 @@ const Home = () => {
     },
     !isDialogOpen,
   );
+
+  // Opens any note in the view, whether or not it's in the list on screen.
+  const openNote = (note) => {
+    setOpenedNote(note);
+    setViewNoteId(note._id);
+  };
 
   const handleEdit = (note) => {
     setOpenAddEditModal({ isShown: true, type: "edit", data: note });
@@ -452,6 +470,20 @@ const Home = () => {
     };
   }, [showToastMessage]);
 
+  // Once: is AI set up? On any error the AI buttons simply stay hidden.
+  useEffect(() => {
+    let ignore = false;
+    axiosInstance
+      .get("/ai/status")
+      .then(({ data }) => {
+        if (!ignore) setAiEnabled(data.enabled === true);
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
   return (
     <>
       <title>
@@ -486,20 +518,32 @@ const Home = () => {
                   {searchQuery && ` matching "${searchQuery}"`}
                 </p>
               </div>
-              {/* Trash is always newest-deleted first, so it has no sort. */}
-              {isTrashView ? (
-                listInfo.total > 0 && (
+              <div className="flex items-center gap-3">
+                {aiEnabled && (
                   <button
                     type="button"
-                    onClick={confirmEmptyTrash}
-                    className="touch-target text-xs px-3 py-1.5 rounded-sm border text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                    onClick={() => setIsAskOpen(true)}
+                    className="touch-target flex items-center gap-1 text-xs px-3 py-1.5 rounded-sm border text-primary hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
-                    Empty Trash
+                    <MdAutoAwesome aria-hidden="true" />
+                    Ask my notes
                   </button>
-                )
-              ) : (
-                <SortSelect value={sort} onChange={handleSortChange} />
-              )}
+                )}
+                {/* Trash is always newest-deleted first, so it has no sort. */}
+                {isTrashView ? (
+                  listInfo.total > 0 && (
+                    <button
+                      type="button"
+                      onClick={confirmEmptyTrash}
+                      className="touch-target text-xs px-3 py-1.5 rounded-sm border text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                    >
+                      Empty Trash
+                    </button>
+                  )
+                ) : (
+                  <SortSelect value={sort} onChange={handleSortChange} />
+                )}
+              </div>
             </div>
 
             {allNotes.length > 0 ? (
@@ -587,6 +631,8 @@ const Home = () => {
       <ViewNote
         note={viewedNote}
         now={now}
+        aiEnabled={aiEnabled}
+        onOpenNote={openNote}
         onClose={() => setViewNoteId(null)}
         onPin={() => updateIsPinned(viewedNote)}
         onArchive={() => updateIsArchived(viewedNote)}
@@ -612,6 +658,18 @@ const Home = () => {
           handleTagClick(tag);
         }}
       />
+
+      {/* Mounted only while open, so each time starts with an empty question. */}
+      {isAskOpen && (
+        <AskNotesDialog
+          isOpen
+          onClose={() => setIsAskOpen(false)}
+          onOpenNote={(note) => {
+            setIsAskOpen(false);
+            openNote(note);
+          }}
+        />
+      )}
 
       <ShortcutsDialog
         isOpen={showShortcuts}

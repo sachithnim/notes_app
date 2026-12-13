@@ -2,7 +2,10 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Modal from "react-modal";
+import axiosInstance from "../../utils/axiosInstance";
 import ViewNote from "./ViewNote";
+
+vi.mock("../../utils/axiosInstance", () => ({ default: { get: vi.fn() } }));
 
 beforeAll(() => {
   Modal.setAppElement(document.createElement("div"));
@@ -19,7 +22,7 @@ const NOTE = {
   updatedOn: "2026-12-08T11:00:00Z",
 };
 
-const renderView = (note = NOTE) => {
+const renderView = (note = NOTE, props = {}) => {
   const handlers = {
     onClose: vi.fn(),
     onEdit: vi.fn(),
@@ -36,6 +39,7 @@ const renderView = (note = NOTE) => {
       note={note}
       now={new Date("2026-12-08T12:00:00Z").getTime()}
       {...handlers}
+      {...props}
     />,
   );
   return handlers;
@@ -149,5 +153,36 @@ describe("ViewNote", () => {
 
     expect(onRestore).toHaveBeenCalledTimes(1);
     expect(onDeleteForever).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ViewNote: related notes", () => {
+  it("lists related notes when AI is on and opens one", async () => {
+    vi.mocked(axiosInstance.get).mockResolvedValue({
+      data: { notes: [{ _id: "n2", title: "Agenda ideas" }] },
+    });
+    const onOpenNote = vi.fn();
+    renderView(NOTE, { aiEnabled: true, onOpenNote });
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Agenda ideas" }),
+    );
+
+    expect(axiosInstance.get).toHaveBeenCalledWith("/related-notes/n1");
+    expect(onOpenNote).toHaveBeenCalledWith({
+      _id: "n2",
+      title: "Agenda ideas",
+    });
+  });
+
+  it("doesn't ask when AI is off, or for a note in Trash", () => {
+    vi.mocked(axiosInstance.get).mockClear();
+    renderView();
+    renderView(
+      { ...NOTE, _id: "n3", deletedAt: "2026-12-08T11:30:00Z" },
+      { aiEnabled: true },
+    );
+
+    expect(axiosInstance.get).not.toHaveBeenCalled();
   });
 });
