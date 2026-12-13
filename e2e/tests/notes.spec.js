@@ -38,21 +38,19 @@ test.describe("notes", () => {
     await expect(noteCard(page, "Draft")).toHaveCount(0);
   });
 
-  test("delete asks first; Cancel keeps the note, Delete removes it", async ({
+  test("delete moves the note to Trash at once; Undo brings it back", async ({
     loggedInPage: page,
   }) => {
     await addNote(page, { title: "Old list" });
     const card = noteCard(page, "Old list");
 
     await card.getByRole("button", { name: "Delete note" }).click();
-    const confirm = page.getByRole("dialog", { name: "Delete this note?" });
-    await confirm.getByRole("button", { name: "Cancel" }).click();
-    await expect(card).toBeVisible();
-
-    await card.getByRole("button", { name: "Delete note" }).click();
-    await confirm.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(card).toHaveCount(0);
     await expect(page.getByText("Start creating your first note!")).toBeVisible();
+
+    await page.getByRole("status").getByRole("button", { name: "Undo" }).click();
+    await expect(card).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Note restored" })).toBeVisible();
   });
 
   test("notes are kept after a reload", async ({ loggedInPage: page }) => {
