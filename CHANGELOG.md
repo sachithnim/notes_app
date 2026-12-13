@@ -5,6 +5,35 @@ All notable changes to this project. From v1.3.0 on, entries are written by
 [Conventional Commits](https://www.conventionalcommits.org) on `main`.
 The project follows [Semantic Versioning](https://semver.org).
 
+## [1.5.0](https://github.com/sachithnim/notes_app/compare/v1.4.0...v1.5.0) (2026-12-13)
+
+
+### Features
+
+* **backend:** add deletedAt and a 30-day TTL index to notes ([46147d2](https://github.com/sachithnim/notes_app/commit/46147d2a923ab63b6df81b5a8970f7357a34a946)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* **backend:** delete notes from Trash for good ([e1957f6](https://github.com/sachithnim/notes_app/commit/e1957f630611955c62e8df78b17abafff6a9e1de)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* **backend:** don't change notes that are in Trash ([e58dfe6](https://github.com/sachithnim/notes_app/commit/e58dfe633347f25f2f3a8c976921c27a6d2c5e15)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* **backend:** empty the Trash ([1d48bfb](https://github.com/sachithnim/notes_app/commit/1d48bfb560c108f606904814b9dc87d96bba16d1)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* **backend:** leave notes in Trash out of lists and search ([aa1ecae](https://github.com/sachithnim/notes_app/commit/aa1ecae6bd0da34b6e1336676e735a5b34afdd83)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* **backend:** list and search the Trash with ?trashed=true ([feecb6e](https://github.com/sachithnim/notes_app/commit/feecb6e3dbf33a3f4b886bc6f13e26282054c1df)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* **backend:** move deleted notes to Trash instead of removing them ([cfc62d4](https://github.com/sachithnim/notes_app/commit/cfc62d483a402c97b3c35f62203b87f9b839e127)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* **backend:** restore notes from Trash ([83ac65b](https://github.com/sachithnim/notes_app/commit/83ac65b1a45b1b1abb7aeb6571d1725484059182)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* checklist notes ([4f23037](https://github.com/sachithnim/notes_app/commit/4f23037e9352628a3ad30c0ff229ebeb72462da1))
+* **frontend:** add a Trash view with Restore and Delete forever ([e3547d2](https://github.com/sachithnim/notes_app/commit/e3547d27a966e95ab425cf90ea6828e8af844922)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* **frontend:** empty the Trash in one go ([8310f79](https://github.com/sachithnim/notes_app/commit/8310f79374e778aaea96e99cdacbbedeb8f1c730)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* **frontend:** let a toast offer an action such as Undo ([bf56ee9](https://github.com/sachithnim/notes_app/commit/bf56ee9a348bbb33d48fae110a1af9f59bc80226)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* **frontend:** move deleted notes to Trash, with Undo ([e03cb95](https://github.com/sachithnim/notes_app/commit/e03cb95a4328119d95162f5fb831d2ef3a33fcf9)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* **frontend:** say how long a note has left in Trash ([251d2a1](https://github.com/sachithnim/notes_app/commit/251d2a1c5a25f0770cd7642b3d58ec7e8368f371)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* **frontend:** show a read-only checklist when there's no onToggle ([c69296d](https://github.com/sachithnim/notes_app/commit/c69296dbe555c857ed3b22e5d6292776b561ff9e)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* **frontend:** show notes in Trash in the note view ([b297343](https://github.com/sachithnim/notes_app/commit/b297343747a1911aa9cc0e315e2400343405e40f)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* **frontend:** show notes in Trash on cards ([561e15f](https://github.com/sachithnim/notes_app/commit/561e15f65316c5a143f75cc79d5331d3f7cf3fad)), closes [#115](https://github.com/sachithnim/notes_app/issues/115)
+* Trash with restore, and Undo after deleting ([6b85835](https://github.com/sachithnim/notes_app/commit/6b858352864845e77b36994edbb613245b53116b))
+
+
+### Bug Fixes
+
+* **security:** resolve the open CodeQL alerts ([3616dba](https://github.com/sachithnim/notes_app/commit/3616dba4dcefd5128e9ebb272ed729d5c240086f))
+
 ## [1.4.0](https://github.com/sachithnim/notes_app/compare/v1.3.0...v1.4.0) (2026-12-12)
 
 
