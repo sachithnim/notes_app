@@ -175,6 +175,13 @@ components:
       in: query
       description: true lists the archive instead of the main list.
       schema: { type: boolean, default: false }
+    Trashed:
+      name: trashed
+      in: query
+      description: >-
+        true lists the notes in Trash (archived or not), most recently deleted
+        first; sort and archived are then ignored.
+      schema: { type: boolean, default: false }
     Page:
       name: page
       in: query
@@ -669,6 +676,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/Sort"
         - $ref: "#/components/parameters/Archived"
+        - $ref: "#/components/parameters/Trashed"
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
       responses:
@@ -689,6 +697,7 @@ paths:
           schema: { type: string, minLength: 1, examples: ["milk"] }
         - $ref: "#/components/parameters/Sort"
         - $ref: "#/components/parameters/Archived"
+        - $ref: "#/components/parameters/Trashed"
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
       responses:

@@ -108,3 +108,44 @@ describe('DELETE /delete-note/:noteId', () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe('GET /get-all-notes?trashed=true', () => {
+  const trash = () => request(app).get('/get-all-notes?trashed=true').set('Cookie', cookie);
+
+  it('lists the notes in Trash, archived or not, the latest deleted first', async () => {
+    await addNote('Still here');
+    const first = await addNote('Deleted first');
+    const archived = await addNote('Archived, deleted second');
+    await Note.updateOne({ _id: archived._id }, { isArchived: true });
+    await Note.updateOne({ _id: first._id }, { deletedAt: new Date('2026-12-01') });
+    await Note.updateOne({ _id: archived._id }, { deletedAt: new Date('2026-12-02') });
+
+    const res = await trash();
+
+    expect(res.status).toBe(200);
+    expect(titles(res)).toEqual(['Archived, deleted second', 'Deleted first']);
+    expect(res.body.total).toBe(2);
+  });
+
+  it("is searchable, and doesn't show other users' Trash", async () => {
+    await putInTrash(await addNote('Old paint list'));
+    await putInTrash(await addNote('Old shoes'));
+    const jane = cookie;
+    ({ cookie } = await signUp('other@example.com'));
+    await putInTrash(await addNote('Paint for someone else'));
+    cookie = jane;
+
+    const res = await request(app)
+      .get('/search-notes?query=paint&trashed=true')
+      .set('Cookie', cookie);
+
+    expect(titles(res)).toEqual(['Old paint list']);
+  });
+
+  it('answers 400 for a trashed value other than true or false', async () => {
+    const res = await request(app).get('/get-all-notes?trashed=yes').set('Cookie', cookie);
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('trashed must be true or false');
+  });
+});
