@@ -631,6 +631,8 @@ const Home = () => {
       <ViewNote
         note={viewedNote}
         now={now}
+        aiEnabled={aiEnabled}
+        onOpenNote={openNote}
         onClose={() => setViewNoteId(null)}
         onPin={() => updateIsPinned(viewedNote)}
         onArchive={() => updateIsArchived(viewedNote)}

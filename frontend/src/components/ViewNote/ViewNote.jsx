@@ -18,6 +18,7 @@ import {
 } from "../../utils/time";
 import { getNoteColor } from "../../utils/colors";
 import ChecklistItems from "../ChecklistItems/ChecklistItems";
+import RelatedNotes from "../RelatedNotes/RelatedNotes";
 
 // View of one note, opened by clicking a note card.
 const ViewNote = ({
@@ -32,6 +33,8 @@ const ViewNote = ({
   onToggleItem,
   onRestore,
   onDeleteForever,
+  aiEnabled = false,
+  onOpenNote,
 }) => (
   <Modal
     isOpen={Boolean(note)}
@@ -120,6 +123,16 @@ const ViewNote = ({
               </button>
             ))}
           </div>
+        )}
+
+        {/* Not for notes in Trash: the server doesn't look there. The key
+            starts fresh for each note, so an old list never shows. */}
+        {aiEnabled && !note.deletedAt && (
+          <RelatedNotes
+            key={note._id}
+            noteId={note._id}
+            onOpenNote={onOpenNote}
+          />
         )}
 
         <footer className="flex justify-end gap-2 mt-6 pt-4 border-t">
