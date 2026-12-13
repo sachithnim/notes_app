@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, isEdited, timeAgo } from "./time";
+import { formatDateTime, isEdited, timeAgo, trashTimeLeft } from "./time";
 
 const NOW = new Date("2026-12-08T12:00:00Z").getTime();
 const ago = (seconds) => new Date(NOW - seconds * 1000).toISOString();
@@ -45,6 +45,35 @@ describe("formatDateTime", () => {
   it("includes the date and the time", () => {
     expect(formatDateTime("2026-12-08T12:00:00Z")).toMatch(
       /8 Dec 2026, \d{2}:\d{2}/,
+    );
+  });
+});
+
+describe("trashTimeLeft", () => {
+  const deletedAt = "2026-12-01T12:00:00Z";
+  const at = (iso) => new Date(iso).getTime();
+
+  it("counts down the 30 days in Trash in whole days", () => {
+    expect(trashTimeLeft(deletedAt, at("2026-12-01T12:00:00Z"))).toBe(
+      "30 days left",
+    );
+    expect(trashTimeLeft(deletedAt, at("2026-12-01T13:00:00Z"))).toBe(
+      "29 days left",
+    );
+    expect(trashTimeLeft(deletedAt, at("2026-12-04T12:00:00Z"))).toBe(
+      "27 days left",
+    );
+    expect(trashTimeLeft(deletedAt, at("2026-12-30T11:00:00Z"))).toBe(
+      "1 day left",
+    );
+  });
+
+  it("says less than a day near the end, and after it", () => {
+    expect(trashTimeLeft(deletedAt, at("2026-12-30T13:00:00Z"))).toBe(
+      "Less than a day left",
+    );
+    expect(trashTimeLeft(deletedAt, at("2027-01-05T12:00:00Z"))).toBe(
+      "Less than a day left",
     );
   });
 });

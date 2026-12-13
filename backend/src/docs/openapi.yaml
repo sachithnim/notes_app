@@ -132,6 +132,12 @@ components:
           type: string
           format: date-time
           description: Changes on edits only, not when pinning or archiving.
+        deletedAt:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            When the note went to Trash; null when it isn't in Trash. Notes are
+            removed for good 30 days after this.
 
     Health:
       type: object
@@ -168,6 +174,13 @@ components:
       name: archived
       in: query
       description: true lists the archive instead of the main list.
+      schema: { type: boolean, default: false }
+    Trashed:
+      name: trashed
+      in: query
+      description: >-
+        true lists the notes in Trash (archived or not), most recently deleted
+        first; sort and archived are then ignored.
       schema: { type: boolean, default: false }
     Page:
       name: page
@@ -560,21 +573,75 @@ paths:
   /delete-note/{noteId}:
     delete:
       tags: [Notes]
-      summary: Delete a note
-      description: Permanent.
+      summary: Move a note to Trash
+      description: >-
+        Sets deletedAt; nothing else changes, so restoring brings the note back
+        as it was. Notes in Trash are removed for good after 30 days.
       operationId: deleteNote
       parameters:
         - $ref: "#/components/parameters/NoteId"
       responses:
-        "200":
-          description: Deleted.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Message" }
-              example: { error: false, message: "Note deleted successfully" }
+        "200": { $ref: "#/components/responses/NoteSaved" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /restore-note/{noteId}:
+    put:
+      tags: [Notes]
+      summary: Restore a note from Trash
+      description: >-
+        Back to where it was (main list or archive), pinned or not, as before.
+        Doesn't change updatedOn. 404 for a note that isn't in Trash.
+      operationId: restoreNote
+      parameters:
+        - $ref: "#/components/parameters/NoteId"
+      responses:
+        "200": { $ref: "#/components/responses/NoteSaved" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /delete-note-forever/{noteId}:
+    delete:
+      tags: [Notes]
+      summary: Delete a note from Trash for good
+      description: Permanent. Only for a note that is in Trash (404 otherwise).
+      operationId: deleteNoteForever
+      parameters:
+        - $ref: "#/components/parameters/NoteId"
+      responses:
+        "200":
+          description: Deleted for good.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+              example: { error: false, message: "Note deleted forever" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /empty-trash:
+    delete:
+      tags: [Notes]
+      summary: Empty Trash
+      description: Deletes every note in the user's Trash for good. Permanent.
+      operationId: emptyTrash
+      responses:
+        "200":
+          description: Trash is empty.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, deletedCount, message]
+                properties:
+                  error: { type: boolean, const: false }
+                  deletedCount: { type: integer, minimum: 0 }
+                  message: { type: string }
+              example: { error: false, deletedCount: 3, message: "Trash emptied" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
 
   /update-note-pinned/{noteId}:
     put:
@@ -666,6 +733,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/Sort"
         - $ref: "#/components/parameters/Archived"
+        - $ref: "#/components/parameters/Trashed"
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
       responses:
@@ -686,6 +754,7 @@ paths:
           schema: { type: string, minLength: 1, examples: ["milk"] }
         - $ref: "#/components/parameters/Sort"
         - $ref: "#/components/parameters/Archived"
+        - $ref: "#/components/parameters/Trashed"
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
       responses:

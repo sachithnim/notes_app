@@ -26,6 +26,8 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md) and the [GitHub Relea
   and turn a text note into a checklist (one item per line) or back
 - Tag notes, pin the important ones to the top and give each a background colour
 - Archive notes you don't need right now, and restore them later
+- Trash: deleting is instant, with Undo; deleted notes wait in Trash for 30
+  days (restore, delete forever or empty Trash), then MongoDB removes them
 - Search notes by title, content, checklist item or tag as you type (click a tag to search for it)
 - Sort by newest, oldest, recently edited or title; the choice is remembered
 - Notes load 20 at a time with a "Load more" button ("20 of 57 notes")
@@ -151,7 +153,7 @@ npm run dev                  # http://localhost:5173
 ### End-to-end tests
 
 [Playwright](https://playwright.dev) drives a real Chromium through the main flows:
-signing up, logging in and out, notes, checklists, search and tags, pinning, archiving,
+signing up, logging in and out, notes, checklists, Trash and Undo, search and tags, pinning, archiving,
 sorting, Load more, keyboard shortcuts, the theme and the profile page, plus a
 360 px touch-screen phone. Every test signs up its own user.
 
@@ -232,17 +234,25 @@ Sign-up and login set an httpOnly `token` cookie; every other route except `/log
 | DELETE | `/me`                         | `{ password }` (also deletes all your notes) |
 | POST   | `/add-note`                   | `{ title, content, tags?, color? }`, or `{ title, type: "checklist", items, tags?, color? }` |
 | PUT    | `/edit-note/:noteId`          | any of `{ title, content, type, items, tags, isPinned, color }` |
-| GET    | `/get-all-notes`              | `?sort=newest\|oldest\|updated\|title&archived=true\|false&page=1&limit=20` (all optional) |
-| DELETE | `/delete-note/:noteId`        | –                                    |
+| GET    | `/get-all-notes`              | `?sort=newest\|oldest\|updated\|title&archived=true\|false&trashed=true\|false&page=1&limit=20` (all optional) |
+| DELETE | `/delete-note/:noteId`        | – (moves the note to Trash)          |
+| PUT    | `/restore-note/:noteId`       | – (takes it out of Trash, as it was) |
+| DELETE | `/delete-note-forever/:noteId` | – (only for a note in Trash; permanent) |
+| DELETE | `/empty-trash`                | – (deletes everything in Trash for good) |
 | PUT    | `/update-note-pinned/:noteId` | `{ isPinned }`                       |
 | PUT    | `/update-note-archived/:noteId` | `{ isArchived }` (archiving also unpins) |
 | PUT    | `/update-note-item/:noteId/:itemId` | `{ done }` (ticks one checklist item) |
-| GET    | `/search-notes`               | `?query=text` plus optional `sort`, `archived`, `page` and `limit` |
+| GET    | `/search-notes`               | `?query=text` plus optional `sort`, `archived`, `trashed`, `page` and `limit` |
 
 Both list routes return one page of notes (`limit` 1–100, default 20) plus `total`, `page`, `limit` and `hasMore`.
 
 A note's `type` is `text` (it has `content`) or `checklist` (it has `items`,
 1–100 of `{ text, done }`, each up to 500 characters). Changing `type` converts the note.
+
+Notes in Trash (`deletedAt` set) are left out of lists and search unless
+`trashed=true`, which lists the Trash, most recently deleted first. They can't be
+edited, pinned, archived or ticked until restored. A MongoDB TTL index removes them
+30 days after `deletedAt`.
 
 `color` is one of `default`, `red`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`. Pinned notes always come first in every sort order.
 

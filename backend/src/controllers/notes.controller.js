@@ -20,7 +20,11 @@ function getSortOrder(sort = DEFAULT_SORT) {
   return Object.hasOwn(SORT_OPTIONS, sort) ? SORT_OPTIONS[sort] : null;
 }
 
+// Trash lists the most recently deleted notes first, whatever ?sort says.
+const TRASH_ORDER = 'trash';
+
 function findSorted(filter, sort) {
+  if (sort === TRASH_ORDER) return Note.find(filter).sort({ deletedAt: -1, _id: -1 });
   const query = Note.find(filter).sort(getSortOrder(sort));
   return sort === 'title' ? query.collation(TITLE_COLLATION) : query;
 }
@@ -37,30 +41,52 @@ async function findPage(filter, sort, { page, limit, skip }) {
 
 const SORT_ERROR = `sort must be one of: ${Object.keys(SORT_OPTIONS).join(', ')}`;
 
-// ?archived=true lists the archive; leaving it out (or false) lists the
-// active notes. Returns null for any other value.
-function parseArchived(value) {
+// "true" or "false" from the query string; leaving it out means false.
+// Returns null for any other value.
+function parseBoolean(value) {
   if (value === undefined || value === 'false') return false;
   if (value === 'true') return true;
   return null;
 }
 
-// "$ne: true" instead of "false" so notes saved before archiving existed
-// (no isArchived field at all) still count as active.
-function archiveFilter(archived) {
-  return { isArchived: archived ? true : { $ne: true } };
+// Notes in Trash are left out of everything except the Trash itself.
+// null also matches notes saved before Trash existed (no deletedAt at all).
+const NOT_IN_TRASH = { deletedAt: null };
+const IN_TRASH = { deletedAt: { $ne: null } };
+
+// The note in the URL, if it belongs to the logged-in user and isn't in
+// Trash. Filtering by userId means users can never touch someone else's
+// note; a note in Trash can't be changed until it is restored.
+function ownNote(req) {
+  return { _id: req.params.noteId, userId: req.user.userId, ...NOT_IN_TRASH };
 }
 
-// Reads ?sort, ?archived, ?page and ?limit, shared by the list and search routes.
-// Returns { error } with a message for the first invalid value.
+// Which notes a list shows: ?trashed=true is the Trash (archived or not);
+// otherwise ?archived=true is the archive and the default is the main list.
+// "$ne: true" instead of "false" so notes saved before archiving existed
+// (no isArchived field at all) still count as active.
+function viewFilter({ archived, trashed }) {
+  if (trashed) return IN_TRASH;
+  return { ...NOT_IN_TRASH, isArchived: archived ? true : { $ne: true } };
+}
+
+// Reads ?sort, ?archived, ?trashed, ?page and ?limit, shared by the list and
+// search routes. Returns { view, sort, pagination }, or { error } with a
+// message for the first invalid value.
 function parseListQuery(query) {
   const { sort } = query;
   if (!getSortOrder(sort)) return { error: SORT_ERROR };
-  const archived = parseArchived(query.archived);
+  const archived = parseBoolean(query.archived);
   if (archived === null) return { error: 'archived must be true or false' };
+  const trashed = parseBoolean(query.trashed);
+  if (trashed === null) return { error: 'trashed must be true or false' };
   const pagination = parsePagination(query);
   if (pagination.error) return { error: pagination.error };
-  return { sort, archived, pagination };
+  return {
+    view: viewFilter({ archived, trashed }),
+    sort: trashed ? TRASH_ORDER : sort,
+    pagination,
+  };
 }
 
 const ITEMS_SHAPE_ERROR = 'items must be a list of { text, done } objects';
@@ -174,8 +200,7 @@ async function editNote(req, res) {
 
   if (Object.keys(updates).length === 0) return badRequest(res, 'No changes provided');
 
-  // Filtering by userId means users can never edit someone else's note.
-  const note = await Note.findOne({ _id: req.params.noteId, userId: req.user.userId });
+  const note = await Note.findOne(ownNote(req));
   if (!note) return notFound(res);
 
   // Load, change, save (not one update query), so the model checks the
@@ -191,21 +216,52 @@ async function editNote(req, res) {
 }
 
 async function getAllNotes(req, res) {
-  const { error, sort, archived, pagination } = parseListQuery(req.query);
+  const { error, view, sort, pagination } = parseListQuery(req.query);
   if (error) return badRequest(res, error);
 
-  const result = await findPage(
-    { userId: req.user.userId, ...archiveFilter(archived) },
-    sort,
-    pagination
-  );
+  const result = await findPage({ userId: req.user.userId, ...view }, sort, pagination);
   return res.json({ error: false, ...result, message: 'All notes retrieved successfully' });
 }
 
+// Moves the note to Trash; nothing else about it changes, so restoring
+// brings it back exactly as it was (pinned, archived, same edit time).
 async function deleteNote(req, res) {
-  const note = await Note.findOneAndDelete({ _id: req.params.noteId, userId: req.user.userId });
+  const note = await Note.findOneAndUpdate(
+    ownNote(req),
+    { deletedAt: new Date() },
+    { returnDocument: 'after', timestamps: false }
+  );
   if (!note) return notFound(res);
-  return res.json({ error: false, message: 'Note deleted successfully' });
+  return res.json({ error: false, note, message: 'Note moved to Trash' });
+}
+
+// Takes a note out of Trash, back to where it was (main list or archive).
+async function restoreNote(req, res) {
+  const note = await Note.findOneAndUpdate(
+    { _id: req.params.noteId, userId: req.user.userId, ...IN_TRASH },
+    { deletedAt: null },
+    { returnDocument: 'after', timestamps: false }
+  );
+  if (!note) return notFound(res);
+  return res.json({ error: false, note, message: 'Note restored from Trash' });
+}
+
+// Removes a note for good. Only notes already in Trash, so a single wrong
+// request can't skip the Trash.
+async function deleteNoteForever(req, res) {
+  const note = await Note.findOneAndDelete({
+    _id: req.params.noteId,
+    userId: req.user.userId,
+    ...IN_TRASH,
+  });
+  if (!note) return notFound(res);
+  return res.json({ error: false, message: 'Note deleted forever' });
+}
+
+// Removes every note in the user's Trash for good.
+async function emptyTrash(req, res) {
+  const { deletedCount } = await Note.deleteMany({ userId: req.user.userId, ...IN_TRASH });
+  return res.json({ error: false, deletedCount, message: 'Trash emptied' });
 }
 
 async function updateNotePinned(req, res) {
@@ -215,7 +271,7 @@ async function updateNotePinned(req, res) {
   // timestamps: false keeps updatedOn as is: pinning is not an edit of the note,
   // so it shouldn't show up as "Edited just now".
   const note = await Note.findOneAndUpdate(
-    { _id: req.params.noteId, userId: req.user.userId },
+    ownNote(req),
     { isPinned },
     { returnDocument: 'after', timestamps: false }
   );
@@ -231,7 +287,7 @@ async function updateNoteArchived(req, res) {
   // Like pinning, it isn't an edit, so updatedOn stays the same.
   const updates = isArchived ? { isArchived, isPinned: false } : { isArchived };
   const note = await Note.findOneAndUpdate(
-    { _id: req.params.noteId, userId: req.user.userId },
+    ownNote(req),
     updates,
     { returnDocument: 'after', timestamps: false }
   );
@@ -250,15 +306,15 @@ async function updateNoteItem(req, res) {
   const { done } = req.body || {};
   if (typeof done !== 'boolean') return badRequest(res, 'done must be true or false');
 
-  const { noteId, itemId } = req.params;
+  const { itemId } = req.params;
   const note = await Note.findOneAndUpdate(
-    { _id: noteId, userId: req.user.userId, 'items._id': itemId },
+    { ...ownNote(req), 'items._id': itemId },
     { $set: { 'items.$.done': done } },
     { returnDocument: 'after' }
   );
   if (note) return res.json({ error: false, note, message: done ? 'Item done' : 'Item not done' });
 
-  const noteExists = await Note.exists({ _id: noteId, userId: req.user.userId });
+  const noteExists = await Note.exists(ownNote(req));
   return res
     .status(404)
     .json({ error: true, message: noteExists ? 'Item not found' : 'Note not found' });
@@ -267,14 +323,14 @@ async function updateNoteItem(req, res) {
 async function searchNotes(req, res) {
   const { query } = req.query;
   if (!isNonEmptyString(query)) return badRequest(res, 'Search query is required');
-  const { error, sort, archived, pagination } = parseListQuery(req.query);
+  const { error, view, sort, pagination } = parseListQuery(req.query);
   if (error) return badRequest(res, error);
 
   const pattern = new RegExp(escapeRegex(query.trim()), 'i');
   const result = await findPage(
     {
       userId: req.user.userId,
-      ...archiveFilter(archived),
+      ...view,
       $or: [{ title: pattern }, { content: pattern }, { tags: pattern }, { 'items.text': pattern }],
     },
     sort,
@@ -294,6 +350,9 @@ module.exports = {
   editNote,
   getAllNotes,
   deleteNote,
+  restoreNote,
+  deleteNoteForever,
+  emptyTrash,
   updateNotePinned,
   updateNoteArchived,
   searchNotes,

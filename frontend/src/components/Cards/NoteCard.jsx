@@ -4,9 +4,16 @@ import {
   MdDelete,
   MdOutlineArchive,
   MdOutlineUnarchive,
+  MdRestoreFromTrash,
+  MdDeleteForever,
 } from "react-icons/md";
 import { formatDate } from "../../utils/helper";
-import { formatDateTime, isEdited, timeAgo } from "../../utils/time";
+import {
+  formatDateTime,
+  isEdited,
+  timeAgo,
+  trashTimeLeft,
+} from "../../utils/time";
 import { getNoteColor } from "../../utils/colors";
 import ChecklistItems from "../ChecklistItems/ChecklistItems";
 
@@ -24,6 +31,7 @@ const NoteCard = ({
   tags,
   isPinned,
   isArchived = false,
+  deletedAt = null,
   color,
   onEdit,
   onDelete,
@@ -32,7 +40,12 @@ const NoteCard = ({
   onTagClick,
   onOpen,
   onToggleItem,
+  onRestore,
+  onDeleteForever,
 }) => {
+  // A note in Trash can only be read, restored or deleted for good.
+  const isTrashed = Boolean(deletedAt);
+
   // The card's own buttons must not also open the note.
   const only = (handler) => (e) => {
     e.stopPropagation();
@@ -61,25 +74,36 @@ const NoteCard = ({
             </button>
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            <time dateTime={date} title={formatDateTime(date)}>
-              {formatDate(date)}
-            </time>
-            {isEdited(date, updatedDate) && (
+            {isTrashed ? (
               <>
-                {" · "}
-                <time
-                  dateTime={updatedDate}
-                  title={`Edited ${formatDateTime(updatedDate)}`}
-                >
-                  Edited {timeAgo(updatedDate, now)}
+                <time dateTime={deletedAt} title={formatDateTime(deletedAt)}>
+                  Deleted {timeAgo(deletedAt, now)}
                 </time>
+                {` · ${trashTimeLeft(deletedAt, now)}`}
+              </>
+            ) : (
+              <>
+                <time dateTime={date} title={formatDateTime(date)}>
+                  {formatDate(date)}
+                </time>
+                {isEdited(date, updatedDate) && (
+                  <>
+                    {" · "}
+                    <time
+                      dateTime={updatedDate}
+                      title={`Edited ${formatDateTime(updatedDate)}`}
+                    >
+                      Edited {timeAgo(updatedDate, now)}
+                    </time>
+                  </>
+                )}
               </>
             )}
           </p>
         </div>
 
         {/* Archived notes are never pinned, so there is no pin button there. */}
-        {!isArchived && (
+        {!isArchived && !isTrashed && (
           <button
             type="button"
             onClick={only(onPinNote)}
@@ -97,7 +121,7 @@ const NoteCard = ({
         <div className="mt-2">
           <ChecklistItems
             items={items}
-            onToggle={onToggleItem}
+            onToggle={isTrashed ? undefined : onToggleItem}
             limit={CARD_ITEM_LIMIT}
             size="xs"
           />
@@ -125,35 +149,60 @@ const NoteCard = ({
         </div>
 
         <div className="flex items-center gap-2 pointer-coarse:gap-0 shrink-0">
-          <button
-            type="button"
-            onClick={only(onArchive)}
-            aria-label={isArchived ? "Restore note" : "Archive note"}
-            className="touch-target rounded-sm"
-            title={isArchived ? "Restore" : "Archive"}
-          >
-            {isArchived ? (
-              <MdOutlineUnarchive className="icon-btn hover:text-primary" />
-            ) : (
-              <MdOutlineArchive className="icon-btn hover:text-primary" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={only(onEdit)}
-            aria-label="Edit note"
-            className="touch-target rounded-sm"
-          >
-            <MdCreate className="icon-btn hover:text-green-600" />
-          </button>
-          <button
-            type="button"
-            onClick={only(onDelete)}
-            aria-label="Delete note"
-            className="touch-target rounded-sm"
-          >
-            <MdDelete className="icon-btn hover:text-red-500" />
-          </button>
+          {isTrashed ? (
+            <>
+              <button
+                type="button"
+                onClick={only(onRestore)}
+                aria-label="Restore note"
+                className="touch-target rounded-sm"
+                title="Restore"
+              >
+                <MdRestoreFromTrash className="icon-btn hover:text-primary" />
+              </button>
+              <button
+                type="button"
+                onClick={only(onDeleteForever)}
+                aria-label="Delete forever"
+                className="touch-target rounded-sm"
+                title="Delete forever"
+              >
+                <MdDeleteForever className="icon-btn hover:text-red-500" />
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={only(onArchive)}
+                aria-label={isArchived ? "Restore note" : "Archive note"}
+                className="touch-target rounded-sm"
+                title={isArchived ? "Restore" : "Archive"}
+              >
+                {isArchived ? (
+                  <MdOutlineUnarchive className="icon-btn hover:text-primary" />
+                ) : (
+                  <MdOutlineArchive className="icon-btn hover:text-primary" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={only(onEdit)}
+                aria-label="Edit note"
+                className="touch-target rounded-sm"
+              >
+                <MdCreate className="icon-btn hover:text-green-600" />
+              </button>
+              <button
+                type="button"
+                onClick={only(onDelete)}
+                aria-label="Delete note"
+                className="touch-target rounded-sm"
+              >
+                <MdDelete className="icon-btn hover:text-red-500" />
+              </button>
+            </>
+          )}
         </div>
       </div>
     </article>

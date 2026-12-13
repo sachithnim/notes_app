@@ -6,9 +6,16 @@ import {
   MdOutlineArchive,
   MdOutlinePushPin,
   MdOutlineUnarchive,
+  MdRestoreFromTrash,
+  MdDeleteForever,
 } from "react-icons/md";
 import { formatDate } from "../../utils/helper";
-import { formatDateTime, isEdited, timeAgo } from "../../utils/time";
+import {
+  formatDateTime,
+  isEdited,
+  timeAgo,
+  trashTimeLeft,
+} from "../../utils/time";
 import { getNoteColor } from "../../utils/colors";
 import ChecklistItems from "../ChecklistItems/ChecklistItems";
 
@@ -23,6 +30,8 @@ const ViewNote = ({
   onArchive,
   onTagClick,
   onToggleItem,
+  onRestore,
+  onDeleteForever,
 }) => (
   <Modal
     isOpen={Boolean(note)}
@@ -62,6 +71,12 @@ const ViewNote = ({
                   </time>
                 </>
               )}
+              {note.deletedAt && (
+                <>
+                  {" · In Trash: "}
+                  {trashTimeLeft(note.deletedAt, now).toLowerCase()}
+                </>
+              )}
             </p>
           </div>
           <button
@@ -80,7 +95,10 @@ const ViewNote = ({
         {note.type === "checklist" ? (
           // The whole list; ticking is the one change made here.
           <div className="mt-5">
-            <ChecklistItems items={note.items} onToggle={onToggleItem} />
+            <ChecklistItems
+              items={note.items}
+              onToggle={note.deletedAt ? undefined : onToggleItem}
+            />
           </div>
         ) : (
           <p className="text-sm text-slate-800 dark:text-slate-200 mt-5 whitespace-pre-wrap break-words">
@@ -105,61 +123,88 @@ const ViewNote = ({
         )}
 
         <footer className="flex justify-end gap-2 mt-6 pt-4 border-t">
-          {/* Archived notes can't be pinned (archiving unpins them). */}
-          {!note.isArchived && (
-            <button
-              type="button"
-              onClick={onPin}
-              className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border hover:bg-slate-50 dark:hover:bg-slate-800"
-            >
-              <MdOutlinePushPin
-                className={
-                  note.isPinned
-                    ? "text-primary"
-                    : "text-slate-500 dark:text-slate-400"
-                }
-                aria-hidden="true"
-              />
-              {note.isPinned ? "Unpin" : "Pin"}
-            </button>
+          {/* A note in Trash can only be restored or deleted for good. */}
+          {note.deletedAt ? (
+            <>
+              <button
+                type="button"
+                onClick={onRestore}
+                className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                <MdRestoreFromTrash
+                  className="text-slate-500 dark:text-slate-400"
+                  aria-hidden="true"
+                />
+                Restore
+              </button>
+              <button
+                type="button"
+                onClick={onDeleteForever}
+                className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+              >
+                <MdDeleteForever aria-hidden="true" />
+                Delete forever
+              </button>
+            </>
+          ) : (
+            <>
+              {/* Archived notes can't be pinned (archiving unpins them). */}
+              {!note.isArchived && (
+                <button
+                  type="button"
+                  onClick={onPin}
+                  className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  <MdOutlinePushPin
+                    className={
+                      note.isPinned
+                        ? "text-primary"
+                        : "text-slate-500 dark:text-slate-400"
+                    }
+                    aria-hidden="true"
+                  />
+                  {note.isPinned ? "Unpin" : "Pin"}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onArchive}
+                className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                {note.isArchived ? (
+                  <MdOutlineUnarchive
+                    className="text-slate-500 dark:text-slate-400"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <MdOutlineArchive
+                    className="text-slate-500 dark:text-slate-400"
+                    aria-hidden="true"
+                  />
+                )}
+                {note.isArchived ? "Restore" : "Archive"}
+              </button>
+              <button
+                type="button"
+                onClick={onEdit}
+                className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                <MdCreate
+                  className="text-slate-500 dark:text-slate-400"
+                  aria-hidden="true"
+                />
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={onDelete}
+                className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+              >
+                <MdDelete aria-hidden="true" />
+                Delete
+              </button>
+            </>
           )}
-          <button
-            type="button"
-            onClick={onArchive}
-            className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border hover:bg-slate-50 dark:hover:bg-slate-800"
-          >
-            {note.isArchived ? (
-              <MdOutlineUnarchive
-                className="text-slate-500 dark:text-slate-400"
-                aria-hidden="true"
-              />
-            ) : (
-              <MdOutlineArchive
-                className="text-slate-500 dark:text-slate-400"
-                aria-hidden="true"
-              />
-            )}
-            {note.isArchived ? "Restore" : "Archive"}
-          </button>
-          <button
-            type="button"
-            onClick={onEdit}
-            className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border hover:bg-slate-50 dark:hover:bg-slate-800"
-          >
-            <MdCreate
-              className="text-slate-500 dark:text-slate-400"
-              aria-hidden="true"
-            />
-            Edit
-          </button>
-          <button
-            type="button"
-            onClick={onDelete}
-            className="flex items-center gap-1 text-sm px-3 py-2 rounded-sm border text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
-          >
-            <MdDelete aria-hidden="true" />
-            Delete
-          </button>
         </footer>
       </article>
     )}

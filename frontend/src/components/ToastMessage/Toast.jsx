@@ -1,22 +1,39 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { LuCheck } from "react-icons/lu";
 import { MdDeleteOutline, MdClose } from "react-icons/md";
 
 const TOAST_DURATION_MS = 3000;
+// A toast with a button (like Undo) stays longer, so there's time to use it.
+const ACTION_TOAST_DURATION_MS = 6000;
 
-const Toast = ({ isShown, message, type, onClose }) => {
+// `action` is optional: { label, onClick } adds a button such as "Undo".
+const Toast = ({ isShown, message, type, action, onClose }) => {
+  // The timer waits while the pointer is over the toast or a button in it
+  // has focus, so nobody loses the Undo button while reaching for it.
+  const [isPaused, setIsPaused] = useState(false);
+  const hasAction = Boolean(action);
+
   useEffect(() => {
-    if (!isShown) return undefined;
-    const timeoutId = setTimeout(onClose, TOAST_DURATION_MS);
+    if (!isShown || isPaused) return undefined;
+    const duration = hasAction ? ACTION_TOAST_DURATION_MS : TOAST_DURATION_MS;
+    const timeoutId = setTimeout(onClose, duration);
     return () => clearTimeout(timeoutId);
-  }, [isShown, message, onClose]);
+  }, [isShown, isPaused, hasAction, message, onClose]);
 
   if (!isShown) return null;
 
   const isDelete = type === "delete";
 
   return (
-    <div className="fixed top-20 right-6 z-50" role="status" aria-live="polite">
+    <div
+      className="fixed top-20 right-6 z-50"
+      role="status"
+      aria-live="polite"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocus={() => setIsPaused(true)}
+      onBlur={() => setIsPaused(false)}
+    >
       <div
         className={`min-w-52 bg-white dark:bg-slate-900 border shadow-2xl rounded-md after:w-[5px] after:h-full ${
           isDelete ? "after:bg-red-500" : "after:bg-green-500"
@@ -39,6 +56,18 @@ const Toast = ({ isShown, message, type, onClose }) => {
           <p className="text-sm text-slate-800 dark:text-slate-200 flex-1">
             {message}
           </p>
+          {action && (
+            <button
+              type="button"
+              onClick={() => {
+                action.onClick();
+                onClose();
+              }}
+              className="touch-target text-sm font-medium text-primary hover:underline px-1"
+            >
+              {action.label}
+            </button>
+          )}
           <button
             onClick={onClose}
             aria-label="Dismiss notification"

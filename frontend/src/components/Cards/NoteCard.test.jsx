@@ -12,6 +12,8 @@ const renderCard = (props = {}) => {
     onTagClick: vi.fn(),
     onOpen: vi.fn(),
     onToggleItem: vi.fn(),
+    onRestore: vi.fn(),
+    onDeleteForever: vi.fn(),
   };
   const { container } = render(
     <NoteCard
@@ -165,6 +167,53 @@ describe("NoteCard", () => {
 
       expect(onToggleItem).toHaveBeenCalledWith(items[1]);
       expect(onOpen).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("in Trash", () => {
+    const inTrash = {
+      deletedAt: "2026-12-08T10:00:00Z",
+      now: new Date("2026-12-10T10:00:00Z").getTime(),
+    };
+
+    it("says when it was deleted and how long it has left", () => {
+      renderCard(inTrash);
+
+      expect(screen.getByText("Deleted 2 days ago")).toBeInTheDocument();
+      expect(screen.getByText(/28 days left/)).toBeInTheDocument();
+    });
+
+    it("offers only Restore and Delete forever, without opening the note", async () => {
+      const { onRestore, onDeleteForever, onOpen } = renderCard(inTrash);
+
+      for (const name of [
+        "Pin note",
+        "Edit note",
+        "Archive note",
+        "Delete note",
+      ]) {
+        expect(screen.queryByRole("button", { name })).toBeNull();
+      }
+      await userEvent.click(
+        screen.getByRole("button", { name: "Restore note" }),
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Delete forever" }),
+      );
+
+      expect(onRestore).toHaveBeenCalledTimes(1);
+      expect(onDeleteForever).toHaveBeenCalledTimes(1);
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    it("shows a checklist that can't be ticked", () => {
+      renderCard({
+        ...inTrash,
+        type: "checklist",
+        items: [{ _id: "1", text: "Milk", done: false }],
+      });
+
+      expect(screen.getByRole("checkbox", { name: "Milk" })).toBeDisabled();
     });
   });
 });

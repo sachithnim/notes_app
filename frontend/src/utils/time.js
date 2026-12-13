@@ -39,3 +39,16 @@ export const formatDateTime = (date) =>
     hour: "2-digit",
     minute: "2-digit",
   });
+
+// Notes stay in Trash this long (the API removes them after that).
+export const TRASH_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// How long a note in Trash has left: "30 days left" right after deleting,
+// down to "1 day left", then "Less than a day left".
+export const trashTimeLeft = (deletedAt, now = Date.now()) => {
+  const msLeft = new Date(deletedAt).getTime() + TRASH_DAYS * DAY_MS - now;
+  const days = Math.floor(msLeft / DAY_MS);
+  if (days < 1) return "Less than a day left";
+  return days === 1 ? "1 day left" : `${days} days left`;
+};

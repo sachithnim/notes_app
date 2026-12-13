@@ -129,6 +129,47 @@ describe('responses match the OpenAPI spec', () => {
     );
   });
 
+  it('trash routes', async () => {
+    const { cookie } = await signUp();
+    const auth = (req) => req.set('Cookie', cookie);
+    const added = await auth(request(app).post('/add-note')).send({ title: 'Old', content: 'Text' });
+    const { _id: id } = added.body.note;
+
+    expectToMatch(
+      await auth(request(app).delete(`/delete-note/${id}`)),
+      'delete',
+      '/delete-note/{noteId}'
+    );
+    expectToMatch(
+      await auth(request(app).get('/get-all-notes')).query({ trashed: true }),
+      'get',
+      '/get-all-notes'
+    );
+    expectToMatch(
+      await auth(request(app).put(`/restore-note/${id}`)),
+      'put',
+      '/restore-note/{noteId}'
+    );
+    expectToMatch(
+      await auth(request(app).put(`/restore-note/${id}`)),
+      'put',
+      '/restore-note/{noteId}'
+    ); // 404
+
+    await auth(request(app).delete(`/delete-note/${id}`));
+    expectToMatch(
+      await auth(request(app).delete(`/delete-note-forever/${id}`)),
+      'delete',
+      '/delete-note-forever/{noteId}'
+    );
+    expectToMatch(
+      await auth(request(app).delete(`/delete-note-forever/${id}`)),
+      'delete',
+      '/delete-note-forever/{noteId}'
+    ); // 404
+    expectToMatch(await auth(request(app).delete('/empty-trash')), 'delete', '/empty-trash');
+  });
+
   it('profile routes', async () => {
     const { cookie } = await signUp();
     const auth = (req) => req.set('Cookie', cookie);
