@@ -5,6 +5,29 @@ All notable changes to this project. From v1.3.0 on, entries are written by
 [Conventional Commits](https://www.conventionalcommits.org) on `main`.
 The project follows [Semantic Versioning](https://semver.org).
 
+## [1.6.0](https://github.com/sachithnim/notes_app/compare/v1.5.0...v1.6.0) (2026-12-13)
+
+
+### Features
+
+* ask your notes with AI, and related notes ([eaf8428](https://github.com/sachithnim/notes_app/commit/eaf84281c554aea6e5a74c22d646866687a38549))
+* **backend:** add a fake embedder for tests ([8306a3e](https://github.com/sachithnim/notes_app/commit/8306a3e9b01374db46bbc6594d1cb92115ecee9d)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+* **backend:** add settings for the AI features ([cb766b0](https://github.com/sachithnim/notes_app/commit/cb766b0c00a86352bc9a5eaa52741a160ed4a687)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+* **backend:** answer questions from notes with Claude ([4b123a8](https://github.com/sachithnim/notes_app/commit/4b123a8b41d98295b0a4862aa36d10f9b52d8e85)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+* **backend:** ask a question about your notes ([060716d](https://github.com/sachithnim/notes_app/commit/060716d572e8490e6b1ca719c67d68dd0401fc9a)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+* **backend:** compare embeddings with cosine similarity ([56ff8e8](https://github.com/sachithnim/notes_app/commit/56ff8e8307c6c40bcb00d44208ef1f199af8eda9)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+* **backend:** embed new and changed notes when the AI needs them ([7ef96aa](https://github.com/sachithnim/notes_app/commit/7ef96aa7717667b8407b23a8f36fa06ea10c7fbf)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+* **backend:** find notes related to a note ([058971e](https://github.com/sachithnim/notes_app/commit/058971eb986a7c89971033ca2e6ba5b4151fd793)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+* **backend:** get embeddings from Voyage AI ([2a8f2db](https://github.com/sachithnim/notes_app/commit/2a8f2db02ce4f841ea2f7ec0e8ce02bf8a7768d7)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+* **backend:** limit questions to the AI per user ([4e87f6f](https://github.com/sachithnim/notes_app/commit/4e87f6fc9518ff9b9bb27c8aa8cc0d3363479994)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+* **backend:** store an embedding on each note ([f8317dd](https://github.com/sachithnim/notes_app/commit/f8317ddf6a6f2807a302a560d7f226d1465f0c3d)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+* **backend:** tell the app whether AI is set up ([2477552](https://github.com/sachithnim/notes_app/commit/247755258b06ffbadba4afcab4b5919cd07f3298)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+* **backend:** turn a note into plain text for the AI ([afb42e9](https://github.com/sachithnim/notes_app/commit/afb42e9ce439f98a34dbd1044554ae15bbee7de9)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+* **frontend:** add a Related notes list ([bd40c60](https://github.com/sachithnim/notes_app/commit/bd40c602079b6926c3f576ccd374f8788df46e5b)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+* **frontend:** add an Ask my notes dialog ([d33f0ac](https://github.com/sachithnim/notes_app/commit/d33f0ac8c75dca69c93b918466734b071192e624)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+* **frontend:** ask your notes from the notes page ([2636bff](https://github.com/sachithnim/notes_app/commit/2636bff5ae50f6862ed3a0e7718fcef752935ed0)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+* **frontend:** show related notes in the note view ([07385a1](https://github.com/sachithnim/notes_app/commit/07385a110ef897a313e816f3df5819c4133d7b9c)), closes [#116](https://github.com/sachithnim/notes_app/issues/116)
+
 ## [1.5.0](https://github.com/sachithnim/notes_app/compare/v1.4.0...v1.5.0) (2026-12-13)
 
 
