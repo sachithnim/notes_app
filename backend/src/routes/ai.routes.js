@@ -15,4 +15,6 @@ router.get(
   ai.relatedNotes
 );
 
+router.post('/ask-notes', authenticateToken, requireAi, ai.askNotes);
+
 module.exports = router;

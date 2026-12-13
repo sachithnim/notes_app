@@ -31,4 +31,12 @@ const fakeEmbedder = {
   dimensions: FAKE_DIMENSIONS,
 };
 
-module.exports = { fakeEmbedder, fakeEmbedding, FAKE_DIMENSIONS };
+// "Answers" that name the best-matching note and cite it.
+const fakeAnswerer = {
+  answer: async ({ notes }) => ({
+    answer: `From your notes: ${notes[0].title}.`,
+    citedIds: [notes[0].id],
+  }),
+};
+
+module.exports = { fakeEmbedder, fakeAnswerer, fakeEmbedding, FAKE_DIMENSIONS };

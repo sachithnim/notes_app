@@ -848,6 +848,56 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/AiUnavailable" }
 
+  /ask-notes:
+    post:
+      tags: [AI]
+      summary: Ask a question about your notes
+      description: >-
+        Finds up to 8 of the user's notes closest to the question (embeddings,
+        Voyage AI), and Claude answers from those notes only. `notes` are the
+        notes the answer cites, in the order cited. When no note is related,
+        the answer says so and Claude isn't called. Notes in Trash are never
+        used. Rate-limited per user (AI_RATE_LIMIT questions an hour).
+      operationId: askNotes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 500 }
+            example: { question: "What did I decide about the trip budget?" }
+      responses:
+        "200":
+          description: The answer, and the notes it cites.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, answer, notes]
+                properties:
+                  error: { type: boolean, const: false }
+                  answer: { type: string }
+                  notes:
+                    type: array
+                    items: { $ref: "#/components/schemas/Note" }
+              example:
+                error: false
+                answer: "You set the trip budget at 500 euros."
+                notes: []
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422":
+          description: Claude declined to answer the question.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: true, message: "Sorry, I can't answer that question." }
+        "503": { $ref: "#/components/responses/AiUnavailable" }
+
   /:
     get:
       tags: [System]

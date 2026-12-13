@@ -136,3 +136,104 @@ describe('GET /related-notes/:noteId', () => {
     expect((await related(fence._id)).status).toBe(503);
   });
 });
+
+describe('POST /ask-notes', () => {
+  const { fakeAnswerer, fakeEmbedder } = require('../src/ai/fake');
+  const add = async (title, content) => {
+    const res = await request(app)
+      .post('/add-note')
+      .set('Cookie', cookie)
+      .send({ title, content });
+    return res.body.note;
+  };
+  const ask = (question) =>
+    request(app).post('/ask-notes').set('Cookie', cookie).send({ question });
+
+  it('answers from the closest notes and returns the cited ones', async () => {
+    await add('Trip budget', 'The trip budget is 500 euros');
+    await add('Cake', 'Chocolate cake recipe');
+    jest.spyOn(fakeAnswerer, 'answer');
+
+    const res = await ask('  What is the trip budget?  ');
+
+    expect(res.status).toBe(200);
+    expect(res.body.answer).toBe('From your notes: Trip budget.');
+    expect(res.body.notes.map((n) => n.title)).toEqual(['Trip budget']);
+    expect(res.body.notes[0]).not.toHaveProperty('embedding');
+    const { question, notes } = fakeAnswerer.answer.mock.calls[0][0];
+    expect(question).toBe('What is the trip budget?');
+    expect(notes[0]).toEqual({
+      id: expect.any(String),
+      title: 'Trip budget',
+      text: 'Trip budget\n\nThe trip budget is 500 euros',
+    });
+    // The cake note shares no words with the question, so it isn't sent.
+    expect(notes.map((n) => n.title)).toEqual(['Trip budget']);
+  });
+
+  it('embeds the question as a query', async () => {
+    await add('Trip budget', 'The trip budget is 500 euros');
+    jest.spyOn(fakeEmbedder, 'embed');
+
+    await ask('trip budget?');
+
+    expect(fakeEmbedder.embed).toHaveBeenLastCalledWith(['trip budget?'], 'query');
+  });
+
+  it("says nothing was found, without asking Claude, when no note is related", async () => {
+    await add('Cake', 'Chocolate cake recipe');
+    jest.spyOn(fakeAnswerer, 'answer');
+
+    const res = await ask('trip budget?');
+
+    expect(res.body).toEqual({
+      error: false,
+      answer: "I couldn't find anything about that in your notes.",
+      notes: [],
+    });
+    expect(fakeAnswerer.answer).not.toHaveBeenCalled();
+  });
+
+  it('never uses notes in Trash', async () => {
+    const note = await add('Trip budget', 'The trip budget is 500 euros');
+    await request(app).delete(`/delete-note/${note._id}`).set('Cookie', cookie);
+
+    expect((await ask('trip budget?')).body.notes).toEqual([]);
+  });
+
+  it.each([
+    [undefined, 'Please type a question'],
+    ['   ', 'Please type a question'],
+    [42, 'Please type a question'],
+    ['x'.repeat(501), 'A question can be at most 500 characters'],
+  ])('answers 400 for the question %j', async (question, message) => {
+    const res = await ask(question);
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe(message);
+  });
+
+  it('answers 422 when Claude declines the question', async () => {
+    const { AiRefusedError } = require('../src/ai/claude');
+    await add('Trip budget', 'The trip budget is 500 euros');
+    jest.spyOn(fakeAnswerer, 'answer').mockRejectedValue(new AiRefusedError());
+
+    const res = await ask('trip budget?');
+
+    expect(res.status).toBe(422);
+    expect(res.body.message).toBe("Sorry, I can't answer that question.");
+  });
+
+  it('answers 503 when Claude is unavailable', async () => {
+    await add('Trip budget', 'The trip budget is 500 euros');
+    jest.spyOn(fakeAnswerer, 'answer').mockRejectedValue(new AiUnavailableError('down'));
+
+    expect((await ask('trip budget?')).status).toBe(503);
+  });
+
+  it('answers 503 when AI is off', async () => {
+    aiOff();
+
+    expect((await ask('trip budget?')).status).toBe(503);
+  });
+});

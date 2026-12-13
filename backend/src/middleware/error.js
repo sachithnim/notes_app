@@ -25,6 +25,12 @@ function errorHandler(err, req, res, next) {
       .json({ error: true, message: 'The AI service is not available right now. Please try again later.' });
   }
 
+  // Claude declined the question (a safety decision), even after the
+  // fallback model: the request was understood but won't be answered.
+  if (err.name === 'AiRefusedError') {
+    return res.status(422).json({ error: true, message: "Sorry, I can't answer that question." });
+  }
+
   // req.log carries the request ID; the message the user sees does not
   // include the error, so nothing internal leaks out.
   (req.log ?? logger).error({ err }, 'Unhandled error');

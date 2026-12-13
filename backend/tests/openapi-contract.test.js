@@ -190,6 +190,21 @@ describe('responses match the OpenAPI spec', () => {
       'get',
       '/related-notes/{noteId}'
     ); // 404
+    expectToMatch(
+      await auth(request(app).post('/ask-notes')).send({ question: 'Which fence paint?' }),
+      'post',
+      '/ask-notes'
+    );
+    expectToMatch(
+      await auth(request(app).post('/ask-notes')).send({ question: 'chocolate cake?' }),
+      'post',
+      '/ask-notes'
+    ); // nothing found
+    expectToMatch(
+      await auth(request(app).post('/ask-notes')).send({ question: ' ' }),
+      'post',
+      '/ask-notes'
+    ); // 400
   });
 
   it('profile routes', async () => {
