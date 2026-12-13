@@ -55,6 +55,13 @@ function archiveFilter(archived) {
 // null also matches notes saved before Trash existed (no deletedAt at all).
 const NOT_IN_TRASH = { deletedAt: null };
 
+// The note in the URL, if it belongs to the logged-in user and isn't in
+// Trash. Filtering by userId means users can never touch someone else's
+// note; a note in Trash can't be changed until it is restored.
+function ownNote(req) {
+  return { _id: req.params.noteId, userId: req.user.userId, ...NOT_IN_TRASH };
+}
+
 // Reads ?sort, ?archived, ?page and ?limit, shared by the list and search routes.
 // Returns { error } with a message for the first invalid value.
 function parseListQuery(query) {
@@ -178,8 +185,7 @@ async function editNote(req, res) {
 
   if (Object.keys(updates).length === 0) return badRequest(res, 'No changes provided');
 
-  // Filtering by userId means users can never edit someone else's note.
-  const note = await Note.findOne({ _id: req.params.noteId, userId: req.user.userId });
+  const note = await Note.findOne(ownNote(req));
   if (!note) return notFound(res);
 
   // Load, change, save (not one update query), so the model checks the
@@ -219,7 +225,7 @@ async function updateNotePinned(req, res) {
   // timestamps: false keeps updatedOn as is: pinning is not an edit of the note,
   // so it shouldn't show up as "Edited just now".
   const note = await Note.findOneAndUpdate(
-    { _id: req.params.noteId, userId: req.user.userId },
+    ownNote(req),
     { isPinned },
     { returnDocument: 'after', timestamps: false }
   );
@@ -235,7 +241,7 @@ async function updateNoteArchived(req, res) {
   // Like pinning, it isn't an edit, so updatedOn stays the same.
   const updates = isArchived ? { isArchived, isPinned: false } : { isArchived };
   const note = await Note.findOneAndUpdate(
-    { _id: req.params.noteId, userId: req.user.userId },
+    ownNote(req),
     updates,
     { returnDocument: 'after', timestamps: false }
   );
@@ -254,15 +260,15 @@ async function updateNoteItem(req, res) {
   const { done } = req.body || {};
   if (typeof done !== 'boolean') return badRequest(res, 'done must be true or false');
 
-  const { noteId, itemId } = req.params;
+  const { itemId } = req.params;
   const note = await Note.findOneAndUpdate(
-    { _id: noteId, userId: req.user.userId, 'items._id': itemId },
+    { ...ownNote(req), 'items._id': itemId },
     { $set: { 'items.$.done': done } },
     { returnDocument: 'after' }
   );
   if (note) return res.json({ error: false, note, message: done ? 'Item done' : 'Item not done' });
 
-  const noteExists = await Note.exists({ _id: noteId, userId: req.user.userId });
+  const noteExists = await Note.exists(ownNote(req));
   return res
     .status(404)
     .json({ error: true, message: noteExists ? 'Item not found' : 'Note not found' });

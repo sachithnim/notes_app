@@ -51,3 +51,34 @@ describe('notes in Trash', () => {
     expect(titles(res)).toEqual(['Paint the fence']);
   });
 });
+
+describe('a note in Trash', () => {
+  it("can't be edited, pinned, archived or ticked (404, as if it were gone)", async () => {
+    const note = await addNote('Groceries', {
+      type: 'checklist',
+      items: [{ text: 'Milk' }],
+    });
+    await putInTrash(note);
+    const item = note.items[0]._id;
+
+    const calls = [
+      request(app).put(`/edit-note/${note._id}`).send({ title: 'New' }),
+      request(app).put(`/update-note-pinned/${note._id}`).send({ isPinned: true }),
+      request(app).put(`/update-note-archived/${note._id}`).send({ isArchived: true }),
+      request(app).put(`/update-note-item/${note._id}/${item}`).send({ done: true }),
+    ];
+    for (const call of calls) {
+      const res = await call.set('Cookie', cookie);
+      expect(res.status).toBe(404);
+      expect(res.body.message).toBe('Note not found');
+    }
+
+    const saved = await Note.findById(note._id).lean();
+    expect(saved).toMatchObject({
+      title: 'Groceries',
+      isPinned: false,
+      isArchived: false,
+    });
+    expect(saved.items[0].done).toBe(false);
+  });
+});
