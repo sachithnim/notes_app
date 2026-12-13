@@ -28,6 +28,9 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md) and the [GitHub Relea
 - Archive notes you don't need right now, and restore them later
 - Trash: deleting is instant, with Undo; deleted notes wait in Trash for 30
   days (restore, delete forever or empty Trash), then MongoDB removes them
+- Ask my notes (optional AI): ask a question in plain words and get a short
+  answer from your own notes, with links to the notes it used; each note also
+  lists related notes. Uses Claude and Voyage AI; off unless set up ([AI features](#ai-features))
 - Search notes by title, content, checklist item or tag as you type (click a tag to search for it)
 - Sort by newest, oldest, recently edited or title; the choice is remembered
 - Notes load 20 at a time with a "Load more" button ("20 of 57 notes")
@@ -153,7 +156,7 @@ npm run dev                  # http://localhost:5173
 ### End-to-end tests
 
 [Playwright](https://playwright.dev) drives a real Chromium through the main flows:
-signing up, logging in and out, notes, checklists, Trash and Undo, search and tags, pinning, archiving,
+signing up, logging in and out, notes, checklists, Trash and Undo, search and tags, Ask my notes, pinning, archiving,
 sorting, Load more, keyboard shortcuts, the theme and the profile page, plus a
 360 px touch-screen phone. Every test signs up its own user.
 
@@ -170,6 +173,56 @@ To test another running copy, such as the Vite dev server, set `E2E_BASE_URL`
 `AUTH_RATE_LIMIT` and `API_RATE_LIMIT` values, because the tests sign up more users than the default
 limit allows. In CI the tests run on every pull request; when one fails, the
 report and a trace (step-by-step DOM snapshots) are attached to the run.
+
+## AI features
+
+**Ask my notes** answers a question from your notes, and the note view lists
+**Related notes**. Both are off until the server is given AI settings; while
+off, their buttons are hidden and the rest of the app works the same.
+
+How it works:
+
+1. Each note is turned into an *embedding*: a list of 512 numbers that
+   stands for its meaning ([Voyage AI](https://www.voyageai.com/), model
+   `voyage-4-lite`). It's made the first time it's needed, stored on the note,
+   and made again only after the note changes.
+2. Related notes are the ones whose embeddings point the same way
+   (cosine similarity), top 3 above a minimum score. Notes in Trash are skipped.
+3. A question gets an embedding too. The 8 closest notes are sent to Claude
+   (`claude-opus-5-5`), which answers only from them and cites the ones it
+   used. If no note is close enough, the app says so without asking Claude.
+
+### Setting it up
+
+You need two accounts, both pay-per-use. Set a monthly spend limit in each.
+
+- **Voyage AI key:** in [MongoDB Atlas](https://cloud.mongodb.com), open
+  **AI Model APIs** and create a key. The first 200 million tokens are free,
+  then `voyage-4-lite` costs $0.02 per million tokens.
+- **Anthropic (Claude):** on your own machine, run `ant auth login` once
+  (it opens a browser; no key to copy), or create an API key in the
+  [Claude Console](https://platform.claude.com). Hosting and Docker need the
+  API key. A question costs roughly one or two cents.
+
+If you use Claude Code and it warns that its own `/login` is expiring or has
+ended, run `/login` first: otherwise it can switch to the `ant auth login`
+sign-in and bill your Console account for the conversation.
+
+Then add to `.env` (next to `docker-compose.yml`, or `backend/.env` for `npm run dev`):
+
+```bash
+AI_PROVIDER=claude
+VOYAGE_API_KEY=...
+ANTHROPIC_API_KEY=...   # not needed after `ant auth login` with npm run dev
+AI_RATE_LIMIT=20        # questions per user per hour (optional)
+```
+
+`AI_PROVIDER=fake` uses free, predictable stand-ins with no keys; the
+automated tests run that way. `AI_PROVIDER=off` (the default) turns AI off.
+
+**Privacy:** with AI on, note text is sent to Voyage AI (for embeddings) and
+to Anthropic (the notes picked for a question). Tell your users before you
+turn it on. Notes are sent only when someone uses an AI feature.
 
 ## Logs and shutdown
 
@@ -243,6 +296,9 @@ Sign-up and login set an httpOnly `token` cookie; every other route except `/log
 | PUT    | `/update-note-archived/:noteId` | `{ isArchived }` (archiving also unpins) |
 | PUT    | `/update-note-item/:noteId/:itemId` | `{ done }` (ticks one checklist item) |
 | GET    | `/search-notes`               | `?query=text` plus optional `sort`, `archived`, `trashed`, `page` and `limit` |
+| GET    | `/ai/status`                  | – (`{ enabled }`: whether AI is set up) |
+| GET    | `/related-notes/:noteId`      | – (up to 3 notes about the same thing) |
+| POST   | `/ask-notes`                  | `{ question }` (up to 500 characters; answers `{ answer, notes }`) |
 
 Both list routes return one page of notes (`limit` 1–100, default 20) plus `total`, `page`, `limit` and `hasMore`.
 
@@ -256,7 +312,9 @@ edited, pinned, archived or ticked until restored. A MongoDB TTL index removes t
 
 `color` is one of `default`, `red`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`. Pinned notes always come first in every sort order.
 
-Errors use the shape `{ "error": true, "message": "..." }` with a matching HTTP status (400, 401, 404, 409, 429, 500).
+Errors use the shape `{ "error": true, "message": "..." }` with a matching HTTP status (400, 401, 404, 409, 422, 429, 500, 503). The AI
+routes answer 503 when AI is off or its services can't be reached, 422 when
+Claude declines a question, and 429 after `AI_RATE_LIMIT` questions in an hour.
 
 ## Contributing
 
