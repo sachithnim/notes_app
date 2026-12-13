@@ -221,13 +221,15 @@ describe('notes API', () => {
   });
 
   describe('DELETE /delete-note/:noteId', () => {
-    it('deletes my note', async () => {
+    it('moves my note to Trash, out of my notes', async () => {
       const { note } = (await addNote(token)).body;
 
       const res = await request(app).delete(`/delete-note/${note._id}`).set('Cookie', token);
       const after = await request(app).get('/get-all-notes').set('Cookie', token);
 
       expect(res.status).toBe(200);
+      expect(res.body.message).toBe('Note moved to Trash');
+      expect(res.body.note.deletedAt).toEqual(expect.any(String));
       expect(after.body.notes).toHaveLength(0);
     });
 

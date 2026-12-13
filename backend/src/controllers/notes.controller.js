@@ -212,10 +212,16 @@ async function getAllNotes(req, res) {
   return res.json({ error: false, ...result, message: 'All notes retrieved successfully' });
 }
 
+// Moves the note to Trash; nothing else about it changes, so restoring
+// brings it back exactly as it was (pinned, archived, same edit time).
 async function deleteNote(req, res) {
-  const note = await Note.findOneAndDelete({ _id: req.params.noteId, userId: req.user.userId });
+  const note = await Note.findOneAndUpdate(
+    ownNote(req),
+    { deletedAt: new Date() },
+    { returnDocument: 'after', timestamps: false }
+  );
   if (!note) return notFound(res);
-  return res.json({ error: false, message: 'Note deleted successfully' });
+  return res.json({ error: false, note, message: 'Note moved to Trash' });
 }
 
 async function updateNotePinned(req, res) {

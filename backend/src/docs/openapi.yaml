@@ -566,18 +566,15 @@ paths:
   /delete-note/{noteId}:
     delete:
       tags: [Notes]
-      summary: Delete a note
-      description: Permanent.
+      summary: Move a note to Trash
+      description: >-
+        Sets deletedAt; nothing else changes, so restoring brings the note back
+        as it was. Notes in Trash are removed for good after 30 days.
       operationId: deleteNote
       parameters:
         - $ref: "#/components/parameters/NoteId"
       responses:
-        "200":
-          description: Deleted.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Message" }
-              example: { error: false, message: "Note deleted successfully" }
+        "200": { $ref: "#/components/responses/NoteSaved" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }

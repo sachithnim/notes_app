@@ -82,3 +82,29 @@ describe('a note in Trash', () => {
     expect(saved.items[0].done).toBe(false);
   });
 });
+
+describe('DELETE /delete-note/:noteId', () => {
+  it('keeps the note, with the time it went to Trash and nothing else changed', async () => {
+    const note = await addNote('Pinned', { tags: ['home'] });
+    await Note.updateOne({ _id: note._id }, { isPinned: true });
+    const before = await Note.findById(note._id).lean();
+
+    const res = await request(app).delete(`/delete-note/${note._id}`).set('Cookie', cookie);
+
+    const after = await Note.findById(note._id).lean();
+    expect(res.status).toBe(200);
+    expect(after.deletedAt).toBeInstanceOf(Date);
+    expect(Date.now() - after.deletedAt.getTime()).toBeLessThan(5000);
+    // Not an edit: updatedOn, the pin and the rest stay as they were.
+    expect({ ...after, deletedAt: null }).toEqual(before);
+  });
+
+  it('answers 404 for a note that is already in Trash', async () => {
+    const note = await addNote('Twice');
+    await request(app).delete(`/delete-note/${note._id}`).set('Cookie', cookie);
+
+    const res = await request(app).delete(`/delete-note/${note._id}`).set('Cookie', cookie);
+
+    expect(res.status).toBe(404);
+  });
+});
