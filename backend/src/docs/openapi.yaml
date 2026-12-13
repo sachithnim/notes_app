@@ -818,6 +818,36 @@ paths:
               example: { error: false, enabled: true }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /related-notes/{noteId}:
+    get:
+      tags: [AI]
+      summary: Notes related to this one
+      description: >-
+        Up to 3 of the user's notes whose meaning is closest to this note's,
+        best first, judged by embeddings (Voyage AI). Notes that aren't
+        similar enough are left out, so the list can be empty. Notes in Trash
+        are never related, and asking for one answers 404.
+      operationId: relatedNotes
+      parameters:
+        - $ref: "#/components/parameters/NoteId"
+      responses:
+        "200":
+          description: The related notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, notes]
+                properties:
+                  error: { type: boolean, const: false }
+                  notes:
+                    type: array
+                    maxItems: 3
+                    items: { $ref: "#/components/schemas/Note" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/AiUnavailable" }
+
   /:
     get:
       tags: [System]
