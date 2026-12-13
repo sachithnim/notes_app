@@ -132,6 +132,12 @@ components:
           type: string
           format: date-time
           description: Changes on edits only, not when pinning or archiving.
+        deletedAt:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            When the note went to Trash; null when it isn't in Trash. Notes are
+            removed for good 30 days after this.
 
     Health:
       type: object

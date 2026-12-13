@@ -7,6 +7,8 @@ const NOTE_COLORS = ['default', 'red', 'orange', 'yellow', 'green', 'blue', 'pur
 // A text note has content; a checklist note has items instead.
 const NOTE_TYPES = ['text', 'checklist'];
 const MAX_ITEMS = 100;
+// How long a deleted note stays in Trash before it is removed for good.
+const TRASH_DAYS = 30;
 
 // One line of a checklist. Each gets an _id, so it can be ticked on its own.
 const itemSchema = new mongoose.Schema({
@@ -49,6 +51,8 @@ const noteSchema = new mongoose.Schema(
       default: 'default',
     },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    // When the note was moved to Trash; null while it isn't in Trash.
+    deletedAt: { type: Date, default: null },
   },
   { timestamps: { createdAt: 'createdOn', updatedAt: 'updatedOn' } }
 );
@@ -75,6 +79,11 @@ noteSchema.pre('validate', function checkType() {
 // still has to sort in memory.
 noteSchema.index({ userId: 1, isPinned: -1, createdOn: -1, _id: -1 });
 
+// A TTL ("time to live") index: MongoDB itself removes a note TRASH_DAYS
+// after its deletedAt. Notes with deletedAt null (not in Trash) are never
+// removed. The cleanup runs about once a minute, so expect a little delay.
+noteSchema.index({ deletedAt: 1 }, { expireAfterSeconds: TRASH_DAYS * 24 * 60 * 60 });
+
 noteSchema.set('toJSON', {
   transform(doc, ret) {
     delete ret.__v;
@@ -86,3 +95,4 @@ module.exports = mongoose.model('Note', noteSchema);
 module.exports.NOTE_COLORS = NOTE_COLORS;
 module.exports.NOTE_TYPES = NOTE_TYPES;
 module.exports.MAX_ITEMS = MAX_ITEMS;
+module.exports.TRASH_DAYS = TRASH_DAYS;

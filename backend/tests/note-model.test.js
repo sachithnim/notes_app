@@ -57,4 +57,14 @@ describe('Note model', () => {
       'A checklist can have at most 100 items'
     );
   });
+
+  it('is not in Trash until it is deleted', () => {
+    expect(new Note({ title: 'T', content: 'C', userId }).deletedAt).toBeNull();
+  });
+
+  it('is removed by MongoDB 30 days after it went to Trash', () => {
+    const ttl = Note.schema.indexes().find(([fields]) => 'deletedAt' in fields);
+    expect(ttl).toEqual([{ deletedAt: 1 }, expect.objectContaining({ expireAfterSeconds: 2592000 })]);
+    expect(Note.TRASH_DAYS).toBe(30);
+  });
 });
