@@ -170,6 +170,13 @@ describe('responses match the OpenAPI spec', () => {
     expectToMatch(await auth(request(app).delete('/empty-trash')), 'delete', '/empty-trash');
   });
 
+  it('AI routes', async () => {
+    const { cookie } = await signUp();
+    const auth = (req) => req.set('Cookie', cookie);
+
+    expectToMatch(await auth(request(app).get('/ai/status')), 'get', '/ai/status');
+  });
+
   it('profile routes', async () => {
     const { cookie } = await signUp();
     const auth = (req) => req.set('Cookie', cookie);

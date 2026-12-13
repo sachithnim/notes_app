@@ -8,6 +8,7 @@ const authRoutes = require('./routes/auth.routes');
 const notesRoutes = require('./routes/notes.routes');
 const profileRoutes = require('./routes/profile.routes');
 const docsRoutes = require('./routes/docs.routes');
+const aiRoutes = require('./routes/ai.routes');
 const { notFound, errorHandler } = require('./middleware/error');
 const { createHttpLogger } = require('./middleware/http-logger');
 const { HEADER } = require('./utils/request-id');
@@ -66,6 +67,7 @@ app.use(apiLimiter);
 app.use(authRoutes);
 app.use(notesRoutes);
 app.use(profileRoutes);
+app.use(aiRoutes);
 // API documentation: /docs (interactive) and /openapi.json.
 app.use(docsRoutes);
 

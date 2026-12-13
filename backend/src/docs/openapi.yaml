@@ -30,6 +30,10 @@ tags:
     description: The logged-in user's name, password and account
   - name: Notes
     description: Create, change and list notes
+  - name: AI
+    description: >-
+      "Ask my notes" and related notes. Only when the server has AI set up
+      (AI_PROVIDER); otherwise these routes answer 503.
   - name: System
     description: Health checks
 
@@ -239,6 +243,14 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
           example: { error: true, message: "This request came from another website and was blocked" }
+    AiUnavailable:
+      description: >-
+        The server has no AI set up, or the AI provider (Voyage AI or Claude)
+        can't be reached right now.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: true, message: "The AI features are not set up on this server" }
     NotFound:
       description: No such note, or it belongs to someone else.
       content:
@@ -785,6 +797,26 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Health" }
               example: { status: error, db: up, shuttingDown: true }
+
+  /ai/status:
+    get:
+      tags: [AI]
+      summary: Is AI set up on this server?
+      description: The app shows "Ask my notes" and related notes only when enabled is true.
+      operationId: aiStatus
+      responses:
+        "200":
+          description: Whether the AI features are available.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, enabled]
+                properties:
+                  error: { type: boolean, const: false }
+                  enabled: { type: boolean }
+              example: { error: false, enabled: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
 
   /:
     get:
