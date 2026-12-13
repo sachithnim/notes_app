@@ -336,6 +336,24 @@ const Home = () => {
       onConfirm: () => deleteNoteForever(note),
     });
 
+  const emptyTrash = async () => {
+    try {
+      await axiosInstance.delete("/empty-trash");
+      showToastMessage("Trash emptied", "delete");
+      refreshNotes();
+    } catch (err) {
+      showToastMessage(getErrorMessage(err), "delete");
+    }
+  };
+
+  const confirmEmptyTrash = () =>
+    setPendingConfirm({
+      title: "Empty Trash?",
+      message: `All ${listInfo.total === 1 ? "1 note" : `${listInfo.total} notes`} in Trash will be deleted for good. This can't be undone.`,
+      confirmLabel: "Empty Trash",
+      onConfirm: emptyTrash,
+    });
+
   const updateIsPinned = async (note) => {
     try {
       await axiosInstance.put(`/update-note-pinned/${note._id}`, {
@@ -457,8 +475,18 @@ const Home = () => {
                   {searchQuery && ` matching "${searchQuery}"`}
                 </p>
               </div>
-              {/* Trash is always newest-deleted first. */}
-              {!isTrashView && (
+              {/* Trash is always newest-deleted first, so it has no sort. */}
+              {isTrashView ? (
+                listInfo.total > 0 && (
+                  <button
+                    type="button"
+                    onClick={confirmEmptyTrash}
+                    className="touch-target text-xs px-3 py-1.5 rounded-sm border text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                  >
+                    Empty Trash
+                  </button>
+                )
+              ) : (
                 <SortSelect value={sort} onChange={handleSortChange} />
               )}
             </div>

@@ -440,4 +440,31 @@ describe("Home: Trash", () => {
     expect(axiosInstance.delete).toHaveBeenCalledWith("/delete-note-forever/9");
     expect(await screen.findByText("Note deleted forever")).toBeInTheDocument();
   });
+
+  it("empties Trash after it is confirmed", async () => {
+    withTrash([trashed, note("8", { deletedAt: trashed.deletedAt })]);
+    vi.mocked(axiosInstance.delete).mockResolvedValue({ data: {} });
+    const user = await openTrash();
+    await screen.findByRole("article", { name: "Old list" });
+
+    await user.click(screen.getByRole("button", { name: "Empty Trash" }));
+    const dialog = screen.getByRole("dialog", { name: "Empty Trash?" });
+    expect(dialog).toHaveTextContent(
+      "All 2 notes in Trash will be deleted for good.",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Empty Trash" }),
+    );
+
+    expect(axiosInstance.delete).toHaveBeenCalledWith("/empty-trash");
+    expect(await screen.findByText("Trash emptied")).toBeInTheDocument();
+  });
+
+  it("offers Empty Trash only when there is something in it", async () => {
+    withTrash([]);
+    await openTrash();
+    await screen.findByText(/Trash is empty/);
+
+    expect(screen.queryByRole("button", { name: "Empty Trash" })).toBeNull();
+  });
 });
