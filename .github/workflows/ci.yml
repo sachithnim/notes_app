@@ -87,6 +87,8 @@ jobs:
       # Every test signs up its own user, all from this one machine.
       AUTH_RATE_LIMIT: 1000
       API_RATE_LIMIT: 100000
+      # Free, predictable stand-ins for Voyage AI and Claude (no keys).
+      AI_PROVIDER: fake
     defaults:
       run:
         working-directory: e2e
