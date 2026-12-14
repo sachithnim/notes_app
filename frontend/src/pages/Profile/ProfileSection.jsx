@@ -1,5 +1,4 @@
-// One card on the profile page. The heading names the section for screen
-// readers too (aria-labelledby), so each card is a landmark you can jump to.
+// aria-labelledby makes each card a landmark screen readers can jump to.
 const ProfileSection = ({
   id,
   title,

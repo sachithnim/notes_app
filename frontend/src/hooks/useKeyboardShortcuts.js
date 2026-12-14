@@ -1,16 +1,13 @@
 import { useEffect, useRef } from "react";
 
-// True when the user is typing somewhere, so "n" or "/" must stay normal text.
 const isTypingTarget = (element) =>
   element instanceof HTMLElement &&
   (element.isContentEditable ||
     ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName));
 
-// Global single-key shortcuts, e.g. { "/": focusSearch, n: newNote }.
-// They don't fire while typing in a field, with Ctrl/Cmd/Alt held (so browser
-// shortcuts like Cmd+N keep working), or when `enabled` is false (a dialog is open).
+// Off while typing, with Ctrl/Cmd/Alt held, or when disabled (a dialog).
 const useKeyboardShortcuts = (shortcuts, enabled = true) => {
-  // Always use the newest handlers without re-adding the listener every render.
+  // Newest handlers without re-adding the listener every render.
   const shortcutsRef = useRef(shortcuts);
   useEffect(() => {
     shortcutsRef.current = shortcuts;

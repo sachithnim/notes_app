@@ -10,12 +10,10 @@ import { emptyItem } from "../../utils/checklist";
 const MAX_ITEMS = 100;
 const idOf = (item) => item._id ?? item.key;
 
-// Edits a checklist's items in place: tick, type, reorder, remove, add.
-// Keyboard: Enter adds an item below, Backspace in an empty item removes it.
+// Enter adds an item below; Backspace in an empty item removes it.
 const ChecklistEditor = ({ items, onChange }) => {
   const [newText, setNewText] = useState("");
-  // The item to focus once the list has re-rendered (a new item, or the
-  // one above a removed item). A ref, so setting it causes no extra render.
+  // Focused after the next render; a ref, so setting it causes no extra render.
   const focusNext = useRef(null);
   const inputs = useRef(new Map());
 

@@ -6,8 +6,7 @@ import ThemeToggle from "../ThemeToggle/ThemeToggle";
 import { clearSession } from "../../utils/auth";
 import axiosInstance from "../../utils/axiosInstance";
 
-// The search text lives in Home (the shared parent), so Home can also fill
-// the search box, e.g. when a tag on a note card is clicked.
+// The search text lives in Home, so clicking a tag can fill the search box.
 const Navbar = ({
   userInfo,
   searchInput,
@@ -19,8 +18,7 @@ const Navbar = ({
 }) => {
   const navigate = useNavigate();
 
-  // Only the server can remove the httpOnly cookie. Log out locally even if
-  // the request fails (offline), so the button always does something.
+  // Only the server can remove the httpOnly cookie; log out locally even if this fails.
   const onLogout = async () => {
     try {
       await axiosInstance.post("/logout");

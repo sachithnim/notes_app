@@ -4,7 +4,6 @@ import { getInitials } from "../../utils/helper";
 const ProfileInfo = ({ userInfo, onLogout }) => {
   return (
     <div className="flex items-center gap-3">
-      {/* The avatar opens the profile page. */}
       <Link
         to="/profile"
         aria-label="Profile"

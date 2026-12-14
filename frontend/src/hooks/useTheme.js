@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import { applyTheme, loadTheme, saveTheme } from "../utils/theme";
 
-// The current theme choice and a setter that saves and applies it.
-// In "system" mode it also follows OS changes while the app is open.
 const useTheme = () => {
   const [theme, setThemeState] = useState(loadTheme);
 

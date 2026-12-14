@@ -3,13 +3,10 @@ import { LuCheck } from "react-icons/lu";
 import { MdDeleteOutline, MdClose } from "react-icons/md";
 
 const TOAST_DURATION_MS = 3000;
-// A toast with a button (like Undo) stays longer, so there's time to use it.
 const ACTION_TOAST_DURATION_MS = 6000;
 
-// `action` is optional: { label, onClick } adds a button such as "Undo".
 const Toast = ({ isShown, message, type, action, onClose }) => {
-  // The timer waits while the pointer is over the toast or a button in it
-  // has focus, so nobody loses the Undo button while reaching for it.
+  // Paused while hovered or focused, so nobody loses the Undo button.
   const [isPaused, setIsPaused] = useState(false);
   const hasAction = Boolean(action);
 

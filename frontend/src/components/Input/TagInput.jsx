@@ -1,8 +1,7 @@
 import { MdAdd, MdClose } from "react-icons/md";
 import { addTag, MAX_TAG_LENGTH } from "../../utils/helper";
 
-// The text being typed (inputValue) is owned by the parent form, so the form
-// can still include it when the user saves without pressing Enter.
+// The parent owns the typed text, so saving without Enter keeps the tag.
 const TagInput = ({ id, tags, setTags, inputValue, setInputValue }) => {
   const addNewTag = () => {
     setTags(addTag(tags, inputValue));

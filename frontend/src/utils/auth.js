@@ -1,10 +1,7 @@
-// The login token lives in an httpOnly cookie that JavaScript can't read.
-// To decide which pages to show without asking the server first, the app
-// keeps a plain "logged in" hint here. It is not a secret and proves nothing:
-// the server checks the cookie on every request, and a 401 clears the hint.
+// The token is in an httpOnly cookie; this is only a "logged in" hint for
+// routing. It proves nothing: the server checks the cookie every time.
 const SESSION_KEY = "notes.loggedIn";
-// Where the token itself was stored before it moved into the cookie.
-// Both functions below remove it, so an old token doesn't linger.
+// Where the token was stored before it moved into the cookie.
 const LEGACY_TOKEN_KEY = "token";
 
 export const markLoggedIn = () => {

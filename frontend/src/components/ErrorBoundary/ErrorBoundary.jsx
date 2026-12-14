@@ -1,9 +1,7 @@
 import { Component } from "react";
 import { isOutdatedAppError } from "../../utils/outdated-app";
 
-// Without this, an error while rendering any component unmounts the whole
-// app and leaves a blank page. React only offers this as a class component
-// (getDerivedStateFromError has no hook version).
+// Without this, a render error leaves a blank page (needs a class).
 class ErrorBoundary extends Component {
   state = { error: null };
 
@@ -12,8 +10,6 @@ class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
-    // Shows in the browser console with the component stack. A real
-    // error-tracking service (e.g. Sentry) would be called here.
     console.error(
       "The app crashed while rendering:",
       error,
@@ -24,8 +20,7 @@ class ErrorBoundary extends Component {
   render() {
     if (!this.state.error) return this.props.children;
 
-    // After a deploy, an open tab can't load the old version's page files.
-    // That isn't a bug in the page, so say what actually helps.
+    // After a deploy, an open tab can't load the old version's files: a reload fixes it.
     const outdated = isOutdatedAppError(this.state.error);
 
     return (

@@ -35,10 +35,8 @@ import {
 import LoadMoreButton from "../../components/LoadMoreButton/LoadMoreButton";
 
 const CLOSED_MODAL = { isShown: false, type: "add", data: null };
-// Wait this long after the last key press before searching.
 const SEARCH_DELAY_MS = 300;
 
-// The three lists: what the page is called and what it says when empty.
 const VIEWS = {
   notes: {
     title: "My notes",
@@ -63,9 +61,6 @@ const VIEWS = {
   },
 };
 
-// One request for both cases: search results when there is a query,
-// otherwise all notes. `view` is "notes", "archive" or "trash".
-// Returns one page: { notes, total, hasMore }.
 const fetchNotes = async ({
   query,
   sort,
@@ -95,8 +90,6 @@ const Home = () => {
   });
   const [userInfo, setUserInfo] = useState(null);
   const [allNotes, setAllNotes] = useState([]);
-  // About the list on screen: how many notes match in total, whether more
-  // can be loaded, and how many pages are loaded (for the next page number).
   const [listInfo, setListInfo] = useState({
     total: 0,
     hasMore: false,
@@ -106,36 +99,27 @@ const Home = () => {
   // searchInput: text in the search box. searchQuery: the search currently shown.
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  // How notes are ordered; remembered in localStorage between visits.
   const [sort, setSort] = useState(loadSort);
-  // Which list is shown: "notes", "archive" or "trash".
   const [view, setView] = useState("notes");
   const isTrashView = view === "trash";
   // Only the newest list request may update the screen (see utils/latest.js).
   const [startRequest] = useState(createLatestGuard);
-  // A permanent action waiting for "Are you sure?": { title, message,
-  // confirmLabel, onConfirm }, or null when no such dialog is open.
   const [pendingConfirm, setPendingConfirm] = useState(null);
-  // The note open in the read-only view. Storing the id (not a copy) means the
-  // view always shows the latest version from allNotes, e.g. after pinning.
+  // The id, not a copy, so the view always shows the latest version.
   const [viewNoteId, setViewNoteId] = useState(null);
-  // A note opened from the AI (an answer's source, a related note) may not
-  // be in the list on screen (another page, or archived), so its copy from
-  // the API is kept here and used when the list doesn't have it.
+  // A note opened from the AI may not be in the list on screen (other page, archived).
   const [openedNote, setOpenedNote] = useState(null);
   const viewedNote =
     allNotes.find((note) => note._id === viewNoteId) ??
     (openedNote?._id === viewNoteId ? openedNote : null);
-  // Whether the server has AI set up (GET /ai/status); hides its buttons if not.
   const [aiEnabled, setAiEnabled] = useState(false);
   const [isAskOpen, setIsAskOpen] = useState(false);
-  // Re-renders the cards every minute so "Edited 5 minutes ago" stays correct.
+  // Keeps "Edited 5 minutes ago" correct.
   const now = useNow();
   const searchInputRef = useRef(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-  // `action` is an optional toast button, e.g. { label: "Undo", onClick }.
   const showToastMessage = useCallback((message, type = "add", action) => {
     setShowToast({ isShown: true, message, type, action });
   }, []);
@@ -144,9 +128,7 @@ const Home = () => {
     setShowToast((prev) => ({ ...prev, isShown: false }));
   }, []);
 
-  // Loads the list: search results for `query`, or all notes when it's empty.
-  // Options default to the current state; pass them explicitly right after
-  // changing that state (e.g. the new sort), because state updates later.
+  // Pass options explicitly right after changing that state: state updates later.
   const loadNotes = async ({
     query = "",
     sortBy = sort,
@@ -164,7 +146,6 @@ const Home = () => {
       if (!isLatest()) return; // a newer request has started since
       setSearchQuery(query);
       setAllNotes(notes);
-      // limit is always whole pages (see refreshLimit).
       setListInfo({ total, hasMore, pagesLoaded: limit / PAGE_SIZE });
     } catch (err) {
       if (!isLatest()) return;
@@ -175,8 +156,6 @@ const Home = () => {
     }
   };
 
-  // Search as you type: one request per pause in typing. Empty text shows
-  // all notes again.
   const liveSearch = useDebouncedCallback(
     (text) => loadNotes({ query: text.trim() }),
     SEARCH_DELAY_MS,
@@ -187,7 +166,6 @@ const Home = () => {
     liveSearch.run(value);
   };
 
-  // Enter or the search button: search now instead of waiting.
   const onSearchNote = (query) => {
     liveSearch.cancel();
     loadNotes({ query });
@@ -205,9 +183,7 @@ const Home = () => {
     loadNotes();
   };
 
-  // After a change (save, delete, pin), reload whatever list is on screen,
-  // with as many pages as are loaded now, so the list doesn't shrink back to
-  // the first page under the user.
+  // Reloads as many pages as are loaded, so the list doesn't shrink back to page 1.
   const refreshNotes = (options) =>
     loadNotes({
       query: searchQuery,
@@ -215,15 +191,13 @@ const Home = () => {
       ...options,
     });
 
-  // Always the latest refreshNotes, for callbacks that run later (Undo).
+  // A ref, so a later Undo reloads whatever list is on screen by then.
   const refreshRef = useRef(refreshNotes);
   useEffect(() => {
     refreshRef.current = refreshNotes;
   });
 
-  // The next page of the same list, added below the notes already shown.
-  // It shares the latest-request guard, so switching view or searching
-  // while it loads drops the late page instead of mixing two lists.
+  // Shares the latest-request guard, so a late page from another list is dropped.
   const loadMore = async () => {
     const isLatest = startRequest();
     setIsLoadingMore(true);
@@ -255,11 +229,9 @@ const Home = () => {
   const handleSortChange = (value) => {
     setSort(value);
     saveSort(value);
-    // A new order starts again at the first page.
     refreshNotes({ sortBy: value, limit: PAGE_SIZE });
   };
 
-  // Switching lists starts fresh: no search, nothing open.
   const handleViewChange = (value) => {
     liveSearch.cancel();
     setView(value);
@@ -287,7 +259,7 @@ const Home = () => {
     }
   };
 
-  // Single-key shortcuts; off while any dialog is open (see ShortcutsDialog).
+  // Off while any dialog is open.
   const isDialogOpen =
     openAddEditModal.isShown ||
     viewedNote !== null ||
@@ -304,7 +276,6 @@ const Home = () => {
     !isDialogOpen,
   );
 
-  // Opens any note in the view, whether or not it's in the list on screen.
   const openNote = (note) => {
     setOpenedNote(note);
     setViewNoteId(note._id);
@@ -324,16 +295,13 @@ const Home = () => {
     try {
       await axiosInstance.put(`/restore-note/${note._id}`);
       showToastMessage("Note restored");
-      // Through the ref: Undo may run after the user has switched lists or
-      // searched, and should reload what is on screen then.
       refreshRef.current();
     } catch (err) {
       showToastMessage(getErrorMessage(err), "delete");
     }
   };
 
-  // Deleting moves the note to Trash at once, no "Are you sure?": it can be
-  // undone from the toast, or restored from Trash for 30 days.
+  // No "Are you sure?": it can be undone from the toast, or restored from Trash.
   const moveToTrash = async (note) => {
     try {
       await axiosInstance.delete(`/delete-note/${note._id}`);
@@ -395,7 +363,6 @@ const Home = () => {
     }
   };
 
-  // Sets one item's tick in the list (the open note view reads from it too).
   const setItemDone = (noteId, itemId, done, fields = {}) =>
     setAllNotes((notes) =>
       notes.map((n) =>
@@ -411,10 +378,8 @@ const Home = () => {
       ),
     );
 
-  // Ticks straight away, then tells the server. Only the edit time is taken
-  // from the reply, so a slow reply can't undo a later tick. On failure just
-  // this item goes back. No toast or reload: ticking is frequent, and the
-  // cards shouldn't jump around while the user works through a list.
+  // Only the edit time comes from the reply, so a slow reply can't undo a later tick.
+  // No toast or reload: the cards shouldn't jump while the user works through a list.
   const toggleItem = async (note, item) => {
     const done = !item.done;
     setItemDone(note._id, item._id, done);
@@ -430,9 +395,7 @@ const Home = () => {
     }
   };
 
-  // Initial load. State is only set in the promise callbacks, and `ignore`
-  // drops responses that arrive after the effect was cleaned up (unmount, or
-  // React's development-mode double run).
+  // `ignore` drops replies that arrive after cleanup (unmount, or React's dev double run).
   useEffect(() => {
     let ignore = false;
 
@@ -445,8 +408,7 @@ const Home = () => {
         // A 401 is handled by the Axios interceptor (logs the user out).
       });
 
-    // loadSort() (not the `sort` state) so this runs once on mount; later
-    // sort changes reload through handleSortChange.
+    // loadSort(), not `sort`, so this runs once on mount.
     fetchNotes({ sort: loadSort() })
       .then(({ notes, total, hasMore }) => {
         if (ignore) return;
@@ -470,7 +432,6 @@ const Home = () => {
     };
   }, [showToastMessage]);
 
-  // Once: is AI set up? On any error the AI buttons simply stay hidden.
   useEffect(() => {
     let ignore = false;
     axiosInstance

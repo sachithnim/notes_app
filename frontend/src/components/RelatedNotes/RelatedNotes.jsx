@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import axiosInstance from "../../utils/axiosInstance";
 
-// Up to 3 notes similar in meaning to this one (GET /related-notes).
-// Shows nothing while loading, when there are none, or if the AI fails:
-// it's a bonus under the note, never something in the way of reading it.
-// The parent gives it key={noteId}, so each note starts fresh.
+// Shows nothing while loading, when empty or on error: a bonus, never in the
+// way. The parent gives it key={noteId}, so each note starts fresh.
 const RelatedNotes = ({ noteId, onOpenNote }) => {
   const [notes, setNotes] = useState([]);
 

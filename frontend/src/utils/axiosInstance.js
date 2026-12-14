@@ -7,13 +7,11 @@ const axiosInstance = axios.create({
   baseURL: BASE_URL,
   timeout: 10000,
   headers: { "Content-Type": "application/json" },
-  // Send the httpOnly login cookie with every request. Needed only when
-  // VITE_API_URL points at another origin; same-origin /api sends it anyway.
+  // Only needed when VITE_API_URL is another origin; /api sends it anyway.
   withCredentials: true,
 });
 
-// A 401 on a protected request means the session is over (expired, logged
-// out on another device, password changed): drop the hint and go to login.
+// A 401 means the session is over: drop the hint and go to login.
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -28,7 +26,6 @@ axiosInstance.interceptors.response.use(
   },
 );
 
-// Kept here so existing imports keep working.
 export { getErrorMessage } from "./errors";
 
 export default axiosInstance;

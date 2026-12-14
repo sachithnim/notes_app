@@ -1,8 +1,7 @@
 import { MdCheck } from "react-icons/md";
 import { NOTE_COLORS } from "../../utils/colors";
 
-// Native radio buttons, visually replaced by swatches: arrow keys move between
-// colours and screen readers announce "Yellow, radio button, 4 of 8".
+// Native radios under the swatches: arrow keys and screen readers work.
 const ColorPicker = ({ value, onChange }) => (
   <fieldset>
     <legend className="input-label">COLOUR</legend>

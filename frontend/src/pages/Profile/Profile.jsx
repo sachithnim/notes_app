@@ -12,7 +12,6 @@ const Profile = () => {
   const [user, setUser] = useState(null);
   const [loadError, setLoadError] = useState("");
 
-  // Same pattern as Home: `ignore` drops a response that arrives after unmount.
   useEffect(() => {
     let ignore = false;
 
@@ -22,7 +21,7 @@ const Profile = () => {
         if (!ignore) setUser(data.user);
       })
       .catch((err) => {
-        // A 401 is handled by the Axios interceptor (logs the user out).
+        // A 401 is handled by the Axios interceptor.
         if (!ignore) setLoadError(getErrorMessage(err));
       });
 
@@ -68,7 +67,6 @@ const Profile = () => {
             </p>
 
             <div className="flex flex-col gap-6 mt-6">
-              {/* setUser also updates the name and initials in the navbar. */}
               <ChangeNameForm currentName={user.fullName} onSaved={setUser} />
               <ChangePasswordForm />
               <LogoutEverywhere />

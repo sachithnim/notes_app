@@ -29,7 +29,7 @@ export default [
       ...react.configs["jsx-runtime"].rules,
       ...reactHooks.configs.recommended.rules,
       "react/jsx-no-target-blank": "off",
-      // Plain-JS project: we don't use PropTypes (removed in React 19).
+      // Plain JS, and PropTypes were removed in React 19.
       "react/prop-types": "off",
       "react-refresh/only-export-components": [
         "warn",

@@ -1,6 +1,5 @@
 import { SORT_OPTIONS } from "../../utils/sort";
 
-// A native <select>: keyboard, screen reader and mobile support come for free.
 const SortSelect = ({ value, onChange }) => (
   <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
     Sort

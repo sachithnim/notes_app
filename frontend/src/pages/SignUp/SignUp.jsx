@@ -18,8 +18,7 @@ const SignUp = () => {
   const handleSignUp = async (e) => {
     e.preventDefault();
 
-    // A name of only spaces is no name. (Email fields need no trim: the
-    // browser already strips spaces from a type="email" value.)
+    // Email needs no trim: browsers strip spaces from type="email" values.
     const fullName = name.trim();
 
     if (!fullName) {
@@ -41,7 +40,6 @@ const SignUp = () => {
 
     setIsSubmitting(true);
     try {
-      // The server sets the login cookie for the new account.
       await axiosInstance.post("/create-account", {
         fullName,
         email,
