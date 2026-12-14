@@ -4,7 +4,6 @@ const { createLogger } = require('../src/utils/logger');
 const { createHttpLogger } = require('../src/middleware/http-logger');
 const { captureLogs } = require('./log-capture');
 
-// A tiny app with the request logger writing to a stream the test reads.
 function appWithLogs() {
   const { stream, lines } = captureLogs();
   const app = express();

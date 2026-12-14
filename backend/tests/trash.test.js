@@ -21,7 +21,6 @@ const addNote = async (title, extra = {}) => {
   return res.body.note;
 };
 
-// Puts a note in Trash straight in the database.
 const putInTrash = (note) => Note.updateOne({ _id: note._id }, { deletedAt: new Date() });
 
 const titles = (res) => res.body.notes.map((note) => note.title);

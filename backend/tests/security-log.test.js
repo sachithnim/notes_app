@@ -1,5 +1,4 @@
-// Runs the real routes with the app's logger writing to memory, then checks
-// the security events and that no personal data reaches the logs.
+// Also checks that no personal data reaches the logs.
 jest.mock('../src/utils/logger', () => {
   const actual = jest.requireActual('../src/utils/logger');
   const { captureLogs } = require('./log-capture');

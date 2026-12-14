@@ -1,7 +1,6 @@
 import { test, expect } from "./fixtures.js";
 import { addNote, noteCard } from "./helpers.js";
 
-// Deletes a note from its card (it goes to Trash) and waits until it's gone.
 async function deleteNote(page, title) {
   await noteCard(page, title).getByRole("button", { name: "Delete note" }).click();
   await expect(noteCard(page, title)).toHaveCount(0);

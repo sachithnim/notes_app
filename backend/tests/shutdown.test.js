@@ -4,15 +4,12 @@ const { createLogger } = require('../src/utils/logger');
 const { createShutdown, isShuttingDown, resetShutdownState } = require('../src/utils/shutdown');
 const { captureLogs } = require('./log-capture');
 
-// A real server on a random port, with a route that takes `ms` to answer.
-// onFinish runs on the server side once a response has been sent.
 async function startServer(onFinish = () => {}) {
   const app = express();
   app.get('/slow/:ms', (req, res) => {
     res.on('finish', () => onFinish(res.statusCode));
     const timer = setTimeout(() => res.json({ done: true }), Number(req.params.ms));
-    // A request cut off by shutdown must not leave its timer running: Jest
-    // would wait for it and force-exit the worker.
+    // Otherwise a cut-off request's timer keeps Jest's worker alive.
     res.on('close', () => clearTimeout(timer));
   });
   const server = http.createServer(app);
@@ -20,7 +17,6 @@ async function startServer(onFinish = () => {}) {
   return { server, port: server.address().port };
 }
 
-// A plain GET that resolves with the status, or rejects on a network error.
 function get(port, path) {
   return new Promise((resolve, reject) => {
     http

@@ -10,7 +10,6 @@ describe('OpenAPI spec', () => {
     const { validate } = await parser();
     const result = await validate(structuredClone(loadSpec()));
 
-    // Shows the parser's explanation if it fails.
     expect(result.errors ?? []).toEqual([]);
     expect(result.valid).toBe(true);
   });
@@ -20,9 +19,7 @@ describe('OpenAPI spec', () => {
   });
 });
 
-// Every "METHOD /path" Express serves, with :params written the OpenAPI
-// way ({param}). Routers mounted with app.use() are walked too. The docs
-// routes themselves aren't part of the API they describe.
+// Routers mounted with app.use() are walked too; the docs routes are left out.
 function expressRoutes(stack = app.router.stack) {
   return stack.flatMap((layer) => {
     if (layer.route) {

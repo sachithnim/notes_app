@@ -63,7 +63,6 @@ const renderHome = () => {
 
 const cards = () => screen.queryAllByRole("article");
 const card = (title) => screen.getByRole("article", { name: title });
-// Calls to /get-all-notes so far (the first load is one).
 const listRequests = () =>
   vi
     .mocked(axiosInstance.get)

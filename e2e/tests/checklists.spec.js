@@ -1,7 +1,6 @@
 import { test, expect } from "./fixtures.js";
 import { addNote, noteCard } from "./helpers.js";
 
-// Opens "Add note", switches it to a checklist and types the items.
 async function addChecklist(page, title, items) {
   await page.getByRole("button", { name: "Add note" }).click();
   const dialog = page.getByRole("dialog");

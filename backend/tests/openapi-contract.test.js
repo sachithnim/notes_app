@@ -1,5 +1,4 @@
-// Real requests against the API, with every response checked against the
-// OpenAPI spec, so the docs can't drift from what the API really sends.
+// Every response is checked against the spec, so the docs can't drift from the API.
 const request = require('supertest');
 const app = require('../src/app');
 const db = require('./db');

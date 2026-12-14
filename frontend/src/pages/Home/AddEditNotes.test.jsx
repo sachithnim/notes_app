@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import axiosInstance from "../../utils/axiosInstance";
 import AddEditNotes from "./AddEditNotes";
 
-// Replace the real API client, so the test checks what would be sent.
 vi.mock("../../utils/axiosInstance", () => ({
   default: { post: vi.fn(), put: vi.fn() },
   getErrorMessage: (err, fallback) => fallback,
