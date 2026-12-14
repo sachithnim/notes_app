@@ -16,6 +16,8 @@ const useProvider = (provider) =>
     voyageApiKey: 'test-key',
     voyageModel: 'voyage-4-lite',
     claudeModel: 'claude-opus-5-5',
+    groqApiKey: 'groq-key',
+    groqModel: 'openai/gpt-oss-120b',
   });
 
 describe('getAi', () => {
@@ -38,6 +40,19 @@ describe('getAi', () => {
     expect(typeof ai.answerer.answer).toBe('function');
     expect(getAi()).toBe(ai);
     expect(Anthropic).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives Voyage and Groq for AI_PROVIDER=groq, made once, apart from Claude', () => {
+    useProvider('groq');
+
+    const ai = getAi();
+
+    expect(ai.embeddingModel).toBe('voyage-4-lite');
+    expect(typeof ai.embedder.embed).toBe('function');
+    expect(typeof ai.answerer.answer).toBe('function');
+    expect(getAi()).toBe(ai);
+    useProvider('claude');
+    expect(getAi()).not.toBe(ai);
   });
 
   it('gives null when AI is off', () => {
