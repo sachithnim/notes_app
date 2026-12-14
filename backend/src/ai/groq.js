@@ -74,7 +74,7 @@ function createGroqAnswerer({ apiKey, model, fetchImpl = fetch }) {
     }
     if (!res.ok) {
       // Status only: the body could echo the notes. 429 = free daily allowance used up.
-      throw new AiUnavailableError(`Groq answered ${res.status}`);
+      throw new AiUnavailableError(`Groq answered ${res.status}`, { busy: res.status === 429 });
     }
     const choice = (await res.json()).choices?.[0];
     if (choice?.finish_reason !== 'stop') {

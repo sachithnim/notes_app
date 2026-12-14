@@ -246,7 +246,8 @@ components:
     AiUnavailable:
       description: >-
         The server has no AI set up, or the AI provider (Voyage AI or Groq)
-        can't be reached right now.
+        can't be reached right now, or is busy (its rate limit was reached;
+        the message then says to try again in a minute).
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }

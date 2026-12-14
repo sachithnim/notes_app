@@ -220,6 +220,18 @@ describe('POST /ask-notes', () => {
     expect((await ask('trip budget?')).status).toBe(503);
   });
 
+  it('says the AI is busy when a provider is rate-limited', async () => {
+    await add('Trip budget', 'The trip budget is 500 euros');
+    jest
+      .spyOn(fakeAnswerer, 'answer')
+      .mockRejectedValue(new AiUnavailableError('Groq answered 429', { busy: true }));
+
+    const res = await ask('trip budget?');
+
+    expect(res.status).toBe(503);
+    expect(res.body.message).toBe('The AI is busy right now. Please try again in a minute.');
+  });
+
   it('answers 503 when AI is off', async () => {
     aiOff();
 

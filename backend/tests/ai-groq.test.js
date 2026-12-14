@@ -93,6 +93,7 @@ describe('Groq answerer', () => {
     await expect(answerer(fetchImpl).answer({ question: 'Q', notes })).rejects.toMatchObject({
       name: 'AiUnavailableError',
       message: 'Groq answered 429',
+      busy: true,
     });
   });
 

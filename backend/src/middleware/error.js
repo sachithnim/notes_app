@@ -19,9 +19,10 @@ function errorHandler(err, req, res, next) {
   // Voyage AI or Groq failed: nothing about the provider's error is passed on.
   if (err.name === 'AiUnavailableError') {
     (req.log ?? logger).warn({ err }, 'AI provider unavailable');
-    return res
-      .status(503)
-      .json({ error: true, message: 'The AI service is not available right now. Please try again later.' });
+    const message = err.busy
+      ? 'The AI is busy right now. Please try again in a minute.'
+      : 'The AI service is not available right now. Please try again later.';
+    return res.status(503).json({ error: true, message });
   }
 
   // req.log carries the request ID; the message the user sees does not
