@@ -5,13 +5,14 @@ describe('AI settings', () => {
     expect(readAiConfig({})).toMatchObject({ provider: 'off', enabled: false });
   });
 
-  it('use Claude Opus 5.5, voyage-4-lite and 20 questions an hour by default', () => {
-    expect(readAiConfig({ AI_PROVIDER: 'claude', VOYAGE_API_KEY: 'k' })).toEqual({
-      provider: 'claude',
+  it('use gpt-oss-120b, voyage-4-lite and 20 questions an hour by default', () => {
+    expect(readAiConfig({ AI_PROVIDER: 'groq', VOYAGE_API_KEY: 'v', GROQ_API_KEY: 'g' })).toEqual({
+      provider: 'groq',
       enabled: true,
-      claudeModel: 'claude-opus-5-5',
       voyageModel: 'voyage-4-lite',
-      voyageApiKey: 'k',
+      voyageApiKey: 'v',
+      groqModel: 'openai/gpt-oss-120b',
+      groqApiKey: 'g',
       rateLimit: 20,
     });
   });
@@ -19,13 +20,11 @@ describe('AI settings', () => {
   it('can be changed with environment variables', () => {
     const ai = readAiConfig({
       AI_PROVIDER: 'fake',
-      CLAUDE_MODEL: 'claude-sonnet-5-5',
       VOYAGE_MODEL: 'voyage-4',
       AI_RATE_LIMIT: '5',
     });
     expect(ai).toMatchObject({
       enabled: true,
-      claudeModel: 'claude-sonnet-5-5',
       voyageModel: 'voyage-4',
       rateLimit: 5,
     });
@@ -33,11 +32,30 @@ describe('AI settings', () => {
 
   it('refuse an unknown provider', () => {
     expect(() => readAiConfig({ AI_PROVIDER: 'gpt' })).toThrow(
-      'AI_PROVIDER must be one of: claude, fake, off (got "gpt")'
+      'AI_PROVIDER must be one of: groq, fake, off (got "gpt")'
     );
   });
 
   it('refuse real AI without a Voyage key', () => {
-    expect(() => readAiConfig({ AI_PROVIDER: 'claude' })).toThrow('needs VOYAGE_API_KEY');
+    expect(() => readAiConfig({ AI_PROVIDER: 'groq', GROQ_API_KEY: 'g' })).toThrow(
+      'AI_PROVIDER=groq needs VOYAGE_API_KEY'
+    );
+  });
+
+  it('let GROQ_MODEL pick another Groq model', () => {
+    expect(
+      readAiConfig({
+        AI_PROVIDER: 'groq',
+        VOYAGE_API_KEY: 'v',
+        GROQ_API_KEY: 'g',
+        GROQ_MODEL: 'openai/gpt-oss-20b',
+      }).groqModel
+    ).toBe('openai/gpt-oss-20b');
+  });
+
+  it('refuse Groq without a Groq key', () => {
+    expect(() => readAiConfig({ AI_PROVIDER: 'groq', VOYAGE_API_KEY: 'v' })).toThrow(
+      'AI_PROVIDER=groq needs GROQ_API_KEY'
+    );
   });
 });

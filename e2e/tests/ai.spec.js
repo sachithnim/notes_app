@@ -2,7 +2,7 @@ import { test, expect } from "./fixtures.js";
 import { addNote, noteCard } from "./helpers.js";
 
 // The app runs with AI_PROVIDER=fake here: free, predictable stand-ins for
-// Voyage AI and Claude. Fake embeddings match notes that share words, and
+// Voyage AI and Groq. Fake embeddings match notes that share words, and
 // the fake answer names the best-matching note.
 
 const PARIS_TRIP = { title: "Paris trip", content: "Hotel in Paris costs 500 euros for the trip" };

@@ -1,25 +1,20 @@
-const Anthropic = require('@anthropic-ai/sdk');
 const config = require('../config');
 const { fakeEmbedder, fakeAnswerer } = require('./fake');
 const { createVoyageEmbedder } = require('./voyage');
-const { createClaudeAnswerer } = require('./claude');
+const { createGroqAnswerer } = require('./groq');
 
 let real;
 
-// The AI providers for AI_PROVIDER (see src/config/ai.js), or null when the
-// AI features are off. Reads the settings on every call, so tests can switch
-// providers. The real clients are made once and reused.
+// Reads config.ai on every call, so tests can switch providers.
 function getAi() {
-  const { provider, voyageApiKey, voyageModel, claudeModel } = config.ai;
+  const { provider, voyageApiKey, voyageModel, groqApiKey, groqModel } = config.ai;
   if (provider === 'fake') {
     return { embedder: fakeEmbedder, answerer: fakeAnswerer, embeddingModel: 'fake' };
   }
-  if (provider === 'claude') {
+  if (provider === 'groq') {
     real ??= {
       embedder: createVoyageEmbedder({ apiKey: voyageApiKey, model: voyageModel }),
-      // new Anthropic() finds credentials itself: ANTHROPIC_API_KEY, or an
-      // `ant auth login` profile on a developer's machine.
-      answerer: createClaudeAnswerer({ client: new Anthropic(), model: claudeModel }),
+      answerer: createGroqAnswerer({ apiKey: groqApiKey, model: groqModel }),
       embeddingModel: voyageModel,
     };
     return real;

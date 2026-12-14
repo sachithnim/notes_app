@@ -1,6 +1,4 @@
-// Thrown when an AI provider (Voyage AI or Claude) can't be reached or
-// answers with an error. Routes turn it into a 503: the problem is on the
-// provider's side, not in the user's request.
+// Voyage AI or Groq failed; the error handler turns it into a 503.
 class AiUnavailableError extends Error {
   constructor(message, { cause } = {}) {
     super(message, { cause });

@@ -180,7 +180,7 @@ describe('POST /ask-notes', () => {
     expect(fakeEmbedder.embed).toHaveBeenLastCalledWith(['trip budget?'], 'query');
   });
 
-  it("says nothing was found, without asking Claude, when no note is related", async () => {
+  it("says nothing was found, without asking the model, when no note is related", async () => {
     await add('Cake', 'Chocolate cake recipe');
     jest.spyOn(fakeAnswerer, 'answer');
 
@@ -213,18 +213,7 @@ describe('POST /ask-notes', () => {
     expect(res.body.message).toBe(message);
   });
 
-  it('answers 422 when Claude declines the question', async () => {
-    const { AiRefusedError } = require('../src/ai/claude');
-    await add('Trip budget', 'The trip budget is 500 euros');
-    jest.spyOn(fakeAnswerer, 'answer').mockRejectedValue(new AiRefusedError());
-
-    const res = await ask('trip budget?');
-
-    expect(res.status).toBe(422);
-    expect(res.body.message).toBe("Sorry, I can't answer that question.");
-  });
-
-  it('answers 503 when Claude is unavailable', async () => {
+  it('answers 503 when the answering model is unavailable', async () => {
     await add('Trip budget', 'The trip budget is 500 euros');
     jest.spyOn(fakeAnswerer, 'answer').mockRejectedValue(new AiUnavailableError('down'));
 

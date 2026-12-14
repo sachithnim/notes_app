@@ -4,8 +4,7 @@ import { MdAutoAwesome, MdClose } from "react-icons/md";
 import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 
 export const MAX_QUESTION_LENGTH = 500;
-// Claude needs a few seconds, more when many notes are new to the AI, so
-// this request gets longer than the usual 10-second timeout.
+// Embedding many new notes can take a while, so this gets more than the usual 10 s.
 const ASK_TIMEOUT_MS = 60000;
 
 // "Ask my notes": a question goes to the API, which answers from the

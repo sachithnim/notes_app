@@ -30,7 +30,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md) and the [GitHub Relea
   days (restore, delete forever or empty Trash), then MongoDB removes them
 - Ask my notes (optional AI): ask a question in plain words and get a short
   answer from your own notes, with links to the notes it used; each note also
-  lists related notes. Uses Claude and Voyage AI; off unless set up ([AI features](#ai-features))
+  lists related notes. Uses Voyage AI and Groq (free plans); off unless set up ([AI features](#ai-features))
 - Search notes by title, content, checklist item or tag as you type (click a tag to search for it)
 - Sort by newest, oldest, recently edited or title; the choice is remembered
 - Notes load 20 at a time with a "Load more" button ("20 of 57 notes")
@@ -188,41 +188,37 @@ How it works:
    and made again only after the note changes.
 2. Related notes are the ones whose embeddings point the same way
    (cosine similarity), top 3 above a minimum score. Notes in Trash are skipped.
-3. A question gets an embedding too. The 8 closest notes are sent to Claude
-   (`claude-opus-5-5`), which answers only from them and cites the ones it
-   used. If no note is close enough, the app says so without asking Claude.
+3. A question gets an embedding too. The 8 closest notes are sent to
+   `openai/gpt-oss-120b` on [Groq](https://console.groq.com), which answers
+   only from them and names the ones it used (as strict JSON). If no note is
+   close enough, the app says so without asking Groq.
+
+`AI_PROVIDER` is `groq`, `fake` (predictable stand-ins used by the automated
+tests, no keys) or `off` (the default).
 
 ### Setting it up
 
-You need two accounts, both pay-per-use. Set a monthly spend limit in each.
-
 - **Voyage AI key:** in [MongoDB Atlas](https://cloud.mongodb.com), open
-  **AI Model APIs** and create a key. The first 200 million tokens are free,
+  **AI Models** and create a key. The first 200 million tokens are free,
   then `voyage-4-lite` costs $0.02 per million tokens.
-- **Anthropic (Claude):** on your own machine, run `ant auth login` once
-  (it opens a browser; no key to copy), or create an API key in the
-  [Claude Console](https://platform.claude.com). Hosting and Docker need the
-  API key. A question costs roughly one or two cents.
-
-If you use Claude Code and it warns that its own `/login` is expiring or has
-ended, run `/login` first: otherwise it can switch to the `ant auth login`
-sign-in and bill your Console account for the conversation.
+- **Groq key:** sign up at [console.groq.com](https://console.groq.com) (no
+  card) and create an API key. The free plan allows 1,000 questions a day.
+  Groq says it doesn't keep requests by default or train on them.
 
 Then add to `.env` (next to `docker-compose.yml`, or `backend/.env` for `npm run dev`):
 
 ```bash
-AI_PROVIDER=claude
+AI_PROVIDER=groq
 VOYAGE_API_KEY=...
-ANTHROPIC_API_KEY=...   # not needed after `ant auth login` with npm run dev
+GROQ_API_KEY=...
 AI_RATE_LIMIT=20        # questions per user per hour (optional)
 ```
 
-`AI_PROVIDER=fake` uses free, predictable stand-ins with no keys; the
-automated tests run that way. `AI_PROVIDER=off` (the default) turns AI off.
+Never commit these keys; `.env` is git-ignored.
 
 **Privacy:** with AI on, note text is sent to Voyage AI (for embeddings) and
-to Anthropic (the notes picked for a question). Tell your users before you
-turn it on. Notes are sent only when someone uses an AI feature.
+to Groq (the notes picked for a question). Tell your users before
+you turn it on. Notes are sent only when someone uses an AI feature.
 
 ## Logs and shutdown
 
@@ -312,9 +308,9 @@ edited, pinned, archived or ticked until restored. A MongoDB TTL index removes t
 
 `color` is one of `default`, `red`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`. Pinned notes always come first in every sort order.
 
-Errors use the shape `{ "error": true, "message": "..." }` with a matching HTTP status (400, 401, 404, 409, 422, 429, 500, 503). The AI
-routes answer 503 when AI is off or its services can't be reached, 422 when
-Claude declines a question, and 429 after `AI_RATE_LIMIT` questions in an hour.
+Errors use the shape `{ "error": true, "message": "..." }` with a matching HTTP status (400, 401, 404, 409, 429, 500, 503). The AI
+routes answer 503 when AI is off or its services can't be reached, and 429
+after `AI_RATE_LIMIT` questions in an hour.
 
 ## Contributing
 
