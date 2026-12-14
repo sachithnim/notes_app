@@ -89,6 +89,24 @@ describe('Claude answerer', () => {
     });
   });
 
+  it('reports missing credentials as AI unavailable', async () => {
+    const client = {
+      beta: {
+        messages: {
+          create: jest.fn(async () => {
+            throw new Anthropic.CredentialsError('Could not resolve authentication method.');
+          }),
+        },
+      },
+    };
+    const claude = createClaudeAnswerer({ client, model: 'm' });
+
+    await expect(claude.answer({ question: 'x', notes })).rejects.toMatchObject({
+      name: 'AiUnavailableError',
+      message: 'Claude has no credentials (set ANTHROPIC_API_KEY)',
+    });
+  });
+
   it('passes on errors that are not from the API', async () => {
     const client = {
       beta: {

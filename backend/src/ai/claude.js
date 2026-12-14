@@ -58,6 +58,13 @@ function createClaudeAnswerer({ client, model }) {
           cause: err,
         });
       }
+      // No ANTHROPIC_API_KEY (or sign-in) on this server: a setup problem,
+      // which users should see as "not available", not as a crash.
+      if (err instanceof Anthropic.CredentialsError) {
+        throw new AiUnavailableError('Claude has no credentials (set ANTHROPIC_API_KEY)', {
+          cause: err,
+        });
+      }
       throw err;
     }
 
