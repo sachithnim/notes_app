@@ -1,7 +1,5 @@
 const { getAi } = require('../ai');
 
-// AI routes answer 503 when the server has no AI set up (AI_PROVIDER=off).
-// Otherwise the providers are put on req.ai for the route to use.
 function requireAi(req, res, next) {
   const ai = getAi();
   if (!ai) {

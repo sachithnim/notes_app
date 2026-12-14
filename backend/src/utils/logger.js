@@ -1,8 +1,7 @@
 const pino = require('pino');
 const config = require('../config');
 
-// Never write secrets to the logs: the login cookie, auth headers, and any
-// password in a logged object.
+// Never log secrets: the login cookie, auth headers, or any password.
 const REDACT_PATHS = [
   'req.headers.cookie',
   'req.headers.authorization',
@@ -13,8 +12,7 @@ const REDACT_PATHS = [
   'newPassword',
 ];
 
-// One logger for the whole API. createLogger is exported so tests can send
-// the output to a stream they read.
+// createLogger is exported so tests can send the output to a stream they read.
 function createLogger({ level = config.logLevel, pretty = config.logPretty, stream } = {}) {
   const options = {
     level,

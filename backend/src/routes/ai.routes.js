@@ -16,7 +16,7 @@ router.get(
   ai.relatedNotes
 );
 
-// Limited per user: every question costs money.
+// Limited per user, not per IP.
 router.post('/ask-notes', authenticateToken, aiLimiter, requireAi, ai.askNotes);
 
 module.exports = router;

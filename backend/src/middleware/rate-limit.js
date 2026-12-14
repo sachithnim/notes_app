@@ -4,10 +4,7 @@ const config = require('../config');
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const ONE_HOUR = 60 * 60 * 1000;
 
-// At most `limit` requests per IP every 15 minutes (or `windowMs`), answered
-// with a JSON 429 and the standard RateLimit headers. `keyGenerator` counts
-// by something else than the IP. Off in the test environment, where every
-// request comes from one IP, unless `skipInTests` is false.
+// Off in tests, where every request comes from one IP, unless skipInTests is false.
 function createRateLimiter({
   limit,
   message,
@@ -26,24 +23,18 @@ function createRateLimiter({
   });
 }
 
-// Slow down password guessing: at most AUTH_RATE_LIMIT (default 20) attempts
-// per IP every 15 minutes.
-// Used on every route that checks a password (log in, sign up, profile).
+// Slows down password guessing; used on every route that checks a password.
 const authLimiter = createRateLimiter({
   limit: config.authRateLimit,
   message: 'Too many attempts, please try again later',
 });
 
-// A ceiling for everything else: API_RATE_LIMIT (default 1000) requests per
-// IP every 15 minutes.
 const apiLimiter = createRateLimiter({
   limit: config.apiRateLimit,
   message: 'Too many requests, please slow down and try again in a few minutes',
 });
 
-// Every question to the AI costs money, so each logged-in user may ask at
-// most `limit` (AI_RATE_LIMIT, default 20) an hour, whatever their IP.
-// Goes after authenticateToken, which sets req.user.
+// Per user, not IP; goes after authenticateToken, which sets req.user.
 function createAiLimiter({ limit = config.ai.rateLimit, skipInTests = true } = {}) {
   return createRateLimiter({
     limit,

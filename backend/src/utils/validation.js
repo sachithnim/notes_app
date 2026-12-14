@@ -1,11 +1,8 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// The longest address mail servers accept (RFC 5321). Checked before the
-// regex: on a long crafted string like "a@....@" the regex takes time that
-// grows with the square of the length (about 5 s for a 100 kB body).
+// RFC 5321's limit, checked before the regex: a long crafted string makes the regex slow.
 const MAX_EMAIL_LENGTH = 254;
 const MIN_PASSWORD_LENGTH = 6;
-// bcrypt only uses the first 72 bytes of a password and ignores the rest,
-// so longer passwords would be weaker than they look.
+// bcrypt ignores everything past 72 bytes.
 const MAX_PASSWORD_BYTES = 72;
 const MAX_NAME_LENGTH = 100;
 
@@ -19,7 +16,6 @@ function isNonEmptyString(value) {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-// Returns an error message, or null when the name is acceptable.
 function checkFullName(fullName) {
   if (!isNonEmptyString(fullName)) return 'Full name is required';
   if (fullName.trim().length > MAX_NAME_LENGTH) {
@@ -28,7 +24,6 @@ function checkFullName(fullName) {
   return null;
 }
 
-// Returns an error message, or null when the password is acceptable.
 function checkPasswordLength(password) {
   if (password.length < MIN_PASSWORD_LENGTH) {
     return `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;

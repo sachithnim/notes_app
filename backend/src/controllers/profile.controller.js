@@ -8,8 +8,7 @@ function badRequest(res, message) {
   return res.status(400).json({ error: true, message });
 }
 
-// The token can outlive the account (deleted in another tab), so make sure the
-// user still exists. Sends the 401 itself and returns null when it doesn't.
+// The token can outlive the account (deleted in another tab); sends the 401 itself.
 async function findCurrentUser(req, res, { withPassword = false } = {}) {
   const query = User.findById(req.user.userId).select('+tokenVersion');
   const user = await (withPassword ? query.select('+password') : query);
@@ -19,7 +18,6 @@ async function findCurrentUser(req, res, { withPassword = false } = {}) {
   return user;
 }
 
-// PATCH /me — change the name.
 async function updateProfile(req, res) {
   const { fullName } = req.body || {};
 
@@ -35,7 +33,6 @@ async function updateProfile(req, res) {
   return res.json({ error: false, user, message: 'Name updated' });
 }
 
-// PUT /me/password — change the password; needs the current one.
 async function changePassword(req, res) {
   const { currentPassword, newPassword } = req.body || {};
 
@@ -60,8 +57,7 @@ async function changePassword(req, res) {
   }
 
   user.password = newPassword; // hashed by the model's pre-save hook
-  // Ends every other session (someone who knew the old password is logged
-  // out), then gives this browser a fresh cookie so it stays logged in.
+  // Ends every other session, then gives this browser a fresh cookie.
   user.tokenVersion = (user.tokenVersion ?? 0) + 1;
   await user.save();
   startSession(res, user);
@@ -70,7 +66,6 @@ async function changePassword(req, res) {
   return res.json({ error: false, message: 'Password changed' });
 }
 
-// DELETE /me — delete the account and all its notes; needs the password.
 async function deleteAccount(req, res) {
   const { password } = req.body || {};
 
@@ -87,8 +82,7 @@ async function deleteAccount(req, res) {
     return badRequest(res, 'Password is incorrect');
   }
 
-  // Notes first: if the second step fails, the user still exists and can try
-  // again, instead of leaving notes that belong to nobody.
+  // Notes first: if deleting the user then fails, no notes are left belonging to nobody.
   const { deletedCount } = await Note.deleteMany({ userId: user._id });
   await user.deleteOne();
   endSession(res);
@@ -100,7 +94,6 @@ async function deleteAccount(req, res) {
   return res.json({ error: false, message: 'Account deleted' });
 }
 
-// POST /logout-all — end every session of this user, on every device.
 async function logoutEverywhere(req, res) {
   const user = await findCurrentUser(req, res);
   if (!user) return undefined;

@@ -3,8 +3,7 @@ const Note = require('../models/note.model');
 const { isNonEmptyString } = require('../utils/validation');
 const { parsePagination } = require('../utils/pagination');
 
-// Pinned notes always come first; `sort` orders the notes within each group.
-// _id is the last tie-breaker so notes with equal values keep a stable order.
+// Pinned first; _id breaks ties so equal values keep a stable order.
 const SORT_OPTIONS = {
   newest: { isPinned: -1, createdOn: -1, _id: -1 },
   oldest: { isPinned: -1, createdOn: 1, _id: 1 },
@@ -15,7 +14,6 @@ const DEFAULT_SORT = 'newest';
 // Compare titles like people do: "apple" next to "Apple", "Note 2" before "Note 10".
 const TITLE_COLLATION = { locale: 'en', strength: 2, numericOrdering: true };
 
-// Returns the Mongo sort for ?sort=..., or null for an unknown value.
 function getSortOrder(sort = DEFAULT_SORT) {
   return Object.hasOwn(SORT_OPTIONS, sort) ? SORT_OPTIONS[sort] : null;
 }
@@ -29,8 +27,6 @@ function findSorted(filter, sort) {
   return sort === 'title' ? query.collation(TITLE_COLLATION) : query;
 }
 
-// One page of notes, plus the total for the same filter so the app can say
-// "20 of 57" and knows whether there is more to load.
 async function findPage(filter, sort, { page, limit, skip }) {
   const [notes, total] = await Promise.all([
     findSorted(filter, sort).skip(skip).limit(limit),
@@ -41,38 +37,28 @@ async function findPage(filter, sort, { page, limit, skip }) {
 
 const SORT_ERROR = `sort must be one of: ${Object.keys(SORT_OPTIONS).join(', ')}`;
 
-// "true" or "false" from the query string; leaving it out means false.
-// Returns null for any other value.
+// Missing means false; anything but "true" or "false" gives null.
 function parseBoolean(value) {
   if (value === undefined || value === 'false') return false;
   if (value === 'true') return true;
   return null;
 }
 
-// Notes in Trash are left out of everything except the Trash itself.
-// null also matches notes saved before Trash existed (no deletedAt at all).
+// null also matches notes saved before Trash existed.
 const NOT_IN_TRASH = { deletedAt: null };
 const IN_TRASH = { deletedAt: { $ne: null } };
 
-// The note in the URL, if it belongs to the logged-in user and isn't in
-// Trash. Filtering by userId means users can never touch someone else's
-// note; a note in Trash can't be changed until it is restored.
+// Filtering by userId keeps users out of each other's notes.
 function ownNote(req) {
   return { _id: req.params.noteId, userId: req.user.userId, ...NOT_IN_TRASH };
 }
 
-// Which notes a list shows: ?trashed=true is the Trash (archived or not);
-// otherwise ?archived=true is the archive and the default is the main list.
-// "$ne: true" instead of "false" so notes saved before archiving existed
-// (no isArchived field at all) still count as active.
+// $ne: true, so notes saved before archiving existed still count as active.
 function viewFilter({ archived, trashed }) {
   if (trashed) return IN_TRASH;
   return { ...NOT_IN_TRASH, isArchived: archived ? true : { $ne: true } };
 }
 
-// Reads ?sort, ?archived, ?trashed, ?page and ?limit, shared by the list and
-// search routes. Returns { view, sort, pagination }, or { error } with a
-// message for the first invalid value.
 function parseListQuery(query) {
   const { sort } = query;
   if (!getSortOrder(sort)) return { error: SORT_ERROR };
@@ -105,9 +91,7 @@ function normalizeTags(tags) {
   return [...new Set(cleaned)];
 }
 
-// Checklist items from a request: [{ text, done?, _id? }]. Text is trimmed
-// and blank lines dropped; an existing item keeps its _id, so it can still
-// be ticked by id after an edit. Returns null if the shape is wrong.
+// An existing item keeps its _id, so it can still be ticked by id after an edit.
 function normalizeItems(items) {
   if (!Array.isArray(items)) return null;
   const valid = items.every(
@@ -129,7 +113,6 @@ function escapeRegex(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// Mongoose validation errors (too long, too many tags) become 400s.
 function handleValidationError(err, res) {
   if (err.name === 'ValidationError') {
     const message = Object.values(err.errors)[0]?.message || 'Invalid note';
@@ -203,8 +186,7 @@ async function editNote(req, res) {
   const note = await Note.findOne(ownNote(req));
   if (!note) return notFound(res);
 
-  // Load, change, save (not one update query), so the model checks the
-  // note as a whole: e.g. a checklist must keep at least one item.
+  // Load and save (not an update query) so the model validates the whole note.
   note.set(updates);
   try {
     await note.save();
@@ -223,8 +205,7 @@ async function getAllNotes(req, res) {
   return res.json({ error: false, ...result, message: 'All notes retrieved successfully' });
 }
 
-// Moves the note to Trash; nothing else about it changes, so restoring
-// brings it back exactly as it was (pinned, archived, same edit time).
+// Only sets deletedAt, so restoring brings the note back exactly as it was.
 async function deleteNote(req, res) {
   const note = await Note.findOneAndUpdate(
     ownNote(req),
@@ -235,7 +216,6 @@ async function deleteNote(req, res) {
   return res.json({ error: false, note, message: 'Note moved to Trash' });
 }
 
-// Takes a note out of Trash, back to where it was (main list or archive).
 async function restoreNote(req, res) {
   const note = await Note.findOneAndUpdate(
     { _id: req.params.noteId, userId: req.user.userId, ...IN_TRASH },
@@ -246,8 +226,7 @@ async function restoreNote(req, res) {
   return res.json({ error: false, note, message: 'Note restored from Trash' });
 }
 
-// Removes a note for good. Only notes already in Trash, so a single wrong
-// request can't skip the Trash.
+// Only notes already in Trash, so one wrong request can't skip it.
 async function deleteNoteForever(req, res) {
   const note = await Note.findOneAndDelete({
     _id: req.params.noteId,
@@ -258,7 +237,6 @@ async function deleteNoteForever(req, res) {
   return res.json({ error: false, message: 'Note deleted forever' });
 }
 
-// Removes every note in the user's Trash for good.
 async function emptyTrash(req, res) {
   const { deletedCount } = await Note.deleteMany({ userId: req.user.userId, ...IN_TRASH });
   return res.json({ error: false, deletedCount, message: 'Trash emptied' });
@@ -268,8 +246,7 @@ async function updateNotePinned(req, res) {
   const { isPinned } = req.body || {};
   if (typeof isPinned !== 'boolean') return badRequest(res, 'isPinned must be true or false');
 
-  // timestamps: false keeps updatedOn as is: pinning is not an edit of the note,
-  // so it shouldn't show up as "Edited just now".
+  // Pinning isn't an edit, so updatedOn stays.
   const note = await Note.findOneAndUpdate(
     ownNote(req),
     { isPinned },
@@ -283,8 +260,7 @@ async function updateNoteArchived(req, res) {
   const { isArchived } = req.body || {};
   if (typeof isArchived !== 'boolean') return badRequest(res, 'isArchived must be true or false');
 
-  // Archiving also unpins: a pinned note hidden in the archive makes no sense.
-  // Like pinning, it isn't an edit, so updatedOn stays the same.
+  // Archiving unpins too; like pinning, it isn't an edit.
   const updates = isArchived ? { isArchived, isPinned: false } : { isArchived };
   const note = await Note.findOneAndUpdate(
     ownNote(req),
@@ -299,9 +275,7 @@ async function updateNoteArchived(req, res) {
   });
 }
 
-// Tick or untick one checklist item. One atomic update ($ is the matched
-// item), so two quick ticks on different items can't overwrite each other.
-// It changes the note's contents, so updatedOn moves ("Edited just now").
+// One atomic update, so two quick ticks on different items can't overwrite each other.
 async function updateNoteItem(req, res) {
   const { done } = req.body || {};
   if (typeof done !== 'boolean') return badRequest(res, 'done must be true or false');
