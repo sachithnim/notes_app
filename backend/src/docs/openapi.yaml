@@ -898,12 +898,6 @@ paths:
               example:
                 error: true
                 message: "You've asked a lot of questions this hour. Please try again later."
-        "422":
-          description: Claude declined to answer the question.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
-              example: { error: true, message: "Sorry, I can't answer that question." }
         "503": { $ref: "#/components/responses/AiUnavailable" }
 
   /:

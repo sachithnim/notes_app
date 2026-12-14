@@ -14,7 +14,6 @@
     "test:coverage": "npm test -- --coverage"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",

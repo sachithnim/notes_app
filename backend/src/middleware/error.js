@@ -16,19 +16,12 @@ function errorHandler(err, req, res, next) {
     return res.status(err.status).json({ error: true, message: err.message });
   }
 
-  // Voyage AI or Claude is down or refused the call: not the user's fault,
-  // and nothing about the provider's error is passed on.
+  // Voyage AI or Groq failed: nothing about the provider's error is passed on.
   if (err.name === 'AiUnavailableError') {
     (req.log ?? logger).warn({ err }, 'AI provider unavailable');
     return res
       .status(503)
       .json({ error: true, message: 'The AI service is not available right now. Please try again later.' });
-  }
-
-  // Claude declined the question (a safety decision), even after the
-  // fallback model: the request was understood but won't be answered.
-  if (err.name === 'AiRefusedError') {
-    return res.status(422).json({ error: true, message: "Sorry, I can't answer that question." });
   }
 
   // req.log carries the request ID; the message the user sees does not
