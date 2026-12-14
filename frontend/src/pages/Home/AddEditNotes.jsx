@@ -23,7 +23,7 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
   const [items, setItems] = useState(noteData?.items || []);
   const [tags, setTags] = useState(noteData?.tags || []);
   const [color, setColor] = useState(noteData?.color || "default");
-  // Text typed in the tag box but not added yet (no Enter or + click).
+  // Typed in the tag box but not added yet.
   const [tagInput, setTagInput] = useState("");
   const [error, setError] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -31,13 +31,11 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
   const isEdit = type === "edit";
   const isChecklist = noteType === "checklist";
 
-  // The note's body in the API's terms: content, or the checklist's items.
   const body = () =>
     isChecklist
       ? { type: "checklist", items: itemsForSaving(items) }
       : { type: "text", content };
 
-  // Switching keeps what was written: each line becomes an item, and back.
   const changeType = (value) => {
     if (value === noteType) return;
     if (value === "checklist") setItems(textToItems(content));
@@ -46,7 +44,6 @@ const AddEditNotes = ({ noteData, type, onClose, onSaved }) => {
   };
 
   const saveNote = async () => {
-    // Keep a tag that was typed but not added yet, instead of dropping it.
     const finalTags = addTag(tags, tagInput);
     setTags(finalTags);
     setTagInput("");

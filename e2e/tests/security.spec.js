@@ -1,7 +1,6 @@
 import { test, expect, makeUser } from "./fixtures.js";
 import { addNote, noteCard } from "./helpers.js";
 
-// Collects every Content-Security-Policy violation the browser reports.
 function watchCsp(page) {
   const violations = [];
   page.on("console", (message) => {

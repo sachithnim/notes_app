@@ -1,9 +1,6 @@
 import { checklistProgress, sortForDisplay } from "../../utils/checklist";
 
-// A checklist to read and tick: unticked items first, ticked ones after.
-// `limit` shows only the first few (on a card) with "+N more".
 // Clicks don't reach the card underneath, so ticking doesn't open the note.
-// Without onToggle the list is read-only (e.g. a note in Trash).
 const ChecklistItems = ({ items, onToggle, limit, size = "sm" }) => {
   const sorted = sortForDisplay(items);
   const shown = limit ? sorted.slice(0, limit) : sorted;

@@ -1,4 +1,3 @@
-// Below the note grid while more notes can be loaded.
 const LoadMoreButton = ({ remaining, isLoading, onClick }) => (
   <div className="flex justify-center mt-6">
     <button

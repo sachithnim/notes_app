@@ -1,5 +1,4 @@
-// Starts the real server (src/server.js) in a child process, the way Docker
-// runs it, and checks how it stops.
+// The real server in a child process, the way Docker runs it.
 const { spawn } = require('child_process');
 const path = require('path');
 const net = require('net');
@@ -15,7 +14,6 @@ afterAll(async () => {
   await mongod.stop();
 });
 
-// Ask the OS for a free port.
 function freePort() {
   return new Promise((resolve) => {
     const probe = net.createServer().listen(0, '127.0.0.1', () => {
@@ -25,7 +23,6 @@ function freePort() {
   });
 }
 
-// Runs the server and collects its JSON log lines.
 async function startServer() {
   const port = await freePort();
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'src', 'server.js')], {
@@ -49,7 +46,6 @@ async function startServer() {
   });
   const exited = new Promise((resolve) => child.on('exit', (code) => resolve(code)));
 
-  // Wait for the "listening" line.
   const deadline = Date.now() + 20000;
   while (!logs.some((line) => line.msg?.startsWith('API listening'))) {
     if (Date.now() > deadline) throw new Error('server did not start');

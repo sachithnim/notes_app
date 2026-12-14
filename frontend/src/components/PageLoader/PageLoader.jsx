@@ -1,5 +1,4 @@
-// Shown while a page's code downloads (see React.lazy in App.jsx).
-// Waits a moment before appearing, so fast loads don't flash a spinner.
+// Waits a moment, so fast loads don't flash a spinner.
 const PageLoader = () => (
   <div
     role="status"

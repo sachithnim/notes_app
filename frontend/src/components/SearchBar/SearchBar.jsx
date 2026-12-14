@@ -1,8 +1,7 @@
 import { FaMagnifyingGlass } from "react-icons/fa6";
 import { IoMdClose } from "react-icons/io";
 
-// `ref` is a plain prop in React 19 (no forwardRef needed); Home uses it to
-// focus the box with the "/" shortcut.
+// `ref` is a plain prop in React 19 (no forwardRef).
 const SearchBar = ({ ref, value, onChange, handleSearch, onClearSearch }) => {
   return (
     <div className="w-full sm:w-80 flex items-center px-4 bg-slate-100 dark:bg-slate-800 rounded-md focus-within:ring-2 focus-within:ring-primary/40">

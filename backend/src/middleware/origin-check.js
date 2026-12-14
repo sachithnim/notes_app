@@ -1,15 +1,9 @@
-// A second defence against cross-site request forgery (CSRF), on top of the
-// SameSite=Lax login cookie. Requests that change data must come from the
-// app itself. Browsers send an Origin header with them (and Sec-Fetch-Site),
-// which a page on another site can't fake.
-//
-// Requests without either header come from non-browser clients (curl, the
-// tests, health checks). They carry no victim's cookie, so they pass.
+// CSRF defence on top of the SameSite=Lax cookie. Requests without Origin or
+// Sec-Fetch-Site come from non-browser clients, which carry no victim's cookie.
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-// The origin this request was sent to, e.g. http://localhost:3000 behind
-// nginx (Host is passed through; X-Forwarded-Proto gives the protocol).
+// Behind nginx, Host is passed through and X-Forwarded-Proto gives the protocol.
 const ownOrigin = (req) => `${req.protocol}://${req.get('host')}`;
 
 function createOriginCheck(allowedOrigins) {

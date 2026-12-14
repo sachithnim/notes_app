@@ -1,6 +1,4 @@
-// True when loading a page's code failed, which after a deploy means this
-// tab is running the old version: the old files it asks for are gone.
-// Each browser words the error differently.
+// After a deploy the old files are gone; browsers word the error differently.
 const PATTERNS = [
   /Failed to fetch dynamically imported module/i, // Chrome, Edge
   /error loading dynamically imported module/i, // Firefox

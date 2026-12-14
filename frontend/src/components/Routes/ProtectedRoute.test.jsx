@@ -4,7 +4,6 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { ProtectedRoute, PublicOnlyRoute } from "./ProtectedRoute";
 import { clearSession, markLoggedIn } from "../../utils/auth";
 
-// The two guards with a page behind each, starting at `path`.
 const renderAt = (path) =>
   render(
     <MemoryRouter initialEntries={[path]}>

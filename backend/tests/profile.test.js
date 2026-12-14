@@ -11,7 +11,6 @@ afterAll(db.close);
 
 const PASSWORD = 'secret123';
 
-// Signs up a fresh user and returns their login cookie.
 async function signUp(email = 'jane@example.com') {
   const res = await request(app)
     .post('/create-account')

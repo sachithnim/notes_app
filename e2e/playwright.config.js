@@ -1,8 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// The app must already be running. By default that is docker compose
-// (http://localhost:3000); point E2E_BASE_URL at another copy, e.g. the Vite
-// dev server, to test that instead.
+// The app must already be running; E2E_BASE_URL can point at another copy.
 const baseURL = process.env.E2E_BASE_URL || "http://localhost:3000";
 
 export default defineConfig({
@@ -15,8 +13,7 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL,
-    // Record a trace (DOM snapshots, network, console) when a test fails on
-    // its retry; open it with: npx playwright show-trace <file>
+    // Open with: npx playwright show-trace <file>
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

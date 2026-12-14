@@ -6,7 +6,6 @@ import axiosInstance, { getErrorMessage } from "../../utils/axiosInstance";
 import { clearSession } from "../../utils/auth";
 import ProfileSection from "./ProfileSection";
 
-// Two steps on purpose: type the password, then confirm in a dialog.
 const DeleteAccount = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -28,7 +27,7 @@ const DeleteAccount = () => {
   const deleteAccount = async () => {
     setIsDeleting(true);
     try {
-      // axios sends a DELETE body through the `data` option.
+      // axios sends a DELETE body through `data`.
       await axiosInstance.delete("/me", { data: { password } });
       clearSession(); // the server already cleared the cookie
       navigate("/login", { replace: true });

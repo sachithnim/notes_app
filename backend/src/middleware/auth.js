@@ -8,7 +8,6 @@ function unauthorized(res, message) {
 }
 
 async function authenticateToken(req, res, next) {
-  // Only from the httpOnly cookie (set at login).
   const token = req.cookies?.[COOKIE_NAME];
   if (!token) return unauthorized(res, 'Access token is missing');
 
@@ -19,9 +18,7 @@ async function authenticateToken(req, res, next) {
     return unauthorized(res, 'Invalid or expired token');
   }
 
-  // A valid signature isn't enough: the session may have been ended since
-  // (password changed, "log out everywhere", account deleted). Tokens from
-  // before token versions existed have no tv and count as version 0.
+  // The session may have been ended since; tokens without tv count as version 0.
   const user = await User.findById(payload.userId).select('+tokenVersion').lean();
   if (!user) return unauthorized(res, 'User no longer exists');
   if ((user.tokenVersion ?? 0) !== (payload.tv ?? 0)) {

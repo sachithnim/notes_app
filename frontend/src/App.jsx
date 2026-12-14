@@ -7,17 +7,14 @@ import {
 import PageLoader from "./components/PageLoader/PageLoader";
 import ErrorBoundary from "./components/ErrorBoundary/ErrorBoundary";
 
-// Each page is its own file, downloaded the first time it's shown. Someone
-// opening the login page doesn't download the dashboard's code, and the
-// other way round.
+// Each page downloads the first time it's shown.
 const Home = lazy(() => import("./pages/Home/Home"));
 const Login = lazy(() => import("./pages/Login/Login"));
 const SignUp = lazy(() => import("./pages/SignUp/SignUp"));
 const Profile = lazy(() => import("./pages/Profile/Profile"));
 const NotFound = lazy(() => import("./pages/NotFound/NotFound"));
 
-// The boundary is outside the router, so even a crash in routing shows the
-// recovery screen; its links are plain <a> tags for that reason.
+// Outside the router, so even a routing crash shows the recovery screen.
 const App = () => (
   <ErrorBoundary>
     <BrowserRouter>

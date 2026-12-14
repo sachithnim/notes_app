@@ -1,11 +1,7 @@
-// Graceful shutdown: on SIGTERM (sent by Docker, Render and others on every
-// deploy) stop taking new connections, let requests in progress finish,
-// close the database, then exit. Without it, a deploy cuts off whatever a
-// user was saving at that moment.
+// On SIGTERM (every deploy): stop new connections, let requests finish, close the DB, exit.
 
 let shuttingDown = false;
 
-// /health uses this to report 503, so a load balancer stops sending traffic.
 const isShuttingDown = () => shuttingDown;
 
 // Only for tests, which start and stop many servers in one process.
@@ -25,7 +21,6 @@ function createShutdown({ server, logger, timeoutMs, closeDatabase, exit = proce
     pending = (async () => {
       let code = exitCode;
 
-      // If requests are still running when time is up, cut them off.
       const timer = setTimeout(() => {
         logger.warn({ timeoutMs }, 'Requests did not finish in time; closing them');
         code = code || 1;
@@ -33,9 +28,7 @@ function createShutdown({ server, logger, timeoutMs, closeDatabase, exit = proce
       }, timeoutMs);
       timer.unref();
 
-      // close() stops new connections and calls back once the open ones end.
-      // Idle keep-alive connections would hold it open, so close those now;
-      // busy ones close after their response is sent.
+      // Idle keep-alive connections would hold close() open, so close those now.
       await new Promise((resolve) => {
         server.close(() => resolve());
         server.closeIdleConnections();

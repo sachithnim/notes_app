@@ -20,7 +20,6 @@ import { getNoteColor } from "../../utils/colors";
 import ChecklistItems from "../ChecklistItems/ChecklistItems";
 import RelatedNotes from "../RelatedNotes/RelatedNotes";
 
-// View of one note, opened by clicking a note card.
 const ViewNote = ({
   note,
   now,
@@ -41,9 +40,7 @@ const ViewNote = ({
     onRequestClose={onClose}
     overlayClassName="modal-overlay"
     contentLabel={note?.title || "Note"}
-    // Solid background here; the note's colour goes on the <article> inside.
-    // Dark-mode note colours are see-through, which is fine on a card but
-    // would let the page show through a dialog.
+    // Solid background: dark-mode note colours are see-through, fine on a card but not a dialog.
     className="w-[92%] md:w-[60%] lg:w-[40%] max-h-[85vh] bg-white dark:bg-slate-900 rounded-md mx-auto mt-14 overflow-y-auto outline-hidden"
   >
     {note && (
@@ -96,7 +93,6 @@ const ViewNote = ({
         </header>
 
         {note.type === "checklist" ? (
-          // The whole list; ticking is the one change made here.
           <div className="mt-5">
             <ChecklistItems
               items={note.items}

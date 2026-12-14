@@ -18,8 +18,7 @@ updates:
       frontend-minor-and-patch:
         update-types: [minor, patch]
     ignore:
-      # ESLint 10 can't be installed yet: eslint-plugin-react (latest 7.37.5)
-      # only supports ESLint up to 9. Remove this rule once it supports v10.
+      # eslint-plugin-react only supports ESLint up to 9; remove once it supports 10.
       - dependency-name: "eslint"
         update-types: ["version-update:semver-major"]
       - dependency-name: "@eslint/js"
@@ -50,15 +49,13 @@ updates:
       interval: monthly
     labels: [chore, ci]
 
-  # Base images in the Dockerfiles (node, nginx) and docker-compose.yml (mongo).
   - package-ecosystem: docker
     directories: [/backend, /frontend]
     schedule:
       interval: monthly
     labels: [chore, docker]
     ignore:
-      # Odd-numbered Node versions never become LTS, and Dependabot can't tell them
-      # apart. Upgrade Node majors by hand, together with CI and "engines".
+      # Odd Node majors never become LTS; upgrade Node by hand with CI and "engines".
       - dependency-name: "node"
         update-types: ["version-update:semver-major"]
 

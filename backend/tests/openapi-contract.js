@@ -2,17 +2,13 @@ const Ajv2020 = require('ajv/dist/2020');
 const addFormats = require('ajv-formats');
 const { loadSpec } = require('../src/docs/openapi');
 
-// Checks real responses against the response schemas in the OpenAPI spec.
-// OpenAPI 3.1 schemas are JSON Schema 2020-12, so Ajv can check them once
-// every $ref is replaced by what it points to.
+// OpenAPI 3.1 schemas are JSON Schema, so Ajv checks them once every $ref is resolved.
 async function createContract() {
   const { dereference } = await import('@readme/openapi-parser');
   const spec = await dereference(structuredClone(loadSpec()));
   const ajv = new Ajv2020({ allErrors: true, strict: false });
   addFormats(ajv);
 
-  // expectToMatch(res, 'post', '/add-note'): the status must be documented
-  // for that operation, and the body must fit its schema.
   return function expectToMatch(res, method, path) {
     const operation = spec.paths[path]?.[method];
     if (!operation) throw new Error(`${method.toUpperCase()} ${path} is not in the spec`);

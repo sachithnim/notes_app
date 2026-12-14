@@ -6,7 +6,6 @@ import {
   UNAVAILABLE_ERROR,
 } from "./errors";
 
-// Shaped like the errors Axios rejects with.
 const httpError = (status, data) => ({ response: { status, data } });
 
 describe("getErrorMessage", () => {

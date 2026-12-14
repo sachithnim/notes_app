@@ -1,5 +1,4 @@
-// The longest address mail servers accept; the API rejects longer ones too.
-// Checked first, because the regex gets slow on very long input.
+// Checked before the regex, which gets slow on very long input.
 export const MAX_EMAIL_LENGTH = 254;
 
 export const validateEmail = (email) => {
@@ -7,8 +6,7 @@ export const validateEmail = (email) => {
   return email.length <= MAX_EMAIL_LENGTH && regex.test(email);
 };
 
-// "Sachith  Wasala" -> "SW". Splitting on any run of whitespace (and dropping
-// empty pieces) avoids reading the first letter of an empty "word".
+// Splitting on runs of whitespace avoids reading an empty "word".
 export const getInitials = (name) => {
   if (!name) return "";
 
@@ -33,8 +31,6 @@ export const formatDate = (date) => {
 
 export const MAX_TAG_LENGTH = 30;
 
-// Adds a typed tag to the list: trims it, drops a leading "#", ignores empty
-// text and duplicates. Returns a new array (never changes the one passed in).
 export const addTag = (tags, text) => {
   const tag = text.trim().replace(/^#/, "").trim();
   if (!tag || tags.includes(tag)) return tags;

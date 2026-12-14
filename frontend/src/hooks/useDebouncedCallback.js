@@ -1,20 +1,14 @@
 import { useEffect, useMemo, useRef } from "react";
 
-// Waits until calls stop for `delayMs`, then runs `callback` once with the
-// last arguments. Used for search-as-you-type: one request per pause in
-// typing, not one per key press.
-//   const search = useDebouncedCallback((text) => load(text), 300);
-//   search.run(text);   // (re)start the timer
-//   search.cancel();    // e.g. when Enter searches right away
+// Runs `callback` once, `delayMs` after the last call; cancel() stops it.
 const useDebouncedCallback = (callback, delayMs) => {
   const timerRef = useRef(null);
-  // Always call the newest callback, so it sees the latest state (sort, view).
+  // Always the newest callback, so it sees the latest state.
   const callbackRef = useRef(callback);
   useEffect(() => {
     callbackRef.current = callback;
   });
 
-  // Don't fire after the component is gone.
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
   return useMemo(

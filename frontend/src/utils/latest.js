@@ -1,10 +1,4 @@
-// Guards against out-of-order responses. Typing "no" then "notes" sends two
-// searches; if the "no" response arrives last, it must not replace the newer
-// results.
-//   const startRequest = createLatestGuard();
-//   const isLatest = startRequest();      // when a request starts
-//   ...await the response...
-//   if (!isLatest()) return;              // a newer request started since
+// A slow reply to an older search must not replace a newer one's results.
 export const createLatestGuard = () => {
   let latestId = 0;
   return () => {

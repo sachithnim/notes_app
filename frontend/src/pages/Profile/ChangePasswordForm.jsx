@@ -15,7 +15,6 @@ const ChangePasswordForm = () => {
   const [success, setSuccess] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
-  // Checked here first, so the common mistakes don't need a round trip.
   const validate = () => {
     if (!currentPassword) return "Please enter your current password.";
     if (newPassword.length < MIN_PASSWORD_LENGTH) {

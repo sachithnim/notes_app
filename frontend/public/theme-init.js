@@ -1,13 +1,11 @@
-// Apply the saved theme before the page is drawn, so dark mode doesn't
-// flash white first. Mirrors src/utils/theme.js.
-// A file rather than an inline <script>, so the Content-Security-Policy can
-// allow only scripts from this site ("script-src 'self'").
+// Before the page is drawn, so dark mode doesn't flash white. A file, not an
+// inline script, so the CSP can allow only 'self'. Mirrors src/utils/theme.js.
 (() => {
   let theme = "system";
   try {
     theme = localStorage.getItem("notes.theme") || "system";
   } catch {
-    // storage blocked: follow the system
+    // Storage blocked: follow the system.
   }
   const dark =
     theme === "dark" ||

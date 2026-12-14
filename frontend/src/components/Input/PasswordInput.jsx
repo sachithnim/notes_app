@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { FaRegEye, FaRegEyeSlash } from "react-icons/fa6";
 
-// autoComplete tells password managers what the field is:
-// "current-password" (log in) or "new-password" (sign up, change password).
 const PasswordInput = ({
   value,
   onChange,

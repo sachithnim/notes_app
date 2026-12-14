@@ -31,7 +31,6 @@ const Login = () => {
 
     setIsSubmitting(true);
     try {
-      // The server sets the login cookie; the app only remembers that it did.
       await axiosInstance.post("/login", { email, password });
       markLoggedIn();
       navigate("/dashboard", { replace: true });

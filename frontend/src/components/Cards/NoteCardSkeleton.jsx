@@ -1,6 +1,3 @@
-// Grey placeholder shaped like a NoteCard, shown while notes load so the
-// layout doesn't jump when the real cards arrive. The pulse stops for people
-// who turned on "reduce motion" in their system settings.
 const Bar = ({ className }) => (
   <div className={`rounded-sm bg-slate-200 dark:bg-slate-700 ${className}`} />
 );
@@ -21,7 +18,6 @@ const NoteCardSkeleton = () => (
   </div>
 );
 
-// A grid of placeholders, with a hidden status message for screen readers.
 export const NotesLoading = ({ count = 6 }) => (
   <div aria-busy="true">
     <p role="status" className="sr-only">

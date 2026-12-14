@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { test as base, expect } from "@playwright/test";
 
-// A fresh user for every test, so tests never see each other's notes and can
-// run in parallel. Throwaway values; the .test domain never receives mail.
+// A fresh user per test, so tests can run in parallel. The .test domain gets no mail.
 export const makeUser = () => {
   const id = randomUUID().slice(0, 8);
   return {
@@ -12,9 +11,7 @@ export const makeUser = () => {
   };
 };
 
-// Signs up through the API instead of the form (the form has its own test).
-// page.request shares cookies with the browser, so the login cookie it gets
-// back logs the browser in. The app also needs its "logged in" hint.
+// Through the API, not the form: page.request shares the browser's cookies.
 export async function signUpViaApi(page, user) {
   const res = await page.request.post("/api/create-account", { data: user });
   expect(res.status(), await res.text()).toBe(201);

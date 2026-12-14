@@ -11,8 +11,7 @@ afterAll(db.close);
 let token;
 let userId;
 
-// 25 notes, "Note 1" to "Note 25". Inserted directly: much faster than 25
-// requests. sort=title keeps the expected order obvious (numeric ordering).
+// Inserted directly: much faster than 25 requests.
 beforeEach(async () => {
   const res = await request(app)
     .post('/create-account')

@@ -1,4 +1,3 @@
-// Theme choice: "system" follows the operating system's light/dark setting.
 export const THEMES = ["system", "light", "dark"];
 export const THEME_LABELS = { system: "System", light: "Light", dark: "Dark" };
 const STORAGE_KEY = "notes.theme";
@@ -29,8 +28,7 @@ export const systemPrefersDark = () =>
 export const isDarkTheme = (theme, prefersDark = systemPrefersDark()) =>
   theme === "dark" || (theme === "system" && prefersDark);
 
-// Tailwind's dark: classes apply when <html> has the "dark" class.
-// color-scheme makes native parts (scrollbars, <select> menus) match too.
+// color-scheme makes scrollbars and <select> menus match too.
 export const applyTheme = (theme) => {
   const dark = isDarkTheme(theme);
   document.documentElement.classList.toggle("dark", dark);

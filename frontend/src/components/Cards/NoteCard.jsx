@@ -17,7 +17,6 @@ import {
 import { getNoteColor } from "../../utils/colors";
 import ChecklistItems from "../ChecklistItems/ChecklistItems";
 
-// How many checklist items a card shows; the rest are in the note view.
 export const CARD_ITEM_LIMIT = 5;
 
 const NoteCard = ({
@@ -43,7 +42,6 @@ const NoteCard = ({
   onRestore,
   onDeleteForever,
 }) => {
-  // A note in Trash can only be read, restored or deleted for good.
   const isTrashed = Boolean(deletedAt);
 
   // The card's own buttons must not also open the note.
@@ -53,10 +51,7 @@ const NoteCard = ({
   };
 
   return (
-    // Clicking anywhere on the card opens the note (mouse convenience). Keyboard
-    // users get the same through the title, which is a real button.
-    // An <article> named by its title: screen readers can list the notes and
-    // jump between them, and tests can find "the card for note X".
+    // Click anywhere opens the note; keyboard users get the same through the title button.
     <article
       aria-label={title}
       onClick={onOpen}
@@ -127,7 +122,6 @@ const NoteCard = ({
           />
         </div>
       ) : (
-        // Up to 3 lines; the full text is in the note view.
         <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 whitespace-pre-line break-words line-clamp-3">
           {content}
         </p>

@@ -1,6 +1,4 @@
-// Security events (sign-ups, logins, password changes, deletions) as log
-// lines with an "event" field, so they can be searched and alerted on.
-// They name the user by ID only: no emails, names or passwords.
+// Searchable "event" log lines; users are named by ID only, never email or name.
 const EVENTS = {
   accountCreated: 'account.created',
   accountDeleted: 'account.deleted',
@@ -11,7 +9,6 @@ const EVENTS = {
   loggedOutEverywhere: 'auth.logout_all',
 };
 
-// req.log adds the request ID; failures are warnings, the rest info.
 function securityEvent(req, event, message, fields = {}) {
   const level = event.endsWith('_failed') ? 'warn' : 'info';
   req.log[level]({ event, ...fields }, message);

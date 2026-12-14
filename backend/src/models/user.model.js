@@ -13,12 +13,10 @@ const userSchema = new mongoose.Schema({
     lowercase: true,
     trim: true,
   },
-  // select: false keeps the hash out of query results unless explicitly requested.
   password: { type: String, required: true, select: false },
-  // Every login token carries the version it was issued with. Raising this
-  // number ends all existing sessions (password change, "log out everywhere").
+  // Raising this ends all existing sessions (password change, "log out everywhere").
   tokenVersion: { type: Number, default: 0, select: false },
-  // Date.now (not Date.now()) so the default is computed for each new document.
+  // Date.now, not Date.now(), so it runs for each new document.
   createdOn: { type: Date, default: Date.now },
 });
 

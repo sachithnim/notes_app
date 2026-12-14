@@ -1,6 +1,4 @@
-// How each stored colour name looks. Full class names are written out (not
-// built like `bg-${name}-50`) because Tailwind only generates classes it can
-// find as complete strings in the source code.
+// Full class names: Tailwind only generates classes it finds as whole strings.
 export const NOTE_COLORS = [
   {
     name: "default",
@@ -52,9 +50,6 @@ export const NOTE_COLORS = [
   },
 ];
 
-// Dark mode uses deep, see-through shades of the same colour, so notes keep
-// their colour without glowing on a dark background.
-
-// Unknown or missing names (e.g. notes saved before colours existed) look default.
+// Notes saved before colours existed have no name.
 export const getNoteColor = (name) =>
   NOTE_COLORS.find((color) => color.name === name) ?? NOTE_COLORS[0];

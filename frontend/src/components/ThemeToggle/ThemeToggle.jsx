@@ -8,8 +8,6 @@ const ICONS = {
   dark: MdDarkMode,
 };
 
-// One button that cycles System -> Light -> Dark. The label says both the
-// current theme and what clicking does.
 const ThemeToggle = () => {
   const [theme, setTheme] = useTheme();
   const Icon = ICONS[theme];

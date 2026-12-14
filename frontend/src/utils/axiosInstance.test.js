@@ -6,7 +6,6 @@ import { BASE_URL } from "./constants";
 
 vi.mock("./navigation", () => ({ goToLogin: vi.fn() }));
 
-// Instead of a network request, answer every request with `status`.
 const respondWith = (status) => {
   axiosInstance.defaults.adapter = (config) => {
     const response = { status, data: {}, headers: {}, config };

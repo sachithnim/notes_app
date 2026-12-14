@@ -37,15 +37,13 @@ async function createAccount(req, res) {
     if (err.code === 11000) {
       return res.status(409).json({ error: true, message: 'User already exists' });
     }
-    // Safety net: any other schema rule the checks above missed is still a 400, not a 500.
     if (err.name === 'ValidationError') {
       return badRequest(res, Object.values(err.errors)[0]?.message || 'Invalid user data');
     }
     throw err;
   }
 
-  // The token goes only into the httpOnly cookie, never into the body, so
-  // page JavaScript never sees it.
+  // Only in the httpOnly cookie, so page JavaScript never sees the token.
   startSession(res, user);
   securityEvent(req, EVENTS.accountCreated, 'Account created', { userId: user.id });
   return res.status(201).json({ error: false, user, message: 'Account created successfully' });
@@ -57,16 +55,14 @@ async function login(req, res) {
   if (!isNonEmptyString(email)) return badRequest(res, 'Email is required');
   if (!isNonEmptyString(password)) return badRequest(res, 'Password is required');
 
-  // +tokenVersion: the new token must carry the user's current version, or
-  // it is rejected right away after a "log out everywhere".
+  // The token must carry the current version, or "log out everywhere" rejects it.
   const user = await User.findOne({ email: email.trim().toLowerCase() }).select(
     '+password +tokenVersion'
   );
 
   // Same message for "no such user" and "wrong password" so attackers can't probe emails.
   if (!user || !(await user.comparePassword(password))) {
-    // No email in the log: it would put personal data, and typos of real
-    // passwords pasted into the email field, into the logs.
+    // No email in the log: people sometimes paste passwords into the email field.
     securityEvent(req, EVENTS.loginFailed, 'Login failed', { knownUser: Boolean(user) });
     return res.status(401).json({ error: true, message: 'Invalid email or password' });
   }
@@ -86,8 +82,7 @@ async function getUser(req, res) {
   return res.json({ error: false, user, message: '' });
 }
 
-// Clears this browser's cookie. No login needed: logging out with an expired
-// or missing cookie still succeeds, so the app can always reach the login page.
+// No login needed, so logging out with an expired cookie still succeeds.
 function logout(req, res) {
   endSession(res);
   return res.json({ error: false, message: 'Logged out' });

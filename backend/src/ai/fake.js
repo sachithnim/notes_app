@@ -1,24 +1,18 @@
-// Stand-ins for the AI providers, used when AI_PROVIDER=fake: by the
-// automated tests and CI, which must not need keys or spend money.
-// They are predictable on purpose, so tests can say what will happen.
+// Predictable stand-ins for AI_PROVIDER=fake (automated tests and CI: no keys, no cost).
 
 const FAKE_DIMENSIONS = 64;
 
-// The words of a text, lower case, without very short ones ("a", "to").
 function words(text) {
   return text.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
 }
 
-// A fixed slot (0-63) for each word.
 function slotOf(word) {
   let hash = 0;
   for (const char of word) hash = (hash * 31 + char.charCodeAt(0)) % FAKE_DIMENSIONS;
   return hash;
 }
 
-// "Embeddings" that count words: texts sharing words point in similar
-// directions. Unlike real embeddings they know nothing about meaning
-// ("car" and "vehicle" are unrelated here), which is fine for tests.
+// Counts words, so unlike real embeddings "car" and "vehicle" are unrelated.
 function fakeEmbedding(text) {
   const vector = new Array(FAKE_DIMENSIONS).fill(0);
   for (const word of words(text)) vector[slotOf(word)] += 1;
@@ -31,7 +25,6 @@ const fakeEmbedder = {
   dimensions: FAKE_DIMENSIONS,
 };
 
-// "Answers" that name the best-matching note and cite it.
 const fakeAnswerer = {
   answer: async ({ notes }) => ({
     answer: `From your notes: ${notes[0].title}.`,
