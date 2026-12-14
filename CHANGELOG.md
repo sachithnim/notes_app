@@ -5,6 +5,15 @@ All notable changes to this project. From v1.3.0 on, entries are written by
 [Conventional Commits](https://www.conventionalcommits.org) on `main`.
 The project follows [Semantic Versioning](https://semver.org).
 
+## [1.8.0](https://github.com/sachithnim/notes_app/compare/v1.7.0...v1.8.0) (2026-12-14)
+
+
+### Features
+
+* **backend:** tell users when the AI is busy ([ab764d3](https://github.com/sachithnim/notes_app/commit/ab764d3a7f7865aa59018ff28bb8ee925649ed38)), closes [#140](https://github.com/sachithnim/notes_app/issues/140)
+* **backend:** wait and retry once when Voyage AI is busy ([37170fe](https://github.com/sachithnim/notes_app/commit/37170fe1e2b07ed3ba7600fe228651d7cb8eb33a)), closes [#140](https://github.com/sachithnim/notes_app/issues/140)
+* wait and retry when Voyage AI is busy ([687db38](https://github.com/sachithnim/notes_app/commit/687db3806521deae27184e6b11b450ed521ca333))
+
 ## [1.7.0](https://github.com/sachithnim/notes_app/compare/v1.6.0...v1.7.0) (2026-12-14)
 
 
