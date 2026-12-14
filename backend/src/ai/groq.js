@@ -1,6 +1,10 @@
 // Answers from an open model on Groq (free plan: no card, a daily request
 // allowance). Plain fetch: it's one endpoint, in OpenAI's chat format.
+const { AiUnavailableError } = require('./errors');
+
 const ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+// Groq is fast; this only stops a hung request from holding the user.
+const TIMEOUT_MS = 30000;
 
 const SYSTEM_PROMPT = `You answer questions about the user's own notes. The notes come as a JSON list; each has a number, a title and its text.
 
@@ -42,26 +46,37 @@ function citedNoteIds(sources, notes) {
 // match first) and says which notes it used: { answer, citedIds }.
 function createGroqAnswerer({ apiKey, model, fetchImpl = fetch }) {
   async function answer({ question, notes }) {
-    const res = await fetchImpl(ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: notesMessage(question, notes) },
-        ],
-        response_format: {
-          type: 'json_schema',
-          json_schema: { name: 'notes_answer', strict: true, schema: ANSWER_SCHEMA },
-        },
-        // A short answer from a few notes needs little reasoning, and the
-        // reasoning itself isn't shown, so don't send it back.
-        reasoning_effort: 'low',
-        include_reasoning: false,
-        max_completion_tokens: 4000,
-      }),
-    });
+    let res;
+    try {
+      res = await fetchImpl(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'user', content: notesMessage(question, notes) },
+          ],
+          response_format: {
+            type: 'json_schema',
+            json_schema: { name: 'notes_answer', strict: true, schema: ANSWER_SCHEMA },
+          },
+          // A short answer from a few notes needs little reasoning, and the
+          // reasoning itself isn't shown, so don't send it back.
+          reasoning_effort: 'low',
+          include_reasoning: false,
+          max_completion_tokens: 4000,
+        }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch (err) {
+      throw new AiUnavailableError('Could not reach Groq', { cause: err });
+    }
+    if (!res.ok) {
+      // The status only: the body could echo parts of the request. 429 means
+      // the free daily allowance is used up.
+      throw new AiUnavailableError(`Groq answered ${res.status}`);
+    }
     const data = await res.json();
     const reply = JSON.parse(data.choices[0].message.content);
     return { answer: reply.answer.trim(), citedIds: citedNoteIds(reply.sources, notes) };
@@ -70,4 +85,4 @@ function createGroqAnswerer({ apiKey, model, fetchImpl = fetch }) {
   return { answer };
 }
 
-module.exports = { createGroqAnswerer, ENDPOINT, SYSTEM_PROMPT, ANSWER_SCHEMA };
+module.exports = { createGroqAnswerer, ENDPOINT, TIMEOUT_MS, SYSTEM_PROMPT, ANSWER_SCHEMA };
