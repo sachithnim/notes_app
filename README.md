@@ -30,7 +30,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md) and the [GitHub Relea
   days (restore, delete forever or empty Trash), then MongoDB removes them
 - Ask my notes (optional AI): ask a question in plain words and get a short
   answer from your own notes, with links to the notes it used; each note also
-  lists related notes. Uses Claude and Voyage AI; off unless set up ([AI features](#ai-features))
+  lists related notes. Uses Voyage AI with Groq (free) or Claude; off unless set up ([AI features](#ai-features))
 - Search notes by title, content, checklist item or tag as you type (click a tag to search for it)
 - Sort by newest, oldest, recently edited or title; the choice is remembered
 - Notes load 20 at a time with a "Load more" button ("20 of 57 notes")
@@ -188,41 +188,49 @@ How it works:
    and made again only after the note changes.
 2. Related notes are the ones whose embeddings point the same way
    (cosine similarity), top 3 above a minimum score. Notes in Trash are skipped.
-3. A question gets an embedding too. The 8 closest notes are sent to Claude
-   (`claude-opus-5-5`), which answers only from them and cites the ones it
-   used. If no note is close enough, the app says so without asking Claude.
+3. A question gets an embedding too. The 8 closest notes are sent to the
+   answering model, which answers only from them and names the ones it used.
+   If no note is close enough, the app says so without asking the model.
+
+The answering model is your choice:
+
+| `AI_PROVIDER` | Answers from | Cost |
+| --- | --- | --- |
+| `groq` | `openai/gpt-oss-120b` on [Groq](https://console.groq.com) | Free plan: 1,000 questions a day, no card |
+| `claude` | Claude (`claude-opus-5-5`), with built-in citations | About one or two cents a question |
+| `fake` | Predictable stand-ins, used by the automated tests | Free, no keys |
+| `off` (default) | AI turned off | – |
 
 ### Setting it up
 
-You need two accounts, both pay-per-use. Set a monthly spend limit in each.
-
-- **Voyage AI key:** in [MongoDB Atlas](https://cloud.mongodb.com), open
-  **AI Model APIs** and create a key. The first 200 million tokens are free,
+- **Voyage AI key (both):** in [MongoDB Atlas](https://cloud.mongodb.com), open
+  **AI Models** and create a key. The first 200 million tokens are free,
   then `voyage-4-lite` costs $0.02 per million tokens.
-- **Anthropic (Claude):** on your own machine, run `ant auth login` once
-  (it opens a browser; no key to copy), or create an API key in the
-  [Claude Console](https://platform.claude.com). Hosting and Docker need the
-  API key. A question costs roughly one or two cents.
-
-If you use Claude Code and it warns that its own `/login` is expiring or has
-ended, run `/login` first: otherwise it can switch to the `ant auth login`
-sign-in and bill your Console account for the conversation.
+- **Groq key (free):** sign up at [console.groq.com](https://console.groq.com)
+  and create an API key. Groq says it doesn't keep requests by default or
+  train on them.
+- **Anthropic (Claude, paid):** create an API key in the
+  [Claude Console](https://platform.claude.com) and set a monthly spend
+  limit. For `npm run dev` on your own machine, `ant auth login` works
+  instead of a key. If you use Claude Code and it warns that its own `/login`
+  is expiring or has ended, run `/login` first: otherwise it can switch to the
+  `ant auth login` sign-in and bill your Console account for the conversation.
 
 Then add to `.env` (next to `docker-compose.yml`, or `backend/.env` for `npm run dev`):
 
 ```bash
-AI_PROVIDER=claude
+AI_PROVIDER=groq        # or claude
 VOYAGE_API_KEY=...
-ANTHROPIC_API_KEY=...   # not needed after `ant auth login` with npm run dev
+GROQ_API_KEY=...        # for groq
+ANTHROPIC_API_KEY=...   # for claude
 AI_RATE_LIMIT=20        # questions per user per hour (optional)
 ```
 
-`AI_PROVIDER=fake` uses free, predictable stand-ins with no keys; the
-automated tests run that way. `AI_PROVIDER=off` (the default) turns AI off.
+Never commit these keys; `.env` is git-ignored.
 
 **Privacy:** with AI on, note text is sent to Voyage AI (for embeddings) and
-to Anthropic (the notes picked for a question). Tell your users before you
-turn it on. Notes are sent only when someone uses an AI feature.
+to Groq or Anthropic (the notes picked for a question). Tell your users before
+you turn it on. Notes are sent only when someone uses an AI feature.
 
 ## Logs and shutdown
 
