@@ -5,6 +5,14 @@ All notable changes to this project. From v1.3.0 on, entries are written by
 [Conventional Commits](https://www.conventionalcommits.org) on `main`.
 The project follows [Semantic Versioning](https://semver.org).
 
+## [1.8.1](https://github.com/sachithnim/notes_app/compare/v1.8.0...v1.8.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **frontend:** make the app name in the header go to the dashboard ([bd54ab5](https://github.com/sachithnim/notes_app/commit/bd54ab5d68b842ff4ff871a191abe41292ef136b))
+* **frontend:** make the app name in the header go to the dashboard ([2451e28](https://github.com/sachithnim/notes_app/commit/2451e28d092819973991951d82c82b84381c356e)), closes [#145](https://github.com/sachithnim/notes_app/issues/145)
+
 ## [1.8.0](https://github.com/sachithnim/notes_app/compare/v1.7.0...v1.8.0) (2026-12-14)
 
 
