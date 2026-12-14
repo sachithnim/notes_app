@@ -1,7 +1,5 @@
 const { AiUnavailableError } = require('./errors');
 
-// Voyage AI embeddings through MongoDB Atlas (Anthropic has no embedding
-// model of its own and recommends Voyage). Plain fetch: it's one endpoint.
 const ENDPOINT = 'https://ai.mongodb.com/v1/embeddings';
 // 512 numbers per note instead of the default 1024: half the storage, and
 // Voyage's vectors are made so that a shorter one keeps most of the meaning.

@@ -13,7 +13,7 @@ Keep the answer short: a few sentences or a short list. Write plain text without
 
 Reply in JSON: "answer" is your answer, and "sources" lists the numbers of the notes you used (an empty list if none).`;
 
-// Groq has no citations like Claude's, so the model lists its sources itself.
+// Groq has no citations feature, so the model lists its sources itself.
 const ANSWER_SCHEMA = {
   type: 'object',
   properties: {

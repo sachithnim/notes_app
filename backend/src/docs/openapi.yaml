@@ -245,7 +245,7 @@ components:
           example: { error: true, message: "This request came from another website and was blocked" }
     AiUnavailable:
       description: >-
-        The server has no AI set up, or the AI provider (Voyage AI or Claude)
+        The server has no AI set up, or the AI provider (Voyage AI or Groq)
         can't be reached right now.
       content:
         application/json:
@@ -854,9 +854,9 @@ paths:
       summary: Ask a question about your notes
       description: >-
         Finds up to 8 of the user's notes closest to the question (embeddings,
-        Voyage AI), and Claude answers from those notes only. `notes` are the
+        Voyage AI), and Groq answers from those notes only. `notes` are the
         notes the answer cites, in the order cited. When no note is related,
-        the answer says so and Claude isn't called. Notes in Trash are never
+        the answer says so and Groq isn't called. Notes in Trash are never
         used. Rate-limited per user (AI_RATE_LIMIT questions an hour).
       operationId: askNotes
       requestBody:
