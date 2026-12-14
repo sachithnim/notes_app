@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import ProfileInfo from "../Cards/ProfileInfo";
 import SearchBar from "../SearchBar/SearchBar";
 import { MdKeyboard } from "react-icons/md";
@@ -37,8 +37,11 @@ const Navbar = ({
 
   return (
     <div className="bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 sm:px-6 py-2 drop-shadow-sm">
+      {/* Logged out, /dashboard sends you on to the login page. */}
       <h2 className="text-xl font-medium text-black dark:text-slate-100 py-2">
-        Notes
+        <Link to="/dashboard" className="hover:text-primary">
+          Notes
+        </Link>
       </h2>
 
       {/* Only pages that search (the dashboard) pass onSearchNote.
