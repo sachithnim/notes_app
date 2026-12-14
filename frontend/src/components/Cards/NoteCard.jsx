@@ -122,7 +122,7 @@ const NoteCard = ({
           />
         </div>
       ) : (
-        <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 whitespace-pre-line break-words line-clamp-3">
+        <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 whitespace-pre-line wrap-break-word line-clamp-3">
           {content}
         </p>
       )}
