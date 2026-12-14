@@ -24,6 +24,26 @@ const setup = () => {
   return userEvent.setup();
 };
 
+describe("Navbar app name", () => {
+  it("takes you to the dashboard from another page", async () => {
+    render(
+      <MemoryRouter initialEntries={["/profile"]}>
+        <Routes>
+          <Route
+            path="/profile"
+            element={<Navbar userInfo={{ fullName: "Jane Doe" }} />}
+          />
+          <Route path="/dashboard" element={<p>Dashboard</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await userEvent.click(screen.getByRole("link", { name: "Notes" }));
+
+    expect(await screen.findByText("Dashboard")).toBeInTheDocument();
+  });
+});
+
 describe("Navbar logout", () => {
   beforeEach(() => {
     vi.mocked(axiosInstance.post).mockReset().mockResolvedValue({});
