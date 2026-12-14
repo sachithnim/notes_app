@@ -53,7 +53,9 @@ function createVoyageEmbedder({ apiKey, model, fetchImpl = fetch, wait = sleep }
     }
     if (!res.ok) {
       // The status only: the body could echo parts of the request.
-      throw new AiUnavailableError(`Voyage AI answered ${res.status}`);
+      throw new AiUnavailableError(`Voyage AI answered ${res.status}`, {
+        busy: res.status === 429,
+      });
     }
     const { data } = await res.json();
     // Results carry the index of their input; don't rely on their order.

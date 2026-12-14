@@ -105,6 +105,7 @@ describe('Voyage embedder', () => {
 
       await expect(voyage.embed(['a'], 'query')).rejects.toMatchObject({
         message: 'Voyage AI answered 429',
+        busy: true,
       });
       expect(fetchImpl).toHaveBeenCalledTimes(2);
     });
