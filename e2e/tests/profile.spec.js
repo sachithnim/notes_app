@@ -13,6 +13,17 @@ test.describe("profile", () => {
     await expect(page.getByRole("link", { name: "Profile" })).toHaveText("SR");
   });
 
+  test("the app name in the header leads back to the notes", async ({ loggedInPage: page }) => {
+    await addNote(page, { title: "Groceries" });
+    await page.getByRole("link", { name: "Profile" }).click();
+    await expect(page).toHaveURL(/\/profile$/);
+
+    await page.getByRole("link", { name: "Notes", exact: true }).click();
+
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByRole("article", { name: "Groceries" })).toBeVisible();
+  });
+
   test("changing the password logs out the other device, not this one", async ({
     browser,
     user,
