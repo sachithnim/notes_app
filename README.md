@@ -201,6 +201,10 @@ tests, no keys) or `off` (the default).
 - **Voyage AI key:** in [MongoDB Atlas](https://cloud.mongodb.com), open
   **AI Models** and create a key. The first 200 million tokens are free,
   then `voyage-4-lite` costs $0.02 per million tokens.
+  Without a payment method, Voyage allows **3 requests a minute** (shared by
+  all users). When it's busy the API waits up to 20 s and tries once more;
+  after that the app says "The AI is busy right now". Adding a payment
+  method raises the limit, and the free tokens still apply.
 - **Groq key:** sign up at [console.groq.com](https://console.groq.com) (no
   card) and create an API key. The free plan allows 1,000 questions a day.
   Groq says it doesn't keep requests by default or train on them.
