@@ -5,6 +5,25 @@ All notable changes to this project. From v1.3.0 on, entries are written by
 [Conventional Commits](https://www.conventionalcommits.org) on `main`.
 The project follows [Semantic Versioning](https://semver.org).
 
+## [1.7.0](https://github.com/sachithnim/notes_app/compare/v1.6.0...v1.7.0) (2026-12-14)
+
+
+### Features
+
+* answer Ask my notes with Groq (free) instead of Claude ([ed0b407](https://github.com/sachithnim/notes_app/commit/ed0b40759c2d1bd891cfcb35f9be8fe9bb536605))
+* **backend:** add a groq setting for the AI features ([9793e98](https://github.com/sachithnim/notes_app/commit/9793e98c9a22af9eda3a6c706766241134059f25)), closes [#135](https://github.com/sachithnim/notes_app/issues/135)
+* **backend:** answer Ask my notes with Groq only ([09fc6f5](https://github.com/sachithnim/notes_app/commit/09fc6f5e89ef3b1b871ee40bf805d61707ddd4d6)), closes [#135](https://github.com/sachithnim/notes_app/issues/135)
+* **backend:** ask Groq for an answer in strict JSON ([d0e00bb](https://github.com/sachithnim/notes_app/commit/d0e00bb07edcd9e38dad07bacc9bcdc809ac77a8)), closes [#135](https://github.com/sachithnim/notes_app/issues/135)
+* **backend:** cite only notes that were sent to Groq ([31e57c4](https://github.com/sachithnim/notes_app/commit/31e57c462f915baa21821698883125836773e080)), closes [#135](https://github.com/sachithnim/notes_app/issues/135)
+* **backend:** reject a cut-off or malformed Groq reply ([aa67024](https://github.com/sachithnim/notes_app/commit/aa670248ddeaba7d4a9f7031141d8802ac90fb8b)), closes [#135](https://github.com/sachithnim/notes_app/issues/135)
+* **backend:** report Groq failures as AI unavailable ([4d08223](https://github.com/sachithnim/notes_app/commit/4d08223642ba98678490b643dd04a4b2178cf077)), closes [#135](https://github.com/sachithnim/notes_app/issues/135)
+* **backend:** use Groq for answers when AI_PROVIDER=groq ([ee267af](https://github.com/sachithnim/notes_app/commit/ee267af012257758cdd3f472a138f85a65a7c732)), closes [#135](https://github.com/sachithnim/notes_app/issues/135)
+
+
+### Bug Fixes
+
+* **backend:** answer 503 when Claude has no credentials ([fb200d9](https://github.com/sachithnim/notes_app/commit/fb200d9a196aeb65598a94d2811252b6d3ac4dcb)), closes [#135](https://github.com/sachithnim/notes_app/issues/135)
+
 ## [1.6.0](https://github.com/sachithnim/notes_app/compare/v1.5.0...v1.6.0) (2026-12-13)
 
 
