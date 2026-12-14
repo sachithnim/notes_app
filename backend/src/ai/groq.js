@@ -31,6 +31,13 @@ function notesMessage(question, notes) {
   return `Notes:\n${JSON.stringify(list, null, 2)}\n\nQuestion: ${question}`;
 }
 
+// The IDs of the notes the model named, once each and in its order. Only
+// numbers of notes it was given count: a made-up "source 7" is dropped.
+function citedNoteIds(sources, notes) {
+  const valid = sources.filter((n) => Number.isInteger(n) && n >= 1 && n <= notes.length);
+  return [...new Set(valid)].map((n) => notes[n - 1].id);
+}
+
 // Answers a question from the given notes ([{ id, title, text }], best
 // match first) and says which notes it used: { answer, citedIds }.
 function createGroqAnswerer({ apiKey, model, fetchImpl = fetch }) {
@@ -57,8 +64,7 @@ function createGroqAnswerer({ apiKey, model, fetchImpl = fetch }) {
     });
     const data = await res.json();
     const reply = JSON.parse(data.choices[0].message.content);
-    const citedIds = reply.sources.map((number) => notes[number - 1].id);
-    return { answer: reply.answer.trim(), citedIds };
+    return { answer: reply.answer.trim(), citedIds: citedNoteIds(reply.sources, notes) };
   }
 
   return { answer };
