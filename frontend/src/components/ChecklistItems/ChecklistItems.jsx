@@ -24,7 +24,7 @@ const ChecklistItems = ({ items, onToggle, limit, size = "sm" }) => {
                 className="mt-0.5 w-4 h-4 accent-primary shrink-0"
               />
               <span
-                className={`break-words min-w-0 ${
+                className={`wrap-break-word min-w-0 ${
                   item.done
                     ? "line-through text-slate-400 dark:text-slate-500"
                     : "text-slate-700 dark:text-slate-200"

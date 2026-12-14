@@ -49,7 +49,7 @@ const ViewNote = ({
       >
         <header className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="text-xl font-medium text-slate-950 dark:text-slate-100 break-words">
+            <h2 className="text-xl font-medium text-slate-950 dark:text-slate-100 wrap-break-word">
               {note.title}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -100,7 +100,7 @@ const ViewNote = ({
             />
           </div>
         ) : (
-          <p className="text-sm text-slate-800 dark:text-slate-200 mt-5 whitespace-pre-wrap break-words">
+          <p className="text-sm text-slate-800 dark:text-slate-200 mt-5 whitespace-pre-wrap wrap-break-word">
             {note.content}
           </p>
         )}
