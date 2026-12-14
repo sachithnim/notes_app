@@ -35,6 +35,18 @@ function notesMessage(question, notes) {
   return `Notes:\n${JSON.stringify(list, null, 2)}\n\nQuestion: ${question}`;
 }
 
+// The model's JSON reply, or null if it isn't the agreed shape. Strict mode
+// should make that impossible; this still checks rather than trusts.
+function parseReply(content) {
+  try {
+    const reply = JSON.parse(content);
+    const ok = typeof reply?.answer === 'string' && Array.isArray(reply.sources);
+    return ok ? reply : null;
+  } catch {
+    return null;
+  }
+}
+
 // The IDs of the notes the model named, once each and in its order. Only
 // numbers of notes it was given count: a made-up "source 7" is dropped.
 function citedNoteIds(sources, notes) {
@@ -77,8 +89,13 @@ function createGroqAnswerer({ apiKey, model, fetchImpl = fetch }) {
       // the free daily allowance is used up.
       throw new AiUnavailableError(`Groq answered ${res.status}`);
     }
-    const data = await res.json();
-    const reply = JSON.parse(data.choices[0].message.content);
+    const choice = (await res.json()).choices?.[0];
+    // "length": it ran out of tokens mid-answer, so the JSON is cut off.
+    if (choice?.finish_reason !== 'stop') {
+      throw new AiUnavailableError(`Groq stopped early (${choice?.finish_reason ?? 'no answer'})`);
+    }
+    const reply = parseReply(choice.message?.content);
+    if (!reply) throw new AiUnavailableError('Groq sent an answer in the wrong shape');
     return { answer: reply.answer.trim(), citedIds: citedNoteIds(reply.sources, notes) };
   }
 
