@@ -4,12 +4,13 @@
 [![Release](https://img.shields.io/github/v/release/sachithnim/notes_app)](https://github.com/sachithnim/notes_app/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-A full-stack notes app: sign up, log in, then create, edit, pin, tag and search your notes and checklists.
+A full-stack notes app: sign up, log in, then create, edit, pin, tag and search your notes and checklists, and ask questions about them with AI.
 
 | Layer    | Tech                                                    |
 | -------- | ------------------------------------------------------- |
 | Frontend | React 19, Vite 8, Tailwind CSS 4, React Router 7, Axios |
 | Backend  | Node.js, Express 5, MongoDB (Mongoose 9), JWT, bcrypt   |
+| AI       | Voyage AI embeddings, Groq (gpt-oss-120b)               |
 | Quality  | Jest, Supertest, mongodb-memory-server, Vitest, React Testing Library, Playwright, ESLint, Prettier, commitlint, GitHub Actions |
 | DevOps   | Docker, Docker Compose, nginx, Dependabot, release-please |
 
